@@ -1,6 +1,8 @@
 import { formatoCOP } from '@caja/shared/cop';
+import { precioMinimoRebaja } from '@caja/shared/rebajas';
+import { Insignia } from '../../components/Estados';
 import { useCarrito } from './CarritoProvider';
-import { claveLinea, etiquetaLinea, precioCobrado } from './carrito';
+import { claveLinea, etiquetaLinea, lineaInvalida, precioCobrado } from './carrito';
 
 /** Botón para vaciar el carrito; va en el encabezado del panel o de la hoja. */
 export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
@@ -12,8 +14,9 @@ export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
 }
 
 /**
- * Lista del carrito con cantidades editables (VENTA-01.3). El total y Cobrar van en un pie aparte,
- * siempre visible, que pone la pantalla de venta.
+ * Lista del carrito por líneas (VENTA-01.3, VENTA-08.4): cada línea es un producto con un precio cobrado.
+ * Las líneas rebajadas llevan insignia y el precio establecido tachado (VENTA-08.8); si una rebaja quedó
+ * fuera de rango, la línea lo dice (VENTA-08.10). El total y Cobrar van en un pie aparte que pone la pantalla de venta.
  */
 export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean }) {
   const { items, unidades, fijarCantidad, quitar, vaciar } = useCarrito();
@@ -40,51 +43,69 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
           {items.map((i) => {
             const clave = claveLinea(i);
             const nombre = etiquetaLinea(i);
+            const invalida = lineaInvalida(i);
             return (
-            <li key={clave} className="flex flex-col gap-1.5 px-2 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 truncate font-medium">{nombre}</p>
-                <p className="cifra shrink-0 font-medium">{formatoCOP(precioCobrado(i) * i.cantidad)}</p>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="cifra text-sm text-texto-tenue">{formatoCOP(precioCobrado(i))} c/u</p>
-                <div className="flex items-center gap-1">
-                  <div className="flex items-center rounded-lg border border-linea bg-superficie-2">
+              <li key={clave} className="flex flex-col gap-1.5 px-2 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="flex min-w-0 items-center gap-2 font-medium">
+                    <span className="truncate">{i.nombre}</span>
+                    {i.rebaja !== null && <Insignia tono={invalida ? 'peligro' : 'marca'}>Rebaja</Insignia>}
+                  </p>
+                  <p className="cifra shrink-0 font-medium">{formatoCOP(precioCobrado(i) * i.cantidad)}</p>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="cifra flex flex-wrap items-baseline gap-x-1.5 text-sm text-texto-tenue">
+                    {i.rebaja !== null && (
+                      <del className="line-through text-texto-tenue/80">
+                        <span className="sr-only">antes </span>
+                        {formatoCOP(i.precio_lista)}
+                      </del>
+                    )}
+                    <span className={i.rebaja !== null ? 'text-marca-oscura' : undefined}>{formatoCOP(precioCobrado(i))}</span>
+                    <span>c/u</span>
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <div className="flex items-center rounded-lg border border-linea bg-superficie-2">
+                      <button
+                        type="button"
+                        className={paso}
+                        aria-label={`Quitar uno de ${nombre}`}
+                        onClick={() => (i.cantidad > 1 ? fijarCantidad(clave, i.cantidad - 1) : quitar(clave))}
+                      >
+                        −
+                      </button>
+                      <input
+                        aria-label={`Cantidad de ${nombre}`}
+                        inputMode="numeric"
+                        className="cifra h-10 w-10 bg-transparent text-center text-base font-medium outline-none focus:text-marca-oscura"
+                        value={String(i.cantidad)}
+                        onChange={(e) => {
+                          const digitos = e.target.value.replace(/\D/g, '');
+                          if (digitos) fijarCantidad(clave, Number(digitos));
+                        }}
+                      />
+                      <button type="button" className={paso} aria-label={`Agregar uno de ${nombre}`} onClick={() => fijarCantidad(clave, i.cantidad + 1)}>
+                        +
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      className={paso}
-                      aria-label={`Quitar uno de ${nombre}`}
-                      onClick={() => (i.cantidad > 1 ? fijarCantidad(clave, i.cantidad - 1) : quitar(clave))}
+                      className="inline-flex size-10 items-center justify-center rounded-md text-texto-tenue transition-colors hover:bg-peligro-suave hover:text-peligro"
+                      aria-label={`Quitar ${nombre}`}
+                      onClick={() => quitar(clave)}
                     >
-                      −
-                    </button>
-                    <input
-                      aria-label={`Cantidad de ${nombre}`}
-                      inputMode="numeric"
-                      className="cifra h-10 w-10 bg-transparent text-center text-base font-medium outline-none focus:text-marca-oscura"
-                      value={String(i.cantidad)}
-                      onChange={(e) => {
-                        const digitos = e.target.value.replace(/\D/g, '');
-                        if (digitos) fijarCantidad(clave, Number(digitos));
-                      }}
-                    />
-                    <button type="button" className={paso} aria-label={`Agregar uno de ${nombre}`} onClick={() => fijarCantidad(clave, i.cantidad + 1)}>
-                      +
+                      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    className="inline-flex size-10 items-center justify-center rounded-md text-texto-tenue transition-colors hover:bg-peligro-suave hover:text-peligro"
-                    aria-label={`Quitar ${nombre}`}
-                    onClick={() => quitar(clave)}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                      <path d="M4 4l8 8M12 4l-8 8" />
-                    </svg>
-                  </button>
                 </div>
-              </div>
-            </li>
+                {invalida && (
+                  <p role="alert" className="text-sm font-medium text-peligro">
+                    Esta rebaja ya no es válida: debe estar entre {formatoCOP(precioMinimoRebaja(i.precio_lista))} y {formatoCOP(i.precio_lista - 1)}. Quítala y agrégala de nuevo.
+                  </p>
+                )}
+              </li>
             );
           })}
         </ul>

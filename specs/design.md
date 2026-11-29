@@ -1125,7 +1125,7 @@ Se agrega al catálogo de `shared/errores.ts`, y la prueba de cobertura de error
   - "Agregar" queda deshabilitado mientras `!esRebajaValida`; con Enter se confirma.
 - **`PanelCarrito`:**
   - La línea rebajada se titula "Arepa (rebaja $4.000)", nombre que también usan sus `aria-label` (únicos por línea).
-  - Lleva la insignia "Rebaja", el precio establecido tachado (`<s>`, con texto oculto "antes") y el precio cobrado.
+  - Lleva la insignia "Rebaja", el precio establecido tachado (`<del>`, con texto oculto "antes") y el precio cobrado.
   - Si la línea es inválida, muestra el error en la línea y deshabilita "Cobrar" (VENTA-08.10).
 - **`CobrarModal`:**
   - Bajo el total, si hay rebajas: "Precio establecido ~~$Y~~ · Rebajas −$X".

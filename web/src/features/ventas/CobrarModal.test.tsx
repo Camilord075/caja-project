@@ -181,3 +181,73 @@ describe('CobrarModal: envío (VENTA-04, VENTA-06)', () => {
     expect(await d.findByText('«Jugo» ya no está disponible. Quítalo del carrito.')).toBeInTheDocument();
   });
 });
+
+describe('CobrarModal con rebajas (VENTA-08.8)', () => {
+  async function abrirConRebaja(rutas: RutasFalsas = {}) {
+    const app = montarConSesion(
+      <CarritoProvider usuarioId="u1" almacen={almacenMemoria()}>
+        <VentaPage />
+      </CarritoProvider>,
+      { turno: turnoDePrueba(), rutas: { 'GET /productos': () => json(productos), 'POST /ventas': ventaOk, ...rutas } },
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /^Agregar Empanada/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebaja para Jugo' }));
+    await userEvent.type(screen.getByLabelText('Precio de rebaja'), '4000{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'Cobrar' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Cobrar' });
+    return { ...app, d: within(dialogo) };
+  }
+
+  it('muestra el total a precio establecido tachado y el valor rebajado', async () => {
+    const { d } = await abrirConRebaja();
+    expect(n(d.getByTestId('total-cobro').textContent)).toBe('$ 7.500');
+    expect(n(d.getByRole('deletion').textContent)).toBe('antes $ 8.500');
+    expect(n(d.getByTestId('rebajado-cobro').textContent)).toBe('Rebajas −$ 1.000');
+  });
+
+  it('sin rebajas no muestra esa línea', async () => {
+    const { d } = await abrirCobro();
+    expect(d.queryByTestId('rebajado-cobro')).not.toBeInTheDocument();
+    expect(d.queryByRole('deletion')).not.toBeInTheDocument();
+  });
+
+  it('envía el precio establecido y la rebaja de cada línea', async () => {
+    const { d, fetch } = await abrirConRebaja();
+    await userEvent.click(d.getByRole('button', { name: 'Confirmar cobro' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const [venta] = llamadas(fetch, 'POST /ventas');
+    expect((venta!.cuerpo as { items: unknown[] }).items).toEqual([
+      { producto_id: 'p1', cantidad: 1, precio: 3500 },
+      { producto_id: 'p2', cantidad: 1, precio: 5000, rebaja: 4000 },
+    ]);
+  });
+
+  it('si el servidor rechaza la rebaja, cierra el cobro y muestra el motivo', async () => {
+    const { d } = await abrirConRebaja({
+      'POST /ventas': () => error('REBAJA_INVALIDA', 'El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %.', 400, { producto_id: 'p2' }),
+    });
+    await userEvent.click(d.getByRole('button', { name: 'Confirmar cobro' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cobrar' })).not.toBeInTheDocument());
+    expect(await screen.findByText('El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %.')).toBeInTheDocument();
+  });
+
+  it('cambiar una rebaja cambia la clave de idempotencia (VENTA-06)', async () => {
+    const { d, fetch } = await abrirConRebaja({
+      'POST /ventas': () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    await userEvent.click(d.getByRole('button', { name: 'Confirmar cobro' }));
+    await d.findByText(/Sin conexión/);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: /^Quitar Jugo \(rebaja/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebaja para Jugo' }));
+    await userEvent.type(screen.getByLabelText('Precio de rebaja'), '3500{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'Cobrar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cobro' }));
+    await waitFor(() => expect(llamadas(fetch, 'POST /ventas')).toHaveLength(2));
+    const [a, b] = llamadas(fetch, 'POST /ventas').map((l) => (l.cuerpo as { clave: string }).clave);
+    expect(a).not.toBe(b);
+  });
+});
+

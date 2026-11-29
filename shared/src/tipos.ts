@@ -70,6 +70,9 @@ export interface VentaItem {
   producto_id: string;
   nombre_producto: string;
   cantidad: number;
+  /** Precio establecido al momento de la venta (VENTA-08.9). */
+  precio_lista: number;
+  /** Precio cobrado: igual al establecido o el de rebaja. */
   precio_unitario: number;
   subtotal: number;
 }

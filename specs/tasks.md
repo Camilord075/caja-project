@@ -458,7 +458,7 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
     - "Agregar" queda deshabilitado fuera de rango y agrega una unidad con rebaja al confirmar (clic o Enter);
     - los botones miden al menos 44 px.
 
-- [ ] **T9.06 — Web: rebaja en carrito, cobro y detalle de venta**
+- [x] **T9.06 — Web: rebaja en carrito, cobro y detalle de venta**
   - Requisitos: VENTA-08.8, VENTA-08.10, VENTA-04.5
   - Archivos: `PanelCarrito.tsx`, `VentaPage.tsx`, `CobrarModal.tsx`, `DetalleVenta.tsx`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

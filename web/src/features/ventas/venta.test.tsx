@@ -60,6 +60,35 @@ describe('VentaPage: precio de rebaja (VENTA-08)', () => {
     expect(within(tarjeta).getByText('3')).toBeInTheDocument();
   });
 
+  it('la línea rebajada lleva insignia y el precio establecido tachado (VENTA-08.8)', async () => {
+    montar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rebaja para Empanada de carne' }));
+    await userEvent.type(screen.getByLabelText('Precio de rebaja'), '3000{Enter}');
+    const linea = within(screen.getByRole('region', { name: 'Carrito' })).getByRole('listitem');
+    expect(within(linea).getByText('Rebaja')).toBeInTheDocument();
+    expect(n(within(linea).getByRole('deletion').textContent)).toBe('antes $ 3.500');
+    expect(within(linea).getByRole('button', { name: 'Quitar Empanada de carne (rebaja $\u00a03.000)' })).toBeInTheDocument();
+  });
+
+  it('una línea con rebaja fuera de rango muestra el error y bloquea Cobrar (VENTA-08.10)', async () => {
+    const almacen = almacenMemoria({
+      'carrito:u1': JSON.stringify([{ producto_id: 'p1', nombre: 'Empanada de carne', precio_lista: 3500, rebaja: 2000, cantidad: 1 }]),
+    });
+    montarConSesion(
+      <CarritoProvider usuarioId="u1" almacen={almacen}>
+        <VentaPage />
+      </CarritoProvider>,
+      { turno: turnoDePrueba(), rutas: { 'GET /productos': () => json(productos) } },
+    );
+    const linea = within(await screen.findByRole('region', { name: 'Carrito' })).getByRole('listitem');
+    expect(within(linea).getByText(/rebaja ya no es válida/)).toBeInTheDocument();
+    expect(n(within(linea).getByText(/rebaja ya no es válida/).textContent)).toBe('Esta rebaja ya no es válida: debe estar entre $ 2.100 y $ 3.499. Quítala y agrégala de nuevo.');
+    expect(screen.getByRole('button', { name: 'Cobrar' })).toBeDisabled();
+    await userEvent.click(within(linea).getByRole('button', { name: /^Quitar Empanada de carne/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Agregar Tinto/ }));
+    expect(screen.getByRole('button', { name: 'Cobrar' })).toBeEnabled();
+  });
+
   it('cancelar la rebaja no agrega nada', async () => {
     montar();
     await userEvent.click(await screen.findByRole('button', { name: 'Rebaja para Tinto' }));

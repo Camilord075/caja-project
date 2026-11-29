@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { formatoCOP } from '@caja/shared/cop';
+import { mensajeDe } from '@caja/shared/errores';
 import {
   SUBTIPOS_TRANSFERENCIA,
   calcularCambio,
@@ -117,6 +118,11 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
         const nuevoTotal = totalCarrito(reducirCarrito(carrito.items, { tipo: 'actualizarPrecios', cambios }));
         setAviso(`Nuevo total: ${formatoCOP(nuevoTotal)}`);
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
+      } else if (esRebajaInvalida(e)) {
+        // VENTA-08.10: el carrito marca la línea fuera de rango; se cierra el cobro para corregirla.
+        mostrar('error', mensajeDe('REBAJA_INVALIDA'));
+        void qc.invalidateQueries({ queryKey: clavesProductos.venta });
+        alCerrar();
       } else if (e instanceof ErrorApi && e.codigo === 'PRODUCTO_INACTIVO') {
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
       }
@@ -165,6 +171,18 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
           <p data-testid="total-cobro" className="cifra text-4xl font-semibold tracking-tight">
             {formatoCOP(total)}
           </p>
+          {carrito.rebajado > 0 && (
+            // VENTA-08.8: total a precio establecido tachado y valor rebajado.
+            <p className="cifra mt-1 flex items-baseline justify-center gap-2 text-sm">
+              <del className="line-through text-texto-tenue">
+                <span className="sr-only">antes </span>
+                {formatoCOP(total + carrito.rebajado)}
+              </del>
+              <span data-testid="rebajado-cobro" className="text-marca-oscura">
+                Rebajas −{formatoCOP(carrito.rebajado)}
+              </span>
+            </p>
+          )}
         </div>
 
         {error && (
@@ -257,4 +275,12 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
       </div>
     </Modal>
   );
+}
+
+/** REBAJA_INVALIDA llega directo de la base de datos o dentro de VALIDACION desde el esquema de la API. */
+function esRebajaInvalida(e: unknown): boolean {
+  if (!(e instanceof ErrorApi)) return false;
+  if (e.codigo === 'REBAJA_INVALIDA') return true;
+  const codigos = (e.detalle as { codigos?: Record<string, string> } | undefined)?.codigos;
+  return e.codigo === 'VALIDACION' && Object.values(codigos ?? {}).includes('REBAJA_INVALIDA');
 }

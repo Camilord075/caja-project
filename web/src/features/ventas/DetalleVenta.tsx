@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { formatoCOP } from '@caja/shared/cop';
 import type { Pago, Venta, VentaItem } from '@caja/shared/tipos';
 import { ErrorCarga } from '../../components/ErrorCarga';
-import { Cargando } from '../../components/Estados';
+import { Cargando, Insignia } from '../../components/Estados';
 import { Modal } from '../../components/Modal';
 import { mensajeDeError } from '../../lib/api';
 import { formatoFechaHora } from '../../lib/fechas';
@@ -30,13 +30,24 @@ export function DetalleVenta({ ventaId, numero, mostrarPagos = false, alCerrar }
             <span>{formatoFechaHora(consulta.data.creada_en)}</span>
             <EstadoVenta estado={consulta.data.estado} />
           </div>
-          <ul className="divide-y divide-linea">
+          <ul aria-label="Productos de la venta" className="divide-y divide-linea">
             {consulta.data.items.map((i) => (
               <li key={i.id} className="flex justify-between gap-2 py-2">
                 <span>
-                  <span className="font-medium">{i.nombre_producto}</span>
-                  <span className="cifra block text-sm text-texto-suave">
-                    {i.cantidad} × {formatoCOP(i.precio_unitario)}
+                  <span className="flex items-center gap-2 font-medium">
+                    {i.nombre_producto}
+                    {i.precio_unitario < i.precio_lista && <Insignia tono="marca">Rebaja</Insignia>}
+                  </span>
+                  <span className="cifra flex flex-wrap items-baseline gap-x-1.5 text-sm text-texto-suave">
+                    <span>
+                      {i.cantidad} × {formatoCOP(i.precio_unitario)}
+                    </span>
+                    {i.precio_unitario < i.precio_lista && (
+                      <del className="line-through text-texto-tenue">
+                        <span className="sr-only">antes </span>
+                        {formatoCOP(i.precio_lista)}
+                      </del>
+                    )}
                   </span>
                 </span>
                 <span className="cifra font-medium">{formatoCOP(i.subtotal)}</span>

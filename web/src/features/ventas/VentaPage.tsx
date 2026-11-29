@@ -46,6 +46,8 @@ export function VentaPage() {
   }, [carrito.items]);
   const [rebajando, setRebajando] = useState<Producto | null>(null);
   const vacio = carrito.items.length === 0;
+  // VENTA-08.10: no se cobra con una rebaja fuera de rango.
+  const bloqueado = vacio || carrito.hayInvalidas;
 
   function cobrar() {
     setVerCarrito(false);
@@ -119,7 +121,7 @@ export function VentaPage() {
                 {formatoCOP(carrito.total)}
               </span>
             </div>
-            <Boton ancho className="min-h-13 text-lg" disabled={vacio} onClick={cobrar}>
+            <Boton ancho className="min-h-13 text-lg" disabled={bloqueado} onClick={cobrar}>
               Cobrar
             </Boton>
           </div>
@@ -141,7 +143,7 @@ export function VentaPage() {
                   {formatoCOP(carrito.total)}
                 </span>
               </button>
-              <Boton className="min-h-12 px-7 text-lg" disabled={vacio} onClick={cobrar}>
+              <Boton className="min-h-12 px-7 text-lg" disabled={bloqueado} onClick={cobrar}>
                 Cobrar
               </Boton>
             </div>
@@ -156,7 +158,7 @@ export function VentaPage() {
             pie={
               <div className="flex w-full items-center gap-3">
                 <span className="cifra flex-1 text-2xl font-semibold">{formatoCOP(carrito.total)}</span>
-                <Boton className="min-h-12 px-7 text-lg" disabled={vacio} onClick={cobrar}>
+                <Boton className="min-h-12 px-7 text-lg" disabled={bloqueado} onClick={cobrar}>
                   Cobrar
                 </Boton>
               </div>

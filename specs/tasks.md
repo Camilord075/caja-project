@@ -185,7 +185,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000530_ventas.sql`, `supabase/tests/03_registrar_venta.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: `PAGOS_NO_CUADRAN` sin filas nuevas en ventas, ítems ni pagos; idempotencia (2 llamadas → 1 venta, `repetida`); `PRECIO_CAMBIO`; `PRODUCTO_INACTIVO`; `SIN_TURNO`; `ITEMS_INVALIDOS` (vacío, repetido, cantidad 0 o 1000); `PAGO_DUPLICADO`; nombre y precio copiados; total del servidor; `numero` consecutivo.
 
-- [ ] **T3.03 — pgTAP: escenarios del cálculo del esperado**
+- [x] **T3.03 — pgTAP: escenarios del cálculo del esperado**
   - Requisitos: TURNO-04, NFR-09.1
   - Archivos: `supabase/tests/04_calculo_esperado.test.sql`
   - Terminado cuando: pasan los 8 escenarios del diseño 11.1 (los movimientos y anulaciones se insertan directamente hasta la fase 4).

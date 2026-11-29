@@ -228,11 +228,11 @@ create table public.pagos (
   subtipo    public.subtipo_transferencia,
   monto      bigint not null check (monto > 0),
   referencia text check (referencia is null or char_length(referencia) <= 50),
-  constraint pagos_subtipo_coherente check ((metodo = 'transferencia') = (subtipo is not null))
+  constraint pagos_subtipo_coherente check ((metodo = 'transferencia') = (subtipo is not null)),
+  -- VENTA-03.1: un pago por método/subtipo en cada venta (subtipo nulo cuenta como igual)
+  constraint pagos_metodo_unico unique nulls not distinct (venta_id, metodo, subtipo)
 );
 create index pagos_venta_idx on public.pagos (venta_id);
--- VENTA-03.1: un pago por método/subtipo en cada venta
-create unique index pagos_metodo_unico on public.pagos (venta_id, metodo, coalesce(subtipo::text, ''));
 
 create table public.movimientos (
   id                uuid primary key default gen_random_uuid(),

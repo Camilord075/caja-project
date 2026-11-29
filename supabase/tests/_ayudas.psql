@@ -1,0 +1,72 @@
+-- Ayudas para pgTAP (design.md §11.1). Se cargan con \ir; la extensión .psql evita que se ejecuten como prueba.
+-- Todo ocurre dentro de la transacción de cada archivo de prueba (begin … rollback).
+
+create schema if not exists pruebas;
+grant usage on schema pruebas to anon, authenticated, service_role;
+
+-- Crea un usuario en auth.users (con app_metadata) y asegura su perfil.
+create or replace function pruebas.crear_usuario(
+  p_usuario text,
+  p_rol text default 'cajero',
+  p_activo boolean default true,
+  p_debe_cambiar boolean default false
+) returns uuid language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
+          p_usuario || '@negocio.local', extensions.crypt('clave1234', extensions.gen_salt('bf')), now(),
+          jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'),
+                             'usuario', p_usuario, 'nombre', initcap(p_usuario), 'rol', p_rol),
+          '{}'::jsonb, now(), now());
+  -- Antes del trigger de T1.08 el perfil se crea aquí; después, ya existe.
+  insert into public.perfiles (id, usuario, nombre, rol)
+  values (v_id, p_usuario, initcap(p_usuario), p_rol::public.rol_usuario)
+  on conflict (id) do nothing;
+  update public.perfiles
+     set activo = p_activo, debe_cambiar_clave = p_debe_cambiar
+   where id = v_id and (activo, debe_cambiar_clave) is distinct from (p_activo, p_debe_cambiar);
+  return v_id;
+end $$;
+
+-- Cambia a un usuario autenticado, como lo haría PostgREST con su JWT.
+create or replace function pruebas.como(p_id uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create or replace function pruebas.como_anon() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+  perform set_config('role', 'anon', true);
+end $$;
+
+create or replace function pruebas.como_servicio() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  perform set_config('role', 'service_role', true);
+end $$;
+
+-- Vuelve al superusuario de la sesión (postgres).
+create or replace function pruebas.reiniciar_rol() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create or replace function pruebas.crear_producto(p_nombre text, p_precio bigint, p_activo boolean default true)
+returns uuid language sql as $$
+  insert into public.productos (nombre, categoria, precio, activo)
+  values (p_nombre, 'Pruebas', p_precio, p_activo) returning id
+$$;
+
+-- Turno abierto insertado directamente (sin pasar por abrir_turno).
+create or replace function pruebas.turno_directo(p_usuario uuid, p_base bigint default 0)
+returns uuid language sql as $$
+  insert into public.turnos (usuario_id, base) values (p_usuario, p_base) returning id
+$$;
+
+grant execute on all functions in schema pruebas to anon, authenticated, service_role;

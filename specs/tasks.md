@@ -48,7 +48,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/config.toml`, `scripts/probar-dominio.mjs` (temporal; se borra al cerrar la tarea)
   - Terminado cuando: `supabase start` levanta los servicios; `config.toml` tiene `enable_signup = false`, `enable_confirmations = false`, `minimum_password_length = 8` y `max_rows = 1000`; el script confirma que `auth.admin.createUser` acepta `x@negocio.local`. Si no lo acepta, se actualizan `design.md` y `shared/usuario.ts` a `negocio.invalid` y se avisa.
 
-- [ ] **T1.06 — Migración: tipos, tablas e índices**
+- [x] **T1.06 — Migración: tipos, tablas e índices**
   - Requisitos: modelo de datos, TURNO-01.3, VENTA-03.1, VENTA-06, VENTA-07
   - Archivos: `supabase/migrations/20261201000100_esquema.sql`, `supabase/tests/_ayudas.psql`, `supabase/tests/01_esquema.test.sql`
   - Terminado cuando: `npm run test:db` pasa con pruebas de: existencia de tablas y enums; el índice único impide dos turnos abiertos del mismo usuario; los checks rechazan precio 0, subtotal incoherente, transferencia sin subtipo e ingreso pendiente.

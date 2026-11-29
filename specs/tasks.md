@@ -205,7 +205,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/turnos/{AbrirTurnoPage,RequiereTurno,api}.ts(x)`, `web/src/router.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: sin turno → `/turno/abrir`; con turno → `/venta`; aviso de turno de un día anterior; validación de la base.
 
-- [ ] **T3.07 — Web: carrito**
+- [x] **T3.07 — Web: carrito**
   - Requisitos: VENTA-01.2, VENTA-01.3, AUTH-06.2
   - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx}` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para el reducer (agregar suma 1, cantidad de 1 a 999, quitar, vaciar, total) y la persistencia por usuario en `localStorage`, tolerante a fallos.

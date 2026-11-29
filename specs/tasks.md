@@ -356,10 +356,32 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
     7. Lista de verificación de instalación en Android e iOS.
     8. Reactivar el proyecto si se pausa, y respaldo manual con Exportar.
 
-- [ ] **T6.04 — Verificación final de la definición de terminado**
+- [x] **T6.04 — Verificación final de la definición de terminado**
   - Requisitos: todos
   - Archivos: `specs/tasks.md`
   - Terminado cuando: todas las tareas están marcadas; todas las suites pasan; `npm run build` sin advertencias de TypeScript; `wrangler deploy --dry-run` pasa. Queda una lista de verificación manual para el dueño: instalar desde Chrome Android, Lighthouse PWA, y un cobro típico en menos de 15 s cronometrado en el celular.
+
+### Registro de la verificación final (T6.04)
+
+Resultado de la corrida final, con la base reiniciada (`supabase db reset`):
+
+| Verificación | Resultado |
+| --- | --- |
+| Tareas T1.01 a T6.04 | Todas marcadas |
+| `npm run verificar` (tipos, lint, Vitest) | shared 82 · api 143 · web 197: todo pasa |
+| `npm run test:db` (pgTAP) | 252 pruebas: todo pasa |
+| `npm run test:e2e` (Playwright, celular y escritorio) | 20 pasan, 2 se omiten a propósito (solo aplican a un proyecto) |
+| `npm run build` | Sin errores ni advertencias de TypeScript; bundle inicial 133 KB gzip |
+| `wrangler deploy --env production --dry-run` | Pasa; Worker de 296 KB gzip (límite del plan gratis: 3 MB) |
+| `npm audit --omit=dev` | 0 vulnerabilidades en dependencias de producción |
+| Guía de desarrollo local del README | Seguida en un clon limpio: `npm ci`, `preparar:local`, build y `verificar` pasan |
+
+**Pendiente de verificación manual por el dueño, en un celular real y con el despliegue hecho:**
+
+- [ ] Instalar la PWA desde Chrome en Android (README §5) y repetir la lista de verificación de esa sección.
+- [ ] Lighthouse (Chrome DevTools → Lighthouse → Mobile): categorías PWA y Rendimiento.
+- [ ] Cronometrar un cobro típico en el celular: menos de 15 s (VENTA-05).
+- [ ] Tomar una foto con la cámara del celular al crear un producto y al registrar un egreso.
 
 **⏸ Alto de fase 6.**
 

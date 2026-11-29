@@ -3,7 +3,8 @@ import type { Perfil } from '@caja/shared/tipos';
 import { crearClienteApi } from '../lib/api';
 import type { Almacen } from '../lib/almacenamiento';
 
-type Manejador = (cuerpo: unknown, init: RequestInit) => Response | Promise<Response>;
+export type Manejador = (cuerpo: unknown, init: RequestInit) => Response | Promise<Response>;
+export type RutasFalsas = Record<string, Manejador>;
 
 export function json(cuerpo: unknown, status = 200, cabeceras: Record<string, string> = {}) {
   return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), {
@@ -30,7 +31,7 @@ export function almacenMemoria(inicial: Record<string, string> = {}): Almacen & 
  * Servidor falso por "MÉTODO /ruta" (sin query string) para probar pantallas sin red.
  * Las rutas no definidas responden 404.
  */
-export function servidorFalso(rutas: Record<string, Manejador>, almacen = almacenMemoria()) {
+export function servidorFalso(rutas: RutasFalsas, almacen = almacenMemoria()) {
   const fetchFalso = vi.fn<typeof fetch>(async (entrada, init = {}) => {
     const url = new URL(String(entrada));
     const clave = `${init.method ?? 'GET'} ${url.pathname.replace(/^\/v1/, '')}`;

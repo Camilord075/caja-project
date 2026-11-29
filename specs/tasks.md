@@ -139,7 +139,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/usuarios.ts`, `api/test/usuarios.test.ts`
   - Terminado cuando: hay pruebas que pasan para: cambio de rol aplicado en la siguiente petición; desactivar → el login falla y el refresh falla; reactivar → el login funciona; último superadmin → `409` **sin ban aplicado**; restablecer → `debe_cambiar_clave = true` y funciona la clave nueva. El caso `TURNO_ABIERTO` por la API se cubre en T3.04.
 
-- [ ] **T2.03 — Web: pantalla de usuarios**
+- [x] **T2.03 — Web: pantalla de usuarios**
   - Requisitos: USR-01, USR-02, USR-06, NFR-04
   - Archivos: `web/src/features/usuarios/{UsuariosPage,UsuarioDialog,api}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: la lista con filtros; el formulario de creación valida con el esquema compartido; los errores `ULTIMO_SUPERADMIN` y `TURNO_ABIERTO` muestran su mensaje; restablecer pide confirmación. Además se verifica a mano con `super` en el navegador.

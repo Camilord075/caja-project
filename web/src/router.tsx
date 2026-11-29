@@ -55,7 +55,12 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                     },
                     {
                       element: <RequiereRol minimo="superadmin" />,
-                      children: [{ path: '/superadmin/usuarios', element: <Provisional titulo="Usuarios" fase={2} /> }],
+                      children: [
+                        {
+                          path: '/superadmin/usuarios',
+                          lazy: () => import('./features/usuarios/UsuariosPage').then((m) => ({ Component: m.UsuariosPage })),
+                        },
+                      ],
                     },
                   ],
                 },

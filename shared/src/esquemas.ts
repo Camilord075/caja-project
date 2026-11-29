@@ -1,0 +1,171 @@
+/**
+ * Esquemas de validación compartidos entre los formularios (web) y la API (NFR-11.7).
+ * Cada mensaje de error es un código del catálogo (errores.ts).
+ */
+import { z } from 'zod';
+import { esCodigoError, mensajeDe, type CodigoError } from './errores';
+import { METODOS_PAGO, MAX_PAGOS, MAX_REFERENCIA, SUBTIPOS_TRANSFERENCIA } from './pagos';
+import { USUARIO_REGEX, normalizarUsuario } from './usuario';
+
+const e = (codigo: CodigoError) => ({ error: codigo });
+
+export const ROLES = ['cajero', 'admin', 'superadmin'] as const;
+export const TIPOS_MOVIMIENTO = ['ingreso', 'egreso'] as const;
+const RUTA_ARCHIVO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+export const MAX_DIAS_RANGO = 93;
+
+const uuid = z.uuid(e('DATOS_INVALIDOS'));
+const montoNoNegativo = z.number(e('MONTO_INVALIDO')).int(e('MONTO_INVALIDO')).min(0, e('MONTO_INVALIDO')).max(Number.MAX_SAFE_INTEGER, e('MONTO_INVALIDO'));
+const montoPositivo = montoNoNegativo.min(1, e('MONTO_INVALIDO'));
+const textoRecortado = (min: number, max: number, codigo: CodigoError) =>
+  z.string(e(codigo)).trim().min(min, e(codigo)).max(max, e(codigo));
+const motivo = textoRecortado(3, 200, 'MOTIVO_REQUERIDO');
+const claveNueva = z.string(e('CLAVE_CORTA')).min(8, e('CLAVE_CORTA')).max(72, e('DATOS_INVALIDOS'));
+
+// ---------- Autenticación ----------
+export const esquemaLogin = z.object({
+  usuario: z.string(e('CAMPO_REQUERIDO')).trim().min(1, e('CAMPO_REQUERIDO')),
+  clave: z.string(e('CAMPO_REQUERIDO')).min(1, e('CAMPO_REQUERIDO')),
+});
+
+export const esquemaRefrescar = z.object({ refresh_token: z.string().min(1, e('SESION_EXPIRADA')) });
+
+export const esquemaCambiarClave = z
+  .object({ actual: z.string(e('CAMPO_REQUERIDO')).min(1, e('CAMPO_REQUERIDO')), nueva: claveNueva })
+  .refine((d) => d.nueva !== d.actual, { error: 'CLAVE_IGUAL', path: ['nueva'] });
+
+// ---------- Turnos ----------
+export const esquemaAbrirTurno = z.object({ base: montoNoNegativo });
+export const esquemaCerrarTurno = z.object({ contado: montoNoNegativo });
+
+// ---------- Ventas ----------
+export const esquemaItemVenta = z.object({
+  producto_id: uuid,
+  cantidad: z.number(e('ITEMS_INVALIDOS')).int(e('ITEMS_INVALIDOS')).min(1, e('ITEMS_INVALIDOS')).max(999, e('ITEMS_INVALIDOS')),
+  precio: montoPositivo,
+});
+
+export const esquemaPago = z
+  .object({
+    metodo: z.enum(METODOS_PAGO, e('PAGO_INVALIDO')),
+    subtipo: z.enum(SUBTIPOS_TRANSFERENCIA, e('PAGO_INVALIDO')).nullish(),
+    monto: montoPositivo,
+    referencia: z.string(e('PAGO_INVALIDO')).trim().max(MAX_REFERENCIA, e('PAGO_INVALIDO')).nullish(),
+  })
+  .refine((p) => (p.metodo === 'transferencia') === Boolean(p.subtipo), { error: 'PAGO_INVALIDO', path: ['subtipo'] });
+
+export const esquemaRegistrarVenta = z
+  .object({
+    clave: uuid,
+    items: z.array(esquemaItemVenta).min(1, e('ITEMS_INVALIDOS')).max(100, e('ITEMS_INVALIDOS')),
+    pagos: z.array(esquemaPago).min(1, e('PAGO_INVALIDO')).max(MAX_PAGOS, e('PAGO_INVALIDO')),
+  })
+  .refine((v) => new Set(v.items.map((i) => i.producto_id)).size === v.items.length, {
+    error: 'ITEMS_INVALIDOS',
+    path: ['items'],
+  })
+  .refine((v) => new Set(v.pagos.map((p) => `${p.metodo}:${p.subtipo ?? ''}`)).size === v.pagos.length, {
+    error: 'PAGO_DUPLICADO',
+    path: ['pagos'],
+  });
+
+export const esquemaMotivo = z.object({ motivo });
+
+export const esquemaResolverAnulacion = z
+  .object({ aprobar: z.boolean(e('DATOS_INVALIDOS')), motivo_rechazo: motivo.nullish() })
+  .refine((d) => d.aprobar || Boolean(d.motivo_rechazo), { error: 'MOTIVO_REQUERIDO', path: ['motivo_rechazo'] });
+
+// ---------- Movimientos ----------
+export const esquemaMovimiento = z.object({
+  tipo: z.enum(TIPOS_MOVIMIENTO, e('DATOS_INVALIDOS')),
+  concepto: textoRecortado(3, 120, 'CONCEPTO_INVALIDO'),
+  monto: montoPositivo,
+  metodo: z.enum(METODOS_PAGO, e('DATOS_INVALIDOS')),
+  soporte_path: z.string().regex(RUTA_ARCHIVO, e('SOPORTE_INVALIDO')).nullish(),
+  venta_devuelta_id: uuid.nullish(),
+});
+
+export const esquemaRevisarMovimiento = z
+  .object({ aprobar: z.boolean(e('DATOS_INVALIDOS')), motivo: motivo.nullish() })
+  .refine((d) => d.aprobar || Boolean(d.motivo), { error: 'MOTIVO_REQUERIDO', path: ['motivo'] });
+
+// ---------- Productos ----------
+export const esquemaProducto = z.object({
+  id: uuid.optional(),
+  nombre: textoRecortado(1, 80, 'NOMBRE_INVALIDO'),
+  categoria: textoRecortado(1, 40, 'CATEGORIA_INVALIDA'),
+  precio: z.number(e('PRECIO_INVALIDO')).int(e('PRECIO_INVALIDO')).min(1, e('PRECIO_INVALIDO')).max(Number.MAX_SAFE_INTEGER, e('PRECIO_INVALIDO')),
+  activo: z.boolean(e('DATOS_INVALIDOS')).default(true),
+});
+
+export const esquemaActualizarProducto = esquemaProducto
+  .omit({ id: true })
+  .extend({ activo: z.boolean(e('DATOS_INVALIDOS')) })
+  .partial()
+  .strict()
+  .refine((d) => Object.keys(d).length > 0, { error: 'DATOS_INVALIDOS' });
+
+// ---------- Usuarios ----------
+const usuario = z
+  .string(e('USUARIO_INVALIDO'))
+  .transform(normalizarUsuario)
+  .pipe(z.string().regex(USUARIO_REGEX, e('USUARIO_INVALIDO')));
+
+export const esquemaCrearUsuario = z.object({
+  usuario,
+  nombre: textoRecortado(1, 80, 'NOMBRE_INVALIDO'),
+  rol: z.enum(ROLES, e('DATOS_INVALIDOS')),
+  clave: claveNueva,
+});
+
+export const esquemaActualizarUsuario = z
+  .object({
+    nombre: textoRecortado(1, 80, 'NOMBRE_INVALIDO').optional(),
+    rol: z.enum(ROLES, e('DATOS_INVALIDOS')).optional(),
+    activo: z.boolean(e('DATOS_INVALIDOS')).optional(),
+  })
+  .strict()
+  .refine((d) => Object.keys(d).length > 0, { error: 'DATOS_INVALIDOS' });
+
+export const esquemaRestablecerClave = z.object({ clave: claveNueva });
+
+// ---------- Consultas ----------
+const fecha = z.string(e('RANGO_INVALIDO')).regex(FECHA, e('RANGO_INVALIDO'));
+const diasEntre = (desde: string, hasta: string) =>
+  (Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000;
+
+export const esquemaRango = z
+  .object({ desde: fecha, hasta: fecha })
+  .refine((r) => !Number.isNaN(diasEntre(r.desde, r.hasta)), { error: 'RANGO_INVALIDO', path: ['desde'] })
+  .refine((r) => diasEntre(r.desde, r.hasta) >= 0 && diasEntre(r.desde, r.hasta) < MAX_DIAS_RANGO, {
+    error: 'RANGO_INVALIDO',
+    path: ['desde'],
+  });
+
+export const esquemaPagina = z.coerce.number().int().min(1).catch(1);
+
+// ---------- Utilidades ----------
+/** Convierte un error de zod en { campo: mensaje en español } para mostrar junto a cada campo. */
+export function erroresDeCampos(error: z.ZodError): Record<string, string> {
+  const campos: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const campo = issue.path.length ? issue.path.join('.') : '_';
+    campos[campo] ??= mensajeDe(esCodigoError(issue.message) ? issue.message : 'DATOS_INVALIDOS');
+  }
+  return campos;
+}
+
+/** Primer código de error de un ZodError (para la respuesta { codigo }). */
+export function codigoDeZod(error: z.ZodError): CodigoError {
+  const codigo = error.issues[0]?.message;
+  return esCodigoError(codigo) ? codigo : 'DATOS_INVALIDOS';
+}
+
+export type DatosLogin = z.infer<typeof esquemaLogin>;
+export type DatosCambiarClave = z.infer<typeof esquemaCambiarClave>;
+export type DatosRegistrarVenta = z.infer<typeof esquemaRegistrarVenta>;
+export type DatosMovimiento = z.infer<typeof esquemaMovimiento>;
+export type DatosProducto = z.infer<typeof esquemaProducto>;
+export type DatosCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
+export type DatosActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;

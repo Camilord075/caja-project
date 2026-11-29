@@ -38,7 +38,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `shared/src/pagos.ts`, `shared/src/pagos.test.ts`
   - Terminado cuando: hay pruebas que pasan para `calcularCambio` (exacto, con cambio, insuficiente → `null`), `validarPagos` (cuadra, falta, sobra, método duplicado, monto 0, mixto efectivo + Nequi, transferencia sin subtipo) y `saldoPendiente`.
 
-- [ ] **T1.04 — `shared`: catálogo de errores, esquemas zod y tipos del contrato**
+- [x] **T1.04 — `shared`: catálogo de errores, esquemas zod y tipos del contrato**
   - Requisitos: NFR-04, NFR-11.6, NFR-11.7
   - Archivos: `shared/src/errores.ts`, `shared/src/esquemas.ts` (login, cambiar clave, abrir y cerrar turno, venta, movimiento, motivo, producto, usuario), `shared/src/tipos.ts` y sus `*.test.ts`
   - Terminado cuando: el catálogo contiene todos los códigos de la sección 9 del diseño con su HTTP y su mensaje, y las pruebas de los esquemas (casos válidos e inválidos de cada uno) pasan.

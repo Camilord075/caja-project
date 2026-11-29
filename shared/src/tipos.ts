@@ -1,0 +1,161 @@
+/** Tipos del contrato HTTP entre la API y la web (design.md §7.2). */
+import type { MetodoPago, SubtipoTransferencia } from './pagos';
+
+export type Rol = 'cajero' | 'admin' | 'superadmin';
+export type EstadoTurno = 'abierto' | 'cerrado_pendiente' | 'cerrado';
+export type EstadoVenta = 'activa' | 'anulacion_solicitada' | 'anulada';
+export type TipoMovimiento = 'ingreso' | 'egreso';
+export type EstadoMovimiento = 'pendiente' | 'aprobado' | 'rechazado';
+
+const NIVEL: Record<Rol, number> = { cajero: 0, admin: 1, superadmin: 2 };
+
+/** Roles acumulativos: cajero ⊂ admin ⊂ superadmin. */
+export function tieneRol(rol: Rol, minimo: Rol): boolean {
+  return NIVEL[rol] >= NIVEL[minimo];
+}
+
+export interface Perfil {
+  id: string;
+  usuario: string;
+  nombre: string;
+  rol: Rol;
+  activo: boolean;
+  debe_cambiar_clave: boolean;
+  creado_en: string;
+}
+
+export interface Turno {
+  id: string;
+  usuario_id: string;
+  abierto_en: string;
+  base: number;
+  cerrado_en: string | null;
+  efectivo_contado: number | null;
+  efectivo_esperado: number | null;
+  diferencia: number | null;
+  estado: EstadoTurno;
+}
+
+export interface RespuestaLogin {
+  access_token: string;
+  refresh_token: string;
+  /** Segundos desde la época Unix. */
+  expira_en: number;
+  perfil: Perfil;
+}
+
+export type RespuestaRefrescar = Omit<RespuestaLogin, 'perfil'>;
+
+export interface RespuestaYo {
+  perfil: Perfil;
+  turno_actual: Turno | null;
+}
+
+export interface Venta {
+  id: string;
+  numero: number;
+  turno_id: string;
+  usuario_id: string;
+  creada_en: string;
+  total: number;
+  estado: EstadoVenta;
+  motivo_solicitud: string | null;
+  solicitada_en: string | null;
+  motivo_anulacion: string | null;
+  motivo_rechazo: string | null;
+}
+
+export interface VentaItem {
+  id: string;
+  producto_id: string;
+  nombre_producto: string;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+}
+
+export interface Pago {
+  id: string;
+  metodo: MetodoPago;
+  subtipo: SubtipoTransferencia | null;
+  monto: number;
+  referencia: string | null;
+}
+
+export interface RespuestaVenta {
+  venta_id: string;
+  numero: number;
+  total: number;
+  repetida: boolean;
+}
+
+export interface Movimiento {
+  id: string;
+  turno_id: string;
+  tipo: TipoMovimiento;
+  concepto: string;
+  monto: number;
+  metodo: MetodoPago;
+  soporte_path: string | null;
+  estado: EstadoMovimiento;
+  registrado_por: string;
+  revisado_por: string | null;
+  revisado_en: string | null;
+  motivo_rechazo: string | null;
+  venta_devuelta_id: string | null;
+  creado_en: string;
+}
+
+export interface Producto {
+  id: string;
+  nombre: string;
+  categoria: string;
+  precio: number;
+  activo: boolean;
+  foto_url: string | null;
+}
+
+/** Resumen visible al cajero mientras su turno está abierto (TURNO-03.1). */
+export interface ResumenTurnoLimitado {
+  vista: 'limitada';
+  id: string;
+  estado: 'abierto';
+  abierto_en: string;
+  base: number;
+  num_ventas: number;
+  total_general: number;
+}
+
+export interface ResumenTurnoCompleto {
+  vista: 'completa';
+  id: string;
+  estado: EstadoTurno;
+  usuario: { id: string; nombre: string };
+  abierto_en: string;
+  cerrado_en: string | null;
+  base: number;
+  ventas: { num: number; total: number; anuladas_num: number; anuladas_valor: number };
+  por_metodo: {
+    efectivo: number;
+    datafono: number;
+    transferencia: { total: number } & Record<SubtipoTransferencia, number>;
+  };
+  ingresos_efectivo: number;
+  ingresos_otros: number;
+  egresos_efectivo: { aprobados: number; pendientes: number; rechazados: number };
+  egresos_otros: number;
+  esperado: number;
+  contado: number | null;
+  diferencia: number | null;
+  pendientes: { egresos: number; anulaciones: number };
+}
+
+export type ResumenTurno = ResumenTurnoLimitado | ResumenTurnoCompleto;
+
+/** Página de resultados: los datos y el total que la API envía en X-Total-Count. */
+export interface Pagina<T> {
+  datos: T[];
+  total: number;
+}
+
+export const TAMANO_PAGINA = 50;

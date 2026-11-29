@@ -849,6 +849,10 @@ El catálogo vive en `shared/src/errores.ts`:
 | `RANGO_INVALIDO` | 400 | El rango de fechas no es válido (máximo 93 días). |
 | `AUDITORIA_INMUTABLE` | 400 | La auditoría no se puede modificar. |
 | `DATOS_INVALIDOS` | 400 | Hay datos inválidos en el formulario. |
+| `NOMBRE_INVALIDO` | 400 | Escribe un nombre de 1 a 80 caracteres. (validación de campo) |
+| `CATEGORIA_INVALIDA` | 400 | Escribe una categoría de 1 a 40 caracteres. (validación de campo) |
+| `PRECIO_INVALIDO` | 400 | El precio debe ser un número entero mayor que cero. (validación de campo) |
+| `CAMPO_REQUERIDO` | 400 | Este campo es obligatorio. (validación de campo) |
 | `INTERNO` | 500 | Algo salió mal. Intenta de nuevo. |
 | `SIN_CONEXION` | — (cliente) | Sin conexión. Revisa tu internet e intenta de nuevo. |
 

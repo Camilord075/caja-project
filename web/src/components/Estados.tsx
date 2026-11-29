@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+
+/** Indicador de carga anunciado a lectores de pantalla. */
+export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 p-6 text-texto-suave">
+      <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-marca border-t-transparent" />
+      {texto}
+    </div>
+  );
+}
+
+export function Vacio({ children }: { children: ReactNode }) {
+  return <p className="rounded-lg border border-dashed border-borde p-6 text-center text-texto-suave">{children}</p>;
+}
+
+type Tono = 'neutro' | 'exito' | 'alerta' | 'peligro' | 'marca';
+const TONOS: Record<Tono, string> = {
+  neutro: 'bg-fondo text-texto-suave border-borde',
+  exito: 'bg-exito-suave text-exito border-exito',
+  alerta: 'bg-alerta-suave text-alerta border-alerta',
+  peligro: 'bg-peligro-suave text-peligro border-peligro',
+  marca: 'bg-marca-suave text-marca-oscura border-marca',
+};
+
+/** Etiqueta de estado: siempre con texto, no solo color (REP-03.3). */
+export function Insignia({ tono = 'neutro', children }: { tono?: Tono; children: ReactNode }) {
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-sm font-medium ${TONOS[tono]}`}>{children}</span>;
+}
+

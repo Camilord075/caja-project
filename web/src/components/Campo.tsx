@@ -1,0 +1,45 @@
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
+
+export interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
+  etiqueta: string;
+  error?: string | null;
+  ayuda?: ReactNode;
+}
+
+export const claseEntrada =
+  'min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-base text-texto aria-[invalid=true]:border-peligro';
+
+/** Campo de texto con etiqueta visible y error anunciado (NFR-05.2). */
+export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo({ etiqueta, error, ayuda, id, className = '', ...resto }, ref) {
+  const generado = useId();
+  const idCampo = id ?? generado;
+  const idAyuda = `${idCampo}-ayuda`;
+  const idError = `${idCampo}-error`;
+  const descripcion = [error ? idError : null, ayuda ? idAyuda : null].filter(Boolean).join(' ') || undefined;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={idCampo} className="font-medium">
+        {etiqueta}
+      </label>
+      <input
+        ref={ref}
+        id={idCampo}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={descripcion}
+        className={`${claseEntrada} ${className}`}
+        {...resto}
+      />
+      {ayuda && (
+        <p id={idAyuda} className="text-sm text-texto-suave">
+          {ayuda}
+        </p>
+      )}
+      {error && (
+        <p id={idError} className="text-sm font-medium text-peligro">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+});

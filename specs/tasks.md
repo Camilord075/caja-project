@@ -103,7 +103,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/lib/api.ts`, `web/src/lib/api.test.ts`, `web/src/lib/almacenamiento.ts`
   - Terminado cuando: hay pruebas que pasan (con `fetch` simulado) para: agrega el Bearer; un 401 `TOKEN_EXPIRADO` en 3 peticiones concurrentes genera un solo refresh y luego los reintentos; refresh fallido → `SESION_EXPIRADA`; red caída → `SIN_CONEXION`; error JSON → `ErrorApi` con el mensaje.
 
-- [ ] **T1.17 — Web: componentes base accesibles**
+- [x] **T1.17 — Web: componentes base accesibles**
   - Requisitos: NFR-05, VENTA-01.4, NFR-04
   - Archivos: `web/src/components/{Boton,Campo,CampoMonto,Selector,Modal,Confirmar,Avisos,Cargando,Vacio,ErrorCarga,Insignia,Paginacion}.tsx` y sus pruebas; `web/src/index.css` (tokens)
   - Terminado cuando: hay pruebas que pasan para: `Campo` asocia la etiqueta y el error (`aria-describedby`); `CampoMonto` usa `inputmode="numeric"` y entrega un entero; `Modal` atrapa el foco y cierra con `Esc`; `Avisos` usa `aria-live`; los pares de color de los tokens tienen contraste ≥ 4,5:1.

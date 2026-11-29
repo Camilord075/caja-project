@@ -164,7 +164,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/lib/imagenes.ts`, `web/src/lib/imagenes.test.ts`
   - Terminado cuando: hay pruebas que pasan (con `canvas` y `createImageBitmap` simulados) para: escala a un lado máximo de 800 px; baja la calidad hasta quedar por debajo de 150 KB; usa JPEG si `toBlob` no produce WebP; rechaza los archivos que no son imagen y los de más de 10 MB.
 
-- [ ] **T2.08 — Web: lista y formulario de productos**
+- [x] **T2.08 — Web: lista y formulario de productos**
   - Requisitos: PROD-01, PROD-02, PROD-03, PROD-04, PROD-05
   - Archivos: `web/src/features/productos/{ProductosPage,ProductoFormPage,api}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: buscador y filtros por categoría y estado; categoría con sugerencias; aviso de nombre duplicado; activar y desactivar; marcador con la inicial si no hay foto; si la foto falla, el producto queda guardado y se avisa. Además se verifica a mano subiendo una foto desde el celular (tamaño resultante cercano a 100 KB).

@@ -37,3 +37,54 @@ export async function entrar(page: Page, usuario: string, clave: string) {
 export async function esperarTitulo(page: Page, titulo: string) {
   await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
 }
+
+/**
+ * Escribe un PNG de 2400×1600 con ruido (difícil de comprimir, varios MB) para probar la compresión real.
+ * Se genera en la carpeta de salida de la prueba: no se versiona.
+ */
+export async function fotoGrande(ruta: string): Promise<string> {
+  const { deflateSync } = await import('node:zlib');
+  const { writeFileSync } = await import('node:fs');
+  const ancho = 2400;
+  const alto = 1600;
+  const fila = 1 + ancho * 3;
+  const crudo = Buffer.alloc(fila * alto);
+  let semilla = 12345;
+  for (let y = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++) {
+      semilla = (semilla * 1103515245 + 12345) & 0x7fffffff;
+      const o = y * fila + 1 + x * 3;
+      crudo[o] = (x * 255) / ancho;
+      crudo[o + 1] = (y * 255) / alto;
+      crudo[o + 2] = semilla & 255;
+    }
+  }
+  const tabla = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (b: Buffer) => {
+    let r = 0xffffffff;
+    for (const x of b) r = tabla[(r ^ x) & 255]! ^ (r >>> 8);
+    return (r ^ 0xffffffff) >>> 0;
+  };
+  const trozo = (tipo: string, datos: Buffer) => {
+    const largo = Buffer.alloc(4);
+    largo.writeUInt32BE(datos.length);
+    const td = Buffer.concat([Buffer.from(tipo), datos]);
+    const c = Buffer.alloc(4);
+    c.writeUInt32BE(crc(td));
+    return Buffer.concat([largo, td, c]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(ancho, 0);
+  ihdr.writeUInt32BE(alto, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  writeFileSync(
+    ruta,
+    Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), trozo('IHDR', ihdr), trozo('IDAT', deflateSync(crudo)), trozo('IEND', Buffer.alloc(0))]),
+  );
+  return ruta;
+}

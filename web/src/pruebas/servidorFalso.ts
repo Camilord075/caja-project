@@ -27,6 +27,16 @@ export function almacenMemoria(inicial: Record<string, string> = {}): Almacen & 
   };
 }
 
+/** Coincidencia con rutas que tienen parámetros, p. ej. "PUT /productos/:id/foto". */
+function buscarConParametros(rutas: RutasFalsas, clave: string): Manejador | undefined {
+  const partes = clave.split(/[ /]/);
+  for (const [patron, manejador] of Object.entries(rutas)) {
+    const p = patron.split(/[ /]/);
+    if (p.length === partes.length && p.every((s, i) => s.startsWith(':') || s === partes[i])) return manejador;
+  }
+  return undefined;
+}
+
 /**
  * Servidor falso por "MÉTODO /ruta" (sin query string) para probar pantallas sin red.
  * Las rutas no definidas responden 404.
@@ -35,7 +45,7 @@ export function servidorFalso(rutas: RutasFalsas, almacen = almacenMemoria()) {
   const fetchFalso = vi.fn<typeof fetch>(async (entrada, init = {}) => {
     const url = new URL(String(entrada));
     const clave = `${init.method ?? 'GET'} ${url.pathname.replace(/^\/v1/, '')}`;
-    const manejador = rutas[clave];
+    const manejador = rutas[clave] ?? buscarConParametros(rutas, clave);
     if (!manejador) return error('NO_ENCONTRADO', `Ruta no simulada: ${clave}`, 404);
     const cuerpo = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     return manejador(cuerpo, init);

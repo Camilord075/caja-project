@@ -28,7 +28,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `package.json` (workspaces `shared`, `api`, `web`), `tsconfig.base.json`, `.gitignore` (`node_modules`, `.env*`, `.dev.vars`, `dist`, `.wrangler`, `supabase/.temp`), `eslint.config.js`, `.editorconfig`, `README.md` (esqueleto)
   - Terminado cuando: existe `git init` con el primer commit; `npm install` y `npm run lint` terminan sin errores; `.gitignore` excluye los archivos de secretos (se verifica con `git check-ignore api/.dev.vars web/.env.local`).
 
-- [ ] **T1.02 — `shared`: formato COP y usuario → correo**
+- [x] **T1.02 — `shared`: formato COP y usuario → correo**
   - Requisitos: AUTH-01.1, USR-01.2, NFR-09.5
   - Archivos: `shared/package.json`, `shared/tsconfig.json`, `shared/vitest.config.ts`, `shared/src/cop.ts`, `shared/src/usuario.ts`, `shared/src/normalizar.ts` y sus `*.test.ts`
   - Terminado cuando: hay pruebas que pasan para `formatoCOP` (0, 1.500, 1.234.567 y negativos), `parseMonto`, `normalizarUsuario`, `usuarioACorreo(' Maria ')` → `maria@negocio.local`, `USUARIO_REGEX` (casos válidos e inválidos) y `sinTildes`.

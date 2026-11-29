@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 \ir _ayudas.psql
 
-select plan(12);
+select plan(19);
 
 -- ---------- Trigger auth.users → perfiles (USR-01.1, USR-01.5) ----------
 insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, created_at, updated_at)
@@ -64,6 +64,29 @@ select is(
   'el cambio de rol queda auditado con antes y después');
 select ok(exists(select 1 from public.auditoria where accion = 'usuario_creado' and entidad_id = :'caj'::uuid),
   'la creación de usuario queda auditada');
+
+-- ---------- Funciones solo para service_role (T1.10, USR-02) ----------
+select pruebas.crear_usuario('caj_srv') as srv \gset
+select pruebas.como_servicio();
+select is((public.admin_actualizar_perfil(:'sa2', :'srv', p_rol => 'admin')).rol::text, 'admin',
+  'service_role cambia el rol con admin_actualizar_perfil');
+select is((select usuario_id from public.auditoria where accion = 'usuario_actualizado' and entidad_id = :'srv'::uuid
+      and detalle -> 'despues' ? 'rol'),
+  :'sa2'::uuid, 'el cambio queda auditado con el actor que verificó la API');
+select is((public.admin_actualizar_perfil(:'sa2', :'srv', p_nombre => '  Nombre Nuevo ')).nombre, 'Nombre Nuevo',
+  'actualiza el nombre recortado y deja lo demás igual');
+select throws_ok(format($$ select public.admin_actualizar_perfil(%L, gen_random_uuid(), p_activo => false) $$, :'sa2'),
+  'P0001', 'NO_ENCONTRADO', 'perfil inexistente → NO_ENCONTRADO');
+select is((public.admin_marcar_clave(:'sa2', :'srv', true, 'clave_restablecida')).debe_cambiar_clave, true,
+  'admin_marcar_clave obliga a cambiar la clave');
+select ok(exists(select 1 from public.auditoria where accion = 'clave_restablecida' and entidad_id = :'srv'::uuid
+                   and usuario_id = :'sa2'::uuid and detalle = '{}'::jsonb),
+  'el restablecimiento queda auditado sin datos de la clave');
+select pruebas.reiniciar_rol();
+select pruebas.como(:'sa2');
+select throws_ok(format($$ select public.admin_actualizar_perfil(%L, %L, p_rol => 'superadmin') $$, :'sa2', :'srv'),
+  '42501', null, 'authenticated (ni siquiera un superadmin) no puede llamar las funciones de servicio');
+select pruebas.reiniciar_rol();
 
 select * from finish();
 rollback;

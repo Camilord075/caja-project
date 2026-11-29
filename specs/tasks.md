@@ -68,7 +68,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000400_rls.sql`, `supabase/tests/02_permisos_cajero.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: el cajero no lee turnos, ventas ni movimientos ajenos; no lee `pagos` ni `auditoria`; `update productos` afecta 0 filas e `insert` → 42501; `update perfiles set rol` → 42501; no hay `delete` en ninguna tabla; `anon` no lee nada; un usuario inactivo ve 0 filas; RLS está activado en todas las tablas. Los casos negativos de RPC (`revisar_movimiento`, `anular_venta`) se agregan en T4.01 y T4.02.
 
-- [ ] **T1.10 — Migración: funciones solo para `service_role`**
+- [x] **T1.10 — Migración: funciones solo para `service_role`**
   - Requisitos: USR-02, AUD-01
   - Archivos: `supabase/migrations/20261201000800_admin_usuarios.sql`, `supabase/tests/08_superadmin.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para: `admin_actualizar_perfil` y `admin_marcar_clave` funcionan como `service_role`, auditan con `p_actor`, y `authenticated` recibe "permission denied" al llamarlas.

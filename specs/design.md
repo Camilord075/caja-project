@@ -864,9 +864,11 @@ Una prueba Vitest verifica que **cada** código lanzado en las migraciones (extr
 
 **`supabase/config.toml`:**
 - `[auth] enable_signup = false`, `minimum_password_length = 8`
-- `[auth.email] enable_signup = false`, `enable_confirmations = false`
+- `[auth.email] enable_signup = true` (en esta CLI, `false` apaga el proveedor de correo **incluido el login**; el registro público ya lo bloquea `[auth] enable_signup = false`, verificado en T1.05: `/signup` → `signup_disabled`), `enable_confirmations = false`
 - `[api] max_rows = 1000`
+- `[edge_runtime]` y `[analytics]` desactivados (no se usan; el arranque local es más liviano)
 - Sin `supabase/functions`: no hay Edge Functions.
+- En producción (panel de Supabase): "Allow new users to sign up" **apagado** y el proveedor Email **encendido**.
 
 **`api/wrangler.toml`:**
 ```toml

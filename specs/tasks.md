@@ -43,7 +43,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `shared/src/errores.ts`, `shared/src/esquemas.ts` (login, cambiar clave, abrir y cerrar turno, venta, movimiento, motivo, producto, usuario), `shared/src/tipos.ts` y sus `*.test.ts`
   - Terminado cuando: el catálogo contiene todos los códigos de la sección 9 del diseño con su HTTP y su mensaje, y las pruebas de los esquemas (casos válidos e inválidos de cada uno) pasan.
 
-- [ ] **T1.05 — Supabase local y configuración de Auth**
+- [x] **T1.05 — Supabase local y configuración de Auth**
   - Requisitos: AUTH-01.4, NFR-10
   - Archivos: `supabase/config.toml`, `scripts/probar-dominio.mjs` (temporal; se borra al cerrar la tarea)
   - Terminado cuando: `supabase start` levanta los servicios; `config.toml` tiene `enable_signup = false`, `enable_confirmations = false`, `minimum_password_length = 8` y `max_rows = 1000`; el script confirma que `auth.admin.createUser` acepta `x@negocio.local`. Si no lo acepta, se actualizan `design.md` y `shared/usuario.ts` a `negocio.invalid` y se avisa.

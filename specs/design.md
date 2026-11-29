@@ -784,7 +784,7 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 ### 8.9 PWA — [NFR-02, NFR-03, NFR-08]
 - `vite-plugin-pwa`: `registerType: 'prompt'`, `manifest` con `name: 'Caja'`, `display: 'standalone'`, `lang: 'es-CO'`, `start_url: '/'` e iconos de 192, 512 y maskable; `apple-touch-icon` en `index.html` **[P13]**.
 - Workbox:
-  - precache del shell;
+  - precache del shell, **sin** el chunk de exportación (`globIgnores: ['**/exportar-*.js']`): exceljs pesa ~260 KB gzip y solo lo usa el admin, así que se baja bajo demanda;
   - `runtimeCaching`: `CacheFirst` para `*/storage/v1/object/public/productos/*` (200 entradas, 30 días) **[NFR-03]**;
   - `NetworkOnly` para `VITE_API_URL/*`.
 - `AvisoActualizacion`: muestra el aviso cuando `needRefresh`. Si `CobrarModal` está abierto, espera a que se cierre antes de recargar **[NFR-02.3]**.

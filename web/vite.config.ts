@@ -28,6 +28,8 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // exceljs (~260 KB gzip) solo lo usa el admin al exportar: no se precarga en cada instalación.
+        globIgnores: ['**/exportar-*.js'],
         runtimeCaching: [
           {
             // Fotos públicas de productos (NFR-03): CacheFirst, nombres únicos por subida.
@@ -43,6 +45,10 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // El único chunk grande es exceljs, que se carga bajo demanda en Exportar (NFR-08.2).
+    chunkSizeWarningLimit: 1000,
+  },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   test: {

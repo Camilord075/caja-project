@@ -1,0 +1,70 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import ExcelJS from 'exceljs';
+import { describe, expect, it } from 'vitest';
+import { montarConSesion } from '../../pruebas/montar';
+import { json, perfilDePrueba, servidorFalso } from '../../pruebas/servidorFalso';
+import { ExportarPage } from './ExportarPage';
+import { HOJAS, construirLibro, nombreArchivo, obtenerDatos } from './exportar';
+
+const venta = (numero: number) => ({ numero, fecha: '01/12/2026 10:30', usuario: 'Carlos', total: 8500, estado: 'activa', motivo_solicitud: '', motivo_anulacion: '', motivo_rechazo: '', anulada_en: '', turno_id: 't1' });
+
+describe('exportar a Excel (REP-04)', () => {
+  it('pide cada tabla página por página hasta agotarla', async () => {
+    const pedidas: string[] = [];
+    const { cliente } = servidorFalso({
+      'GET /exportar/:tabla': (_c, _i, url) => {
+        const tabla = url.pathname.split('/').pop()!;
+        const pagina = Number(url.searchParams.get('pagina'));
+        pedidas.push(`${tabla}:${pagina}`);
+        if (tabla !== 'ventas') return json([], 200, { 'X-Total-Count': '0' });
+        const filas = pagina === 1 ? Array.from({ length: 1000 }, (_, i) => venta(i + 1)) : pagina === 2 ? [venta(1001), venta(1002)] : [];
+        return json(filas, 200, { 'X-Total-Count': '1002' });
+      },
+    });
+    cliente.fijarTokens({ access_token: 'A', refresh_token: 'R', expira_en: Math.floor(Date.now() / 1000) + 3600 });
+    const datos = await obtenerDatos(cliente, { desde: '2026-12-01', hasta: '2026-12-31' });
+    expect(datos.ventas).toHaveLength(1002);
+    expect(pedidas.filter((p) => p.startsWith('ventas'))).toEqual(['ventas:1', 'ventas:2']);
+    expect(pedidas).toEqual(expect.arrayContaining(['items:1', 'pagos:1', 'movimientos:1', 'turnos:1']));
+  });
+
+  it('arma un libro con una hoja por tabla, encabezados y montos numéricos con formato de pesos', async () => {
+    const libro = construirLibro({
+      ventas: [venta(1)],
+      items: [{ venta_numero: 1, fecha: '01/12/2026 10:30', producto: 'Empanada', cantidad: 2, precio_unitario: 3500, subtotal: 7000, estado_venta: 'activa' }],
+      pagos: [],
+      movimientos: [],
+      turnos: [],
+    });
+    expect(libro.worksheets.map((h) => h.name)).toEqual(['Ventas', 'Ítems', 'Pagos', 'Movimientos', 'Turnos']);
+    const ventas = libro.getWorksheet('Ventas')!;
+    expect(ventas.getRow(1).values).toEqual(expect.arrayContaining(['Número', 'Fecha', 'Usuario', 'Total', 'Estado']));
+    const columnaTotal = HOJAS.ventas.columnas.findIndex((c) => c.clave === 'total') + 1;
+    const celda = ventas.getRow(2).getCell(columnaTotal);
+    expect(celda.value).toBe(8500);
+    expect(celda.numFmt).toBe('"$"#,##0');
+    expect(libro.getWorksheet('Pagos')!.rowCount).toBe(1); // solo encabezados
+
+    // El libro se puede escribir y volver a leer como .xlsx
+    const buffer = await libro.xlsx.writeBuffer();
+    const leido = new ExcelJS.Workbook();
+    await leido.xlsx.load(buffer);
+    expect(leido.getWorksheet('Ítems')!.getRow(2).getCell(3).value).toBe('Empanada');
+  });
+
+  it('nombra el archivo caja_<desde>_<hasta>.xlsx (REP-04.3)', () => {
+    expect(nombreArchivo({ desde: '2026-12-01', hasta: '2026-12-31' })).toBe('caja_2026-12-01_2026-12-31.xlsx');
+  });
+});
+
+describe('ExportarPage', () => {
+  it('avisa si no hay datos y no descarga nada (REP-04.4)', async () => {
+    montarConSesion(<ExportarPage />, {
+      perfil: perfilDePrueba({ rol: 'admin' }),
+      rutas: { 'GET /exportar/:tabla': () => json([], 200, { 'X-Total-Count': '0' }) },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Descargar Excel' }));
+    expect(await screen.findByText('No hay datos en ese rango. No se descargó ningún archivo.')).toBeInTheDocument();
+  });
+});

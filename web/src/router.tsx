@@ -82,7 +82,10 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                           path: '/admin/productos/:id',
                           lazy: () => import('./features/productos/ProductoFormPage').then((m) => ({ Component: m.ProductoFormPage })),
                         },
-                        { path: '/admin/exportar', element: <Provisional titulo="Exportar" fase={5} /> },
+                        {
+                          path: '/admin/exportar',
+                          lazy: () => import('./features/reportes/ExportarPage').then((m) => ({ Component: m.ExportarPage })),
+                        },
                         { path: '/admin/auditoria', element: <Provisional titulo="Auditoría" fase={5} /> },
                       ],
                     },

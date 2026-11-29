@@ -307,7 +307,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/reportes/{TurnosPage,TurnoDetallePage}.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: filtros y paginación; diferencia con texto y color; los turnos abiertos muestran su antigüedad; el detalle incluye el resumen completo, las ventas con sus pagos, los movimientos y la acción "Anular venta" con motivo.
 
-- [ ] **T5.05 — Web: exportar a Excel**
+- [x] **T5.05 — Web: exportar a Excel**
   - Requisitos: REP-04, NFR-08.2
   - Archivos: `web/src/features/reportes/{ExportarPage,exportar}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: el libro tiene 5 hojas con sus encabezados; los montos son numéricos con formato de pesos; el nombre del archivo es correcto; aviso si no hay datos; `exceljs` queda en un chunk aparte (se verifica en el reporte de build).

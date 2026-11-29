@@ -38,7 +38,9 @@ try {
   const clave = await preguntar('Clave temporal (mínimo 8 caracteres): ');
   if (clave.length < 8) throw new Error('La clave temporal debe tener al menos 8 caracteres.');
 
-  const r = await fetch(`${url}/auth/v1/admin/users`, {
+  let r;
+  try {
+    r = await fetch(`${url}/auth/v1/admin/users`, {
     method: 'POST',
     headers: { apikey: llave, Authorization: `Bearer ${llave}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -48,6 +50,15 @@ try {
       app_metadata: { usuario, nombre, rol: 'superadmin' },
     }),
   });
+  } catch (e) {
+    // Error de red: la URL no existe, está mal escrita o el proyecto no está disponible.
+    const causa = e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'desconocida';
+    throw new Error(
+      `No se pudo conectar con ${url} (${causa}).\n  Revisa SUPABASE_URL: debe ser la "Project URL" del proyecto, ` +
+        `como https://<reference-id>.supabase.co, sin nada después de ".co".`,
+      { cause: e },
+    );
+  }
   const cuerpo = await r.json().catch(() => ({}));
   if (!r.ok) {
     if (cuerpo.error_code === 'email_exists' || cuerpo.code === 'email_exists') throw new Error(`El usuario "${usuario}" ya existe.`);

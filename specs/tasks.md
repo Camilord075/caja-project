@@ -302,7 +302,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/components/RangoFechas.tsx`, `web/src/lib/fechas.ts`, `web/src/features/reportes/TableroPage.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: atajos hoy, ayer, 7 días y este mes calculados en Bogotá; el tablero muestra todas las secciones de REP-02.1.
 
-- [ ] **T5.04 — Web: historial y detalle de turnos**
+- [x] **T5.04 — Web: historial y detalle de turnos**
   - Requisitos: REP-03, TURNO-07.2, ANUL-02.3
   - Archivos: `web/src/features/reportes/{TurnosPage,TurnoDetallePage}.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: filtros y paginación; diferencia con texto y color; los turnos abiertos muestran su antigüedad; el detalle incluye el resumen completo, las ventas con sus pagos, los movimientos y la acción "Anular venta" con motivo.

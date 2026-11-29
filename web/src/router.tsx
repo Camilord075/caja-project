@@ -62,8 +62,14 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                           path: '/admin/tablero',
                           lazy: () => import('./features/reportes/TableroPage').then((m) => ({ Component: m.TableroPage })),
                         },
-                        { path: '/admin/turnos', element: <Provisional titulo="Turnos" fase={5} /> },
-                        { path: '/admin/turnos/:id', element: <Provisional titulo="Detalle del turno" fase={5} /> },
+                        {
+                          path: '/admin/turnos',
+                          lazy: () => import('./features/reportes/TurnosPage').then((m) => ({ Component: m.TurnosPage })),
+                        },
+                        {
+                          path: '/admin/turnos/:id',
+                          lazy: () => import('./features/reportes/TurnoDetallePage').then((m) => ({ Component: m.TurnoDetallePage })),
+                        },
                         {
                           path: '/admin/productos',
                           lazy: () => import('./features/productos/ProductosPage').then((m) => ({ Component: m.ProductosPage })),

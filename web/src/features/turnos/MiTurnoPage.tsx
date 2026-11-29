@@ -2,16 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatoCOP } from '@caja/shared/cop';
-import { TAMANO_PAGINA, type Movimiento, type ResumenTurno, type Venta } from '@caja/shared/tipos';
+import { TAMANO_PAGINA, type ResumenTurno, type Venta } from '@caja/shared/tipos';
 import { Boton } from '../../components/Boton';
 import { ErrorCarga } from '../../components/ErrorCarga';
-import { Cargando, Insignia, Vacio } from '../../components/Estados';
+import { Cargando, Vacio } from '../../components/Estados';
 import { Paginacion } from '../../components/Paginacion';
 import { mensajeDeError } from '../../lib/api';
 import { formatoFechaHora, formatoHora } from '../../lib/fechas';
 import { useSesion } from '../auth/useSesion';
 import { RegistrarMovimientoDialog } from '../movimientos/RegistrarMovimientoDialog';
-import { VerRecibo } from '../movimientos/VerRecibo';
+import { FilaMovimiento } from '../movimientos/FilaMovimiento';
 import { DetalleVenta } from '../ventas/DetalleVenta';
 import { EstadoVenta } from '../ventas/EstadoVenta';
 import { SolicitarAnulacionDialog } from '../ventas/SolicitarAnulacionDialog';
@@ -127,30 +127,3 @@ export function MiTurnoPage() {
   );
 }
 
-const ESTADO_MOV = {
-  pendiente: { texto: 'Pendiente', tono: 'alerta' },
-  aprobado: { texto: 'Aprobado', tono: 'exito' },
-  rechazado: { texto: 'Rechazado', tono: 'peligro' },
-} as const;
-
-function FilaMovimiento({ movimiento: m }: { movimiento: Movimiento }) {
-  return (
-    <li className="flex flex-col gap-1 rounded-xl bg-superficie p-3 shadow">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold">
-          {m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}: {m.concepto}
-        </span>
-        <span className="font-semibold">
-          {m.tipo === 'ingreso' ? '+' : '−'}
-          {formatoCOP(m.monto)}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
-        <span>{formatoHora(m.creado_en)}</span>
-        <Insignia tono={ESTADO_MOV[m.estado].tono}>{ESTADO_MOV[m.estado].texto}</Insignia>
-        {m.soporte_path && <VerRecibo movimientoId={m.id} />}
-      </div>
-      {m.motivo_rechazo && <p className="text-sm text-peligro">Motivo del rechazo: {m.motivo_rechazo}</p>}
-    </li>
-  );
-}

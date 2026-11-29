@@ -3,7 +3,7 @@ import type { Perfil } from '@caja/shared/tipos';
 import { crearClienteApi } from '../lib/api';
 import type { Almacen } from '../lib/almacenamiento';
 
-export type Manejador = (cuerpo: unknown, init: RequestInit) => Response | Promise<Response>;
+export type Manejador = (cuerpo: unknown, init: RequestInit, url: URL) => Response | Promise<Response>;
 export type RutasFalsas = Record<string, Manejador>;
 
 export function json(cuerpo: unknown, status = 200, cabeceras: Record<string, string> = {}) {
@@ -48,7 +48,7 @@ export function servidorFalso(rutas: RutasFalsas, almacen = almacenMemoria()) {
     const manejador = rutas[clave] ?? buscarConParametros(rutas, clave);
     if (!manejador) return error('NO_ENCONTRADO', `Ruta no simulada: ${clave}`, 404);
     const cuerpo = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
-    return manejador(cuerpo, init);
+    return manejador(cuerpo, init, url);
   });
   const alExpirar = vi.fn();
   const cliente = crearClienteApi({ baseUrl: 'http://api.prueba/v1', fetch: fetchFalso, almacen, alExpirar });

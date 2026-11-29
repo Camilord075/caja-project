@@ -1,14 +1,29 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { almacenLocal, leerJson, type Almacen } from '../../lib/almacenamiento';
-import { esCarritoValido, reducirCarrito, totalCarrito, unidadesCarrito, type ItemCarrito, type ProductoParaCarrito } from './carrito';
+import {
+  esCarritoValido,
+  hayLineasInvalidas,
+  rebajadoCarrito,
+  reducirCarrito,
+  totalCarrito,
+  unidadesCarrito,
+  type ItemCarrito,
+  type ProductoParaCarrito,
+} from './carrito';
 
 interface ContextoCarrito {
   items: ItemCarrito[];
   total: number;
   unidades: number;
-  agregar(producto: ProductoParaCarrito): void;
-  fijarCantidad(producto_id: string, cantidad: number): void;
-  quitar(producto_id: string): void;
+  /** Valor rebajado del carrito (VENTA-08.8). */
+  rebajado: number;
+  /** Hay líneas con una rebaja que quedó fuera de rango (VENTA-08.10). */
+  hayInvalidas: boolean;
+  /** Agrega una unidad; con `rebaja`, a ese precio unitario (VENTA-08.2). */
+  agregar(producto: ProductoParaCarrito, rebaja?: number | null): void;
+  /** `clave` = claveLinea(item). */
+  fijarCantidad(clave: string, cantidad: number): void;
+  quitar(clave: string): void;
   vaciar(): void;
   actualizarPrecios(cambios: { producto_id: string; precio_actual: number }[]): void;
 }
@@ -35,9 +50,11 @@ export function CarritoProvider({ usuarioId, almacen = almacenLocal, children }:
       items,
       total: totalCarrito(items),
       unidades: unidadesCarrito(items),
-      agregar: (producto) => despachar({ tipo: 'agregar', producto }),
-      fijarCantidad: (producto_id, cantidad) => despachar({ tipo: 'fijarCantidad', producto_id, cantidad }),
-      quitar: (producto_id) => despachar({ tipo: 'quitar', producto_id }),
+      rebajado: rebajadoCarrito(items),
+      hayInvalidas: hayLineasInvalidas(items),
+      agregar: (producto, rebaja) => despachar({ tipo: 'agregar', producto, rebaja }),
+      fijarCantidad: (clave, cantidad) => despachar({ tipo: 'fijarCantidad', clave, cantidad }),
+      quitar: (clave) => despachar({ tipo: 'quitar', clave }),
       vaciar: () => despachar({ tipo: 'vaciar' }),
       actualizarPrecios: (cambios) => despachar({ tipo: 'actualizarPrecios', cambios }),
     }),

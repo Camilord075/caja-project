@@ -437,7 +437,7 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
     - zod acepta `rebaja` opcional, rechaza una rebaja fuera de rango con `REBAJA_INVALIDA` y una línea repetida (mismo producto y precio) con `ITEMS_INVALIDOS`, y acepta el mismo producto con precios distintos;
     - `GET /ventas/:id` y la exportación de ítems incluyen `precio_lista`.
 
-- [ ] **T9.04 — Web: carrito por líneas**
+- [x] **T9.04 — Web: carrito por líneas**
   - Requisitos: VENTA-01.2, VENTA-08.1, VENTA-08.3, VENTA-08.4, VENTA-08.7, VENTA-08.10
   - Archivos: `web/src/features/ventas/carrito.ts`, `CarritoProvider.tsx`, `carrito.test.tsx`
   - Terminado cuando: hay pruebas que pasan para:

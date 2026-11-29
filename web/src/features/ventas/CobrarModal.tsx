@@ -23,6 +23,7 @@ import { marcarCobro } from '../../lib/cobroEnCurso';
 import { useSesion } from '../auth/useSesion';
 import { claves as clavesProductos } from '../productos/api';
 import { useCarrito } from './CarritoProvider';
+import { reducirCarrito, totalCarrito } from './carrito';
 
 const BILLETES = [2000, 5000, 10000, 20000, 50000, 100000];
 const METODOS: { valor: MetodoPago; texto: string }[] = [
@@ -62,7 +63,7 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
   const [aviso, setAviso] = useState<string | null>(null);
 
   // VENTA-06: una clave por intento de cobro; cambia solo si cambia el carrito.
-  const firmaCarrito = JSON.stringify(carrito.items.map((i) => [i.producto_id, i.cantidad, i.precio]));
+  const firmaCarrito = JSON.stringify(carrito.items.map((i) => [i.producto_id, i.cantidad, i.precio_lista, i.rebaja]));
   const [clave, setClave] = useState(() => crypto.randomUUID());
   const firmaAnterior = useRef(firmaCarrito);
   useEffect(() => {
@@ -87,7 +88,12 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
       cliente.pedir<RespuestaVenta>('POST', '/ventas', {
         cuerpo: {
           clave,
-          items: carrito.items.map((i) => ({ producto_id: i.producto_id, cantidad: i.cantidad, precio: i.precio })),
+          items: carrito.items.map((i) => ({
+            producto_id: i.producto_id,
+            cantidad: i.cantidad,
+            precio: i.precio_lista,
+            ...(i.rebaja !== null ? { rebaja: i.rebaja } : {}),
+          })),
           pagos: pagos.map((p) => ({
             metodo: p.metodo,
             ...(p.metodo === 'transferencia' ? { subtipo: p.subtipo } : {}),
@@ -108,7 +114,7 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
       if (e instanceof ErrorApi && e.codigo === 'PRECIO_CAMBIO') {
         const cambios = (e.detalle as { cambios?: { producto_id: string; precio_actual: number }[] } | undefined)?.cambios ?? [];
         carrito.actualizarPrecios(cambios);
-        const nuevoTotal = carrito.items.reduce((s, i) => s + (cambios.find((c) => c.producto_id === i.producto_id)?.precio_actual ?? i.precio) * i.cantidad, 0);
+        const nuevoTotal = totalCarrito(reducirCarrito(carrito.items, { tipo: 'actualizarPrecios', cambios }));
         setAviso(`Nuevo total: ${formatoCOP(nuevoTotal)}`);
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
       } else if (e instanceof ErrorApi && e.codigo === 'PRODUCTO_INACTIVO') {

@@ -144,7 +144,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/usuarios/{UsuariosPage,UsuarioDialog,api}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: la lista con filtros; el formulario de creación valida con el esquema compartido; los errores `ULTIMO_SUPERADMIN` y `TURNO_ABIERTO` muestran su mensaje; restablecer pide confirmación. Además se verifica a mano con `super` en el navegador.
 
-- [ ] **T2.04 — Migración: buckets y políticas de Storage**
+- [x] **T2.04 — Migración: buckets y políticas de Storage**
   - Requisitos: PROD-03.2, MOV-01.3, MOV-05.2, NFR-03
   - Archivos: `supabase/migrations/20261201000700_storage.sql`, `supabase/tests/10_storage.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: los buckets existen con su límite y sus tipos; un cajero no escribe en `productos`; un cajero no lee la carpeta de recibos de otro usuario; un admin sí la lee; nadie borra recibos.

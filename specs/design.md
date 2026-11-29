@@ -511,7 +511,7 @@ Los buckets se crean por migración (`insert into storage.buckets … on conflic
 | `recibos` | no | 1 MiB | `image/webp`, `image/jpeg` | `<usuario_id>/<uuid>.webp` |
 
 Políticas sobre `storage.objects`:
-- `productos`: lectura pública (implícita al ser público); `insert`, `update` y `delete` para `ADM`.
+- `productos`: descarga pública por la URL del bucket (no pasa por RLS); `select` (listar metadatos), `insert`, `update` y `delete` sobre `storage.objects` solo para `ADM`.
 - `recibos`:
   - `insert` si `ACT and (storage.foldername(name))[1] = auth.uid()::text`.
   - `select` si `ACT and ((storage.foldername(name))[1] = auth.uid()::text or ADM)`.

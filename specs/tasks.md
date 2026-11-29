@@ -98,7 +98,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/package.json`, `web/vite.config.ts`, `web/tsconfig.json`, `web/index.html`, `web/src/{main,App}.tsx`, `web/src/index.css`, `web/public/{icono.svg,_redirects,_headers}`, `web/pwa-assets.config.ts`, `web/.env.example`, `web/vitest.config.ts`
   - Terminado cuando: `npm run build -w web` termina sin advertencias; `dist/` contiene `manifest.webmanifest` (con `standalone`, `es-CO` y los iconos 192, 512 y maskable) y `sw.js`; `_headers` incluye CSP y `no-cache` para `sw.js` e `index.html`.
 
-- [ ] **T1.16 — Web: cliente HTTP con refresco de token**
+- [x] **T1.16 — Web: cliente HTTP con refresco de token**
   - Requisitos: AUTH-06, NFR-04.2, NFR-11.1
   - Archivos: `web/src/lib/api.ts`, `web/src/lib/api.test.ts`, `web/src/lib/almacenamiento.ts`
   - Terminado cuando: hay pruebas que pasan (con `fetch` simulado) para: agrega el Bearer; un 401 `TOKEN_EXPIRADO` en 3 peticiones concurrentes genera un solo refresh y luego los reintentos; refresh fallido → `SESION_EXPIRADA`; red caída → `SIN_CONEXION`; error JSON → `ErrorApi` con el mensaje.

@@ -17,7 +17,8 @@
     "dev:api": "npm run dev -w api",
     "deploy:api": "npm run deploy -w api",
     "dev:web": "npm run dev -w web",
-    "iconos": "npm run iconos -w web"
+    "iconos": "npm run iconos -w web",
+    "verificar": "npm run typecheck && npm run lint && npm test"
   },
   "engines": {
     "node": ">=22"

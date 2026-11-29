@@ -13,3 +13,8 @@ export function responderPagina<T>(c: Context, datos: T[], total: number | null)
   c.header('X-Total-Count', String(total ?? datos.length));
   return c.json(datos);
 }
+
+/** PostgREST responde PGRST103 cuando se pide una página más allá del final: no es un error, es una página vacía. */
+export function esFueraDeRango(error: { code?: string | null }): boolean {
+  return error.code === 'PGRST103';
+}

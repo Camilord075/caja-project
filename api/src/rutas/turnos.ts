@@ -4,7 +4,7 @@ import { esquemaAbrirTurno, esquemaCerrarTurno, esquemaRango } from '@caja/share
 import type { Entorno } from '../env';
 import { desdePostgrest } from '../lib/errores';
 import { finDiaExclusivo, inicioDia } from '../lib/fechas';
-import { rangoPagina, responderPagina } from '../lib/paginacion';
+import { esFueraDeRango, rangoPagina, responderPagina } from '../lib/paginacion';
 import { validar } from '../lib/validar';
 import { autenticacion } from '../middleware/autenticacion';
 import { requiereRol } from '../middleware/rol';
@@ -56,6 +56,7 @@ turnos.get('/turnos/:id/ventas', async (c) => {
   const { desde, hasta } = rangoPagina(c.req.query('pagina'));
   const { data, error, count } = await c.get('db').from('ventas').select(COLUMNAS_VENTA, { count: 'exact' })
     .eq('turno_id', id).order('creada_en', { ascending: false }).range(desde, hasta);
+  if (error && esFueraDeRango(error)) return responderPagina(c, [], count);
   if (error) throw desdePostgrest(error);
   return responderPagina(c, data, count);
 });
@@ -65,6 +66,7 @@ turnos.get('/turnos/:id/movimientos', async (c) => {
   const { desde, hasta } = rangoPagina(c.req.query('pagina'));
   const { data, error, count } = await c.get('db').from('movimientos').select(COLUMNAS_MOVIMIENTO, { count: 'exact' })
     .eq('turno_id', id).order('creado_en', { ascending: false }).range(desde, hasta);
+  if (error && esFueraDeRango(error)) return responderPagina(c, [], count);
   if (error) throw desdePostgrest(error);
   return responderPagina(c, data, count);
 });
@@ -80,6 +82,7 @@ turnos.get('/turnos', requiereRol('admin'), async (c) => {
   if (estado) consulta = consulta.eq('estado', estado);
   if (rango) consulta = consulta.gte('abierto_en', inicioDia(rango.desde)).lt('abierto_en', finDiaExclusivo(rango.hasta));
   const { data, error, count } = await consulta.order('abierto_en', { ascending: false }).range(desde, hasta);
+  if (error && esFueraDeRango(error)) return responderPagina(c, [], count);
   if (error) throw desdePostgrest(error);
   return responderPagina(c, data, count);
 });

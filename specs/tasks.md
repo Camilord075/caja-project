@@ -292,7 +292,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000610_tablero.sql`, `supabase/tests/12_tablero.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: totales por método, por usuario y por producto con datos conocidos; anuladas excluidas y contadas aparte; ticket promedio; límites del rango en Bogotá; `RANGO_INVALIDO`; un cajero → `SIN_PERMISO`.
 
-- [ ] **T5.02 — Microservicio: tablero, historial de turnos, exportación y auditoría**
+- [x] **T5.02 — Microservicio: tablero, historial de turnos, exportación y auditoría**
   - Requisitos: REP-02, REP-03, REP-04, AUD-03
   - Archivos: `api/src/rutas/reportes.ts`, `api/test/reportes.test.ts`
   - Terminado cuando: hay pruebas que pasan para: `GET /tablero`; `GET /turnos` con filtros; `GET /exportar/:tabla` para las 5 tablas, paginado de 1000 en 1000, con fechas en Bogotá y nombres resueltos (tabla inválida → `400`); `GET /auditoria` con filtros; un cajero → `403` en todas.

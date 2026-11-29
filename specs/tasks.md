@@ -58,7 +58,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000200_interno.sql`, `supabase/tests/01_esquema.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para `usuario_operativo` (lanza `NO_AUTENTICADO`, `USUARIO_INACTIVO` y `CLAVE_PENDIENTE`), `es_admin`, `perfil_activo`, `calcular_esperado` (un caso simple con inserción directa), `rango_bogota` (límites a la medianoche de Bogotá y `RANGO_INVALIDO`) y `auditar`.
 
-- [ ] **T1.08 — Migración: triggers de perfiles, productos, `auth.users` y auditoría**
+- [x] **T1.08 — Migración: triggers de perfiles, productos, `auth.users` y auditoría**
   - Requisitos: USR-01.1, USR-01.5, USR-02.5, USR-02.7, USR-03, PROD-01.3, PROD-01.4, AUD-01, AUD-02.1
   - Archivos: `supabase/migrations/20261201000300_triggers.sql`, `supabase/tests/08_superadmin.test.sql`, `supabase/tests/09_auditoria.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: crear un usuario en `auth.users` con `app_metadata` crea el perfil, y sin metadata falla; `ULTIMO_SUPERADMIN` (degradar y desactivar); con dos superadmins sí se puede quitar uno; `TURNO_ABIERTO` (con un turno insertado directamente); `USUARIO_INMUTABLE`; cambio de precio auditado con antes y después; `AUDITORIA_INMUTABLE`.

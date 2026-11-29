@@ -409,7 +409,7 @@ Resultado de la corrida final, con la base reiniciada (`supabase db reset`):
 
 Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y commit con su ID.
 
-- [ ] **T9.01 — Regla compartida del límite de rebaja**
+- [x] **T9.01 — Regla compartida del límite de rebaja**
   - Requisitos: VENTA-08.5
   - Archivos: `shared/src/rebajas.ts`, `shared/src/rebajas.test.ts`, `shared/src/errores.ts`
   - Terminado cuando: hay pruebas que pasan para `precioMinimoRebaja`, `esRebajaValida` y `porcentajeRebaja` con la tabla de casos de §14.1 (borde exacto del 40 %, un peso menos, rebaja igual al precio, precio $1); `REBAJA_INVALIDA` está en el catálogo con HTTP 400.

@@ -26,6 +26,7 @@ export const CATALOGO = {
   VALIDACION: { http: 400, mensaje: 'Revisa los campos marcados.' },
   MONTO_INVALIDO: { http: 400, mensaje: 'El monto debe ser un número entero válido.' },
   ITEMS_INVALIDOS: { http: 400, mensaje: 'Revisa los productos y cantidades del carrito.' },
+  REBAJA_INVALIDA: { http: 400, mensaje: 'El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %.' },
   PAGO_INVALIDO: { http: 400, mensaje: 'Revisa los datos del pago.' },
   PAGO_DUPLICADO: { http: 400, mensaje: 'Ese método de pago ya está agregado.' },
   PAGOS_NO_CUADRAN: { http: 400, mensaje: 'Los pagos no suman el total de la venta.' },

@@ -159,7 +159,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/productos.ts`, `api/src/lib/imagenes.ts`, `api/test/archivos.test.ts`
   - Terminado cuando: hay pruebas que pasan para: un tipo no permitido o más de 1 MiB → `400 IMAGEN_INVALIDA`; subir guarda `foto_path`; reemplazar borra el archivo anterior; `DELETE` deja `foto_path = null` y borra el archivo.
 
-- [ ] **T2.07 — Web: compresión de imágenes**
+- [x] **T2.07 — Web: compresión de imágenes**
   - Requisitos: PROD-03.1, PROD-03.4, NFR-03.2
   - Archivos: `web/src/lib/imagenes.ts`, `web/src/lib/imagenes.test.ts`
   - Terminado cuando: hay pruebas que pasan (con `canvas` y `createImageBitmap` simulados) para: escala a un lado máximo de 800 px; baja la calidad hasta quedar por debajo de 150 KB; usa JPEG si `toBlob` no produce WebP; rechaza los archivos que no son imagen y los de más de 10 MB.

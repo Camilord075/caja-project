@@ -6,7 +6,9 @@ import { Inicio, RequiereClaveCambiada, RequiereRol, RequiereSesion } from './fe
 import { LoginPage } from './features/auth/LoginPage';
 import { SesionProvider } from './features/auth/SesionProvider';
 import { AbrirTurnoPage } from './features/turnos/AbrirTurnoPage';
+import { CerrarTurnoPage } from './features/turnos/CerrarTurnoPage';
 import { MiTurnoPage } from './features/turnos/MiTurnoPage';
+import { ResumenTurnoPage } from './features/turnos/ResumenTurnoPage';
 import { RequiereTurno } from './features/turnos/RequiereTurno';
 import { VentaPage } from './features/ventas/VentaPage';
 import type { ClienteApi } from './lib/api';
@@ -43,11 +45,11 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                       children: [
                         { path: '/venta', element: <VentaPage /> },
                         { path: '/mi-turno', element: <MiTurnoPage /> },
-                        { path: '/turno/cerrar', element: <Provisional titulo="Cerrar turno" fase={3} /> },
+                        { path: '/turno/cerrar', element: <CerrarTurnoPage /> },
                       ],
                     },
                     { path: '/mis-solicitudes', element: <Provisional titulo="Mis solicitudes" fase={4} /> },
-                    { path: '/turnos/:id/resumen', element: <Provisional titulo="Resumen del turno" fase={3} /> },
+                    { path: '/turnos/:id/resumen', element: <ResumenTurnoPage /> },
                     {
                       element: <RequiereRol minimo="admin" />,
                       children: [

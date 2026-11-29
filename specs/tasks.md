@@ -225,7 +225,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/turnos/MiTurnoPage.tsx`, `web/src/features/ventas/DetalleVenta.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: lista de ventas con el total general; **no** aparecen el esperado ni los totales por método; detalle de una venta con sus ítems.
 
-- [ ] **T3.11 — Web: cierre ciego y resumen**
+- [x] **T3.11 — Web: cierre ciego y resumen**
   - Requisitos: TURNO-03, TURNO-06, TURNO-08
   - Archivos: `web/src/features/turnos/{CerrarTurnoPage,ResumenTurno}.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: la pantalla de cierre solo pide el contado; la confirmación muestra el monto digitado; el resumen muestra los métodos, el desglose de transferencias, el esperado, el contado y la etiqueta Sobrante, Faltante o Cuadrado con texto.

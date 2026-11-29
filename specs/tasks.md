@@ -338,12 +338,12 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `scripts/crear-superadmin.mjs`
   - Terminado cuando: ejecutado contra el Supabase local con las variables de la terminal, crea un superadmin que puede entrar y queda obligado a cambiar la clave; sin las variables, falla con un mensaje claro; no escribe secretos en disco.
 
-- [ ] **T6.02 — README: desarrollo local**
+- [x] **T6.02 — README: desarrollo local**
   - Requisitos: definición de terminado
   - Archivos: `README.md`
   - Terminado cuando: el README explica, desde un clon limpio, los requisitos previos (Node, Docker, Supabase CLI), `supabase start`, cómo llenar `.dev.vars` y `.env.local`, `npm run dev:api` y `dev:web`, los usuarios de la semilla y cómo correr cada tipo de prueba. Se verifica siguiéndolo paso a paso en una carpeta nueva.
 
-- [ ] **T6.03 — README: despliegue en planes gratuitos**
+- [x] **T6.03 — README: despliegue en planes gratuitos**
   - Requisitos: NFR-03, NFR-06, NFR-10, NFR-11, riesgos 12
   - Archivos: `README.md`, `api/wrangler.toml` (orígenes de producción)
   - Terminado cuando: el README cubre paso a paso:

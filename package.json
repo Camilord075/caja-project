@@ -20,7 +20,8 @@
     "iconos": "npm run iconos -w web",
     "verificar": "npm run typecheck && npm run lint && npm test",
     "test:e2e": "playwright test",
-    "crear-superadmin": "node scripts/crear-superadmin.mjs"
+    "crear-superadmin": "node scripts/crear-superadmin.mjs",
+    "preparar:local": "node scripts/preparar-local.mjs"
   },
   "engines": {
     "node": ">=22"

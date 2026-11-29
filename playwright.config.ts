@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'node e2e/preparar-api.mjs && npm run dev -w api',
+      command: 'node scripts/preparar-local.mjs && npm run dev -w api',
       url: 'http://localhost:8787/v1/salud',
       reuseExistingServer: true,
       timeout: 120_000,

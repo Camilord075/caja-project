@@ -129,7 +129,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
 
 ## Fase 2 — Usuarios y productos
 
-- [ ] **T2.01 — Microservicio: listar y crear usuarios**
+- [x] **T2.01 — Microservicio: listar y crear usuarios**
   - Requisitos: USR-01, USR-04, USR-06, NFR-11.4
   - Archivos: `api/src/rutas/usuarios.ts`, `api/test/usuarios.test.ts`
   - Terminado cuando: hay pruebas que pasan para: un admin → `403`; un superadmin crea un usuario → el login con la clave temporal funciona y `debe_cambiar_clave = true`; usuario duplicado → `409 USUARIO_EXISTE`; usuario inválido o clave corta → `400`; filtros de la lista por rol y estado; auditoría `usuario_creado` sin la clave.

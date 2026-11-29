@@ -7,6 +7,7 @@ import { cors } from './middleware/cors';
 import { registro } from './middleware/registro';
 import { auth } from './rutas/auth';
 import { salud } from './rutas/salud';
+import { usuarios } from './rutas/usuarios';
 
 /** Convierte cualquier error en { codigo, mensaje } sin filtrar detalles técnicos (NFR-04). */
 function aErrorApi(err: unknown): ErrorApi {
@@ -28,6 +29,7 @@ export function crearApp(extender?: (app: Hono<Entorno>) => void) {
 
   app.route('/', salud);
   app.route('/', auth);
+  app.route('/', usuarios);
 
   extender?.(app);
 

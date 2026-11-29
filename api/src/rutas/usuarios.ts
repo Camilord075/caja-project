@@ -1,0 +1,60 @@
+import { Hono, type MiddlewareHandler } from 'hono';
+import { z } from 'zod';
+import { esquemaCrearUsuario } from '@caja/shared/esquemas';
+import { usuarioACorreo } from '@caja/shared/usuario';
+import type { Entorno } from '../env';
+import { ErrorApi, desdeAuth, desdePostgrest } from '../lib/errores';
+import { COLUMNAS_PERFIL } from '../lib/perfiles';
+import { clienteAnon, clienteServicio } from '../lib/supabase';
+import { validar } from '../lib/validar';
+import { autenticacion } from '../middleware/autenticacion';
+
+/**
+ * Verifica con Auth que quien llama es superadmin activo ANTES de usar la llave de servicio
+ * (design.md §7.4, NFR-11.4). Deja su perfil en c.var.perfil.
+ */
+const verificarSuperadmin: MiddlewareHandler<Entorno> = async (c, next) => {
+  const { data, error } = await clienteAnon(c.env).auth.getUser(c.get('token'));
+  if (error || !data.user) throw error ? desdeAuth(error) : new ErrorApi('NO_AUTENTICADO');
+  const { data: perfil, error: e2 } = await clienteServicio(c.env).from('perfiles').select(COLUMNAS_PERFIL).eq('id', data.user.id).maybeSingle();
+  if (e2) throw desdePostgrest(e2);
+  if (!perfil || !perfil.activo || perfil.debe_cambiar_clave || perfil.rol !== 'superadmin') throw new ErrorApi('SIN_PERMISO');
+  c.set('perfil', perfil);
+  await next();
+};
+
+const esquemaFiltros = z.object({
+  rol: z.enum(['cajero', 'admin', 'superadmin']).optional().catch(undefined),
+  activo: z.enum(['true', 'false']).optional().catch(undefined),
+});
+
+export const usuarios = new Hono<Entorno>();
+usuarios.use('/usuarios', autenticacion, verificarSuperadmin);
+usuarios.use('/usuarios/*', autenticacion, verificarSuperadmin);
+
+// USR-06
+usuarios.get('/usuarios', async (c) => {
+  const { rol, activo } = esquemaFiltros.parse(c.req.query());
+  let consulta = clienteServicio(c.env).from('perfiles').select(COLUMNAS_PERFIL).order('usuario');
+  if (rol) consulta = consulta.eq('rol', rol);
+  if (activo) consulta = consulta.eq('activo', activo === 'true');
+  const { data, error } = await consulta;
+  if (error) throw desdePostgrest(error);
+  return c.json(data);
+});
+
+// USR-01: el trigger de auth.users crea el perfil en la misma transacción.
+usuarios.post('/usuarios', async (c) => {
+  const { usuario, nombre, rol, clave } = validar(esquemaCrearUsuario, await c.req.json());
+  const servicio = clienteServicio(c.env);
+  const { data, error } = await servicio.auth.admin.createUser({
+    email: usuarioACorreo(usuario),
+    password: clave,
+    email_confirm: true,
+    app_metadata: { usuario, nombre, rol, creado_por: c.get('perfil').id },
+  });
+  if (error || !data.user) throw error ? desdeAuth(error) : new ErrorApi('INTERNO');
+  const { data: perfil, error: e2 } = await servicio.from('perfiles').select(COLUMNAS_PERFIL).eq('id', data.user.id).single();
+  if (e2) throw desdePostgrest(e2);
+  return c.json(perfil, 201);
+});

@@ -49,7 +49,7 @@ select throws_ok(format($$ insert into public.movimientos (turno_id, tipo, conce
   values (%L, 'ingreso', 'Sencillo', 1000, 'efectivo', 'pendiente', %L) $$, :'t', :'u'),
   '23514', null, 'ingreso pendiente rechazado');
 
-select is((select count(*)::int from public.ventas where numero is not null), 1, 'la venta recibe número consecutivo');
+select ok((select numero is not null and numero > 0 from public.ventas where id = :'v'), 'la venta recibe número consecutivo');
 
 select * from finish();
 rollback;

@@ -230,7 +230,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/turnos/{CerrarTurnoPage,ResumenTurno}.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: la pantalla de cierre solo pide el contado; la confirmación muestra el monto digitado; el resumen muestra los métodos, el desglose de transferencias, el esperado, el contado y la etiqueta Sobrante, Faltante o Cuadrado con texto.
 
-- [ ] **T3.12 — E2E: turno del cajero**
+- [x] **T3.12 — E2E: turno del cajero**
   - Requisitos: VENTA-05, TURNO-03, NFR-09.6 (parcial)
   - Archivos: `e2e/caja.spec.ts`
   - Terminado cuando: pasa en Pixel 7: `cajero1` abre turno, vende en efectivo, por transferencia y mixto, y cierra a ciegas; el resumen muestra la diferencia esperada.

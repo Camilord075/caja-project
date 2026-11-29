@@ -1,6 +1,6 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
-import { esquemaCrearUsuario } from '@caja/shared/esquemas';
+import { esquemaActualizarUsuario, esquemaCrearUsuario, esquemaRestablecerClave } from '@caja/shared/esquemas';
 import { usuarioACorreo } from '@caja/shared/usuario';
 import type { Entorno } from '../env';
 import { ErrorApi, desdeAuth, desdePostgrest } from '../lib/errores';
@@ -57,4 +57,46 @@ usuarios.post('/usuarios', async (c) => {
   const { data: perfil, error: e2 } = await servicio.from('perfiles').select(COLUMNAS_PERFIL).eq('id', data.user.id).single();
   if (e2) throw desdePostgrest(e2);
   return c.json(perfil, 201);
+});
+
+const idValido = (id: string) => validar(z.object({ id: z.uuid({ error: 'DATOS_INVALIDOS' }) }), { id }).id;
+
+/** Ban de Auth según el estado: impide iniciar sesión y renovar tokens (AUTH-03.1, AUTH-03.4). */
+async function aplicarBan(c: { env: Entorno['Bindings'] }, id: string, activo: boolean) {
+  const { error } = await clienteServicio(c.env).auth.admin.updateUserById(id, { ban_duration: activo ? 'none' : '876000h' });
+  if (error) throw desdeAuth(error);
+}
+
+// USR-02, USR-03: los triggers aplican ULTIMO_SUPERADMIN, TURNO_ABIERTO y USUARIO_INMUTABLE.
+usuarios.patch('/usuarios/:id', async (c) => {
+  const id = idValido(c.req.param('id'));
+  const cambios = validar(esquemaActualizarUsuario, await c.req.json());
+  const { data, error } = await clienteServicio(c.env).rpc('admin_actualizar_perfil', {
+    p_actor: c.get('perfil').id,
+    p_id: id,
+    p_nombre: cambios.nombre,
+    p_rol: cambios.rol,
+    p_activo: cambios.activo,
+  });
+  if (error) throw desdePostgrest(error);
+  // Solo después de que la base de datos aceptó el cambio (design.md §7.4).
+  if (cambios.activo !== undefined) await aplicarBan(c, id, cambios.activo);
+  return c.json(data);
+});
+
+// USR-02.3
+usuarios.post('/usuarios/:id/restablecer-clave', async (c) => {
+  const id = idValido(c.req.param('id'));
+  const { clave } = validar(esquemaRestablecerClave, await c.req.json());
+  const servicio = clienteServicio(c.env);
+  const { error } = await servicio.auth.admin.updateUserById(id, { password: clave });
+  if (error) throw desdeAuth(error);
+  const { data, error: e2 } = await servicio.rpc('admin_marcar_clave', {
+    p_actor: c.get('perfil').id,
+    p_id: id,
+    p_debe_cambiar: true,
+    p_accion: 'clave_restablecida',
+  });
+  if (e2) throw desdePostgrest(e2);
+  return c.json(data);
 });

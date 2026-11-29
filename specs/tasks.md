@@ -134,7 +134,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/usuarios.ts`, `api/test/usuarios.test.ts`
   - Terminado cuando: hay pruebas que pasan para: un admin → `403`; un superadmin crea un usuario → el login con la clave temporal funciona y `debe_cambiar_clave = true`; usuario duplicado → `409 USUARIO_EXISTE`; usuario inválido o clave corta → `400`; filtros de la lista por rol y estado; auditoría `usuario_creado` sin la clave.
 
-- [ ] **T2.02 — Microservicio: editar, activar/desactivar y restablecer clave**
+- [x] **T2.02 — Microservicio: editar, activar/desactivar y restablecer clave**
   - Requisitos: USR-02, USR-03, AUTH-03.1, AUTH-03.4
   - Archivos: `api/src/rutas/usuarios.ts`, `api/test/usuarios.test.ts`
   - Terminado cuando: hay pruebas que pasan para: cambio de rol aplicado en la siguiente petición; desactivar → el login falla y el refresh falla; reactivar → el login funciona; último superadmin → `409` **sin ban aplicado**; restablecer → `debe_cambiar_clave = true` y funciona la clave nueva. El caso `TURNO_ABIERTO` por la API se cubre en T3.04.

@@ -33,7 +33,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `shared/package.json`, `shared/tsconfig.json`, `shared/vitest.config.ts`, `shared/src/cop.ts`, `shared/src/usuario.ts`, `shared/src/normalizar.ts` y sus `*.test.ts`
   - Terminado cuando: hay pruebas que pasan para `formatoCOP` (0, 1.500, 1.234.567 y negativos), `parseMonto`, `normalizarUsuario`, `usuarioACorreo(' Maria ')` → `maria@negocio.local`, `USUARIO_REGEX` (casos válidos e inválidos) y `sinTildes`.
 
-- [ ] **T1.03 — `shared`: validación de pagos y cambio**
+- [x] **T1.03 — `shared`: validación de pagos y cambio**
   - Requisitos: VENTA-02.2, VENTA-02.3, VENTA-03, NFR-09.5
   - Archivos: `shared/src/pagos.ts`, `shared/src/pagos.test.ts`
   - Terminado cuando: hay pruebas que pasan para `calcularCambio` (exacto, con cambio, insuficiente → `null`), `validarPagos` (cuadra, falta, sobra, método duplicado, monto 0, mixto efectivo + Nequi, transferencia sin subtipo) y `saldoPendiente`.

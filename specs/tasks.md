@@ -271,7 +271,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/movimientos/{RegistrarMovimientoDialog,VerRecibo,api}.tsx` y sus pruebas; botón visible en `MiTurnoPage`
   - Terminado cuando: hay pruebas que pasan para: la opción de ingreso solo aparece para admin; la foto del recibo es opcional y, si falla la subida, se ofrece guardar sin foto; la devolución exige la venta y limita el monto; el recibo se abre con la URL firmada.
 
-- [ ] **T4.07 — Web: solicitar anulación y mis solicitudes**
+- [x] **T4.07 — Web: solicitar anulación y mis solicitudes**
   - Requisitos: ANUL-02.1, ANUL-03.1, REP-05.2
   - Archivos: `web/src/features/ventas/SolicitarAnulacionDialog.tsx`, `web/src/features/turnos/MisSolicitudesPage.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: el motivo es obligatorio; se muestra el estado de cada solicitud (pendiente, aprobada, rechazada con su motivo); una venta de turno cerrado sugiere la devolución.

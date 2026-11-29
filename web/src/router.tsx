@@ -7,6 +7,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { SesionProvider } from './features/auth/SesionProvider';
 import { AbrirTurnoPage } from './features/turnos/AbrirTurnoPage';
 import { CerrarTurnoPage } from './features/turnos/CerrarTurnoPage';
+import { MisSolicitudesPage } from './features/turnos/MisSolicitudesPage';
 import { MiTurnoPage } from './features/turnos/MiTurnoPage';
 import { ResumenTurnoPage } from './features/turnos/ResumenTurnoPage';
 import { RequiereTurno } from './features/turnos/RequiereTurno';
@@ -48,7 +49,7 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                         { path: '/turno/cerrar', element: <CerrarTurnoPage /> },
                       ],
                     },
-                    { path: '/mis-solicitudes', element: <Provisional titulo="Mis solicitudes" fase={4} /> },
+                    { path: '/mis-solicitudes', element: <MisSolicitudesPage /> },
                     { path: '/turnos/:id/resumen', element: <ResumenTurnoPage /> },
                     {
                       element: <RequiereRol minimo="admin" />,

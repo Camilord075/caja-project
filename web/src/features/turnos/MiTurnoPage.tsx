@@ -14,6 +14,7 @@ import { RegistrarMovimientoDialog } from '../movimientos/RegistrarMovimientoDia
 import { VerRecibo } from '../movimientos/VerRecibo';
 import { DetalleVenta } from '../ventas/DetalleVenta';
 import { EstadoVenta } from '../ventas/EstadoVenta';
+import { SolicitarAnulacionDialog } from '../ventas/SolicitarAnulacionDialog';
 import { apiTurnos, clavesTurno } from './api';
 
 /** Total general del turno, sin importar la vista que entregue el servidor (TURNO-03.1). */
@@ -28,6 +29,7 @@ export function MiTurnoPage() {
   const [pagina, setPagina] = useState(1);
   const [detalle, setDetalle] = useState<Venta | null>(null);
   const [registrando, setRegistrando] = useState(false);
+  const [anulando, setAnulando] = useState<Venta | null>(null);
   const resumen = useQuery({ queryKey: clavesTurno.resumen(id), queryFn: () => apiTurnos.resumen(cliente, id), enabled: Boolean(id) });
   const ventas = useQuery({ queryKey: clavesTurno.ventas(id, pagina), queryFn: () => apiTurnos.ventas(cliente, id, pagina), enabled: Boolean(id) });
   const movimientos = useQuery({ queryKey: clavesTurno.movimientos(id, 1), queryFn: () => apiTurnos.movimientos(cliente, id, 1), enabled: Boolean(id) });
@@ -76,11 +78,11 @@ export function MiTurnoPage() {
         <>
           <ul aria-label="Ventas del turno" className="flex flex-col gap-2">
             {ventas.data.datos.map((v) => (
-              <li key={v.id}>
+              <li key={v.id} className="flex items-stretch gap-2 rounded-xl bg-superficie p-2 shadow">
                 <button
                   type="button"
                   onClick={() => setDetalle(v)}
-                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-superficie p-3 text-left shadow hover:bg-fondo"
+                  className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg p-1 text-left hover:bg-fondo"
                 >
                   <span>
                     <span className="block font-semibold">Venta #{v.numero}</span>
@@ -91,6 +93,11 @@ export function MiTurnoPage() {
                     {v.estado !== 'activa' && <EstadoVenta estado={v.estado} />}
                   </span>
                 </button>
+                {v.estado === 'activa' && (
+                  <Boton variante="fantasma" className="text-sm" aria-label={`Solicitar anulación de la venta #${v.numero}`} onClick={() => setAnulando(v)}>
+                    Anular
+                  </Boton>
+                )}
               </li>
             ))}
           </ul>
@@ -113,6 +120,7 @@ export function MiTurnoPage() {
         </ul>
       )}
 
+      {anulando && <SolicitarAnulacionDialog venta={anulando} alCerrar={() => setAnulando(null)} />}
       {registrando && <RegistrarMovimientoDialog alCerrar={() => setRegistrando(false)} />}
       {detalle && <DetalleVenta ventaId={detalle.id} numero={detalle.numero} alCerrar={() => setDetalle(null)} />}
     </section>

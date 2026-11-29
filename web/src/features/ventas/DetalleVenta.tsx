@@ -30,25 +30,25 @@ export function DetalleVenta({ ventaId, numero, mostrarPagos = false, alCerrar }
             <span>{formatoFechaHora(consulta.data.creada_en)}</span>
             <EstadoVenta estado={consulta.data.estado} />
           </div>
-          <ul className="divide-y divide-borde/30">
+          <ul className="divide-y divide-linea">
             {consulta.data.items.map((i) => (
               <li key={i.id} className="flex justify-between gap-2 py-2">
                 <span>
                   <span className="font-medium">{i.nombre_producto}</span>
-                  <span className="block text-sm text-texto-suave">
+                  <span className="cifra block text-sm text-texto-suave">
                     {i.cantidad} × {formatoCOP(i.precio_unitario)}
                   </span>
                 </span>
-                <span className="font-medium">{formatoCOP(i.subtotal)}</span>
+                <span className="cifra font-medium">{formatoCOP(i.subtotal)}</span>
               </li>
             ))}
           </ul>
-          <p className="flex justify-between text-lg font-bold">
+          <p className="flex justify-between text-lg font-semibold">
             <span>Total</span>
-            <span data-testid="total-detalle">{formatoCOP(consulta.data.total)}</span>
+            <span data-testid="total-detalle" className="cifra">{formatoCOP(consulta.data.total)}</span>
           </p>
           {mostrarPagos && consulta.data.pagos && (
-            <ul className="rounded-lg bg-fondo p-3 text-sm">
+            <ul className="rounded-lg border border-linea bg-superficie-2 p-3 text-sm">
               {consulta.data.pagos.map((p) => (
                 <li key={p.id} className="flex justify-between">
                   <span>
@@ -56,7 +56,7 @@ export function DetalleVenta({ ventaId, numero, mostrarPagos = false, alCerrar }
                     {p.subtipo ? ` (${p.subtipo})` : ''}
                     {p.referencia ? ` · ${p.referencia}` : ''}
                   </span>
-                  <span>{formatoCOP(p.monto)}</span>
+                  <span className="cifra">{formatoCOP(p.monto)}</span>
                 </li>
               ))}
             </ul>

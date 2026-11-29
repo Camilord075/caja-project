@@ -58,10 +58,10 @@ export function TurnosPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Turnos</h1>
+      <h1 className="text-2xl font-semibold">Turnos</h1>
 
-      <section aria-labelledby={idAbiertos} className="rounded-xl bg-superficie p-4 shadow">
-        <h2 id={idAbiertos} className="mb-2 text-lg font-bold">
+      <section aria-labelledby={idAbiertos} className="rounded-xl border border-linea bg-superficie p-4">
+        <h2 id={idAbiertos} className="mb-2 text-lg font-semibold">
           Turnos abiertos ahora
         </h2>
         {abiertos.isPending ? (
@@ -111,9 +111,9 @@ export function TurnosPage() {
         <Vacio>No hay turnos con estos filtros.</Vacio>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl bg-superficie shadow">
+          <div className="overflow-x-auto rounded-xl border border-linea bg-superficie">
             <table className="w-full min-w-[44rem] text-left text-sm">
-              <thead className="border-b border-borde/30 text-texto-suave">
+              <thead className="border-b border-linea text-texto-suave">
                 <tr>
                   {['Usuario', 'Apertura', 'Cierre', 'Base', 'Esperado', 'Contado', 'Diferencia', 'Estado'].map((c) => (
                     <th key={c} scope="col" className="px-3 py-2 font-medium">
@@ -122,7 +122,7 @@ export function TurnosPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-borde/20">
+              <tbody className="divide-y divide-linea">
                 {historial.data.datos.map((t) => (
                   <tr key={t.id}>
                     <td className="px-3 py-2">
@@ -132,10 +132,10 @@ export function TurnosPage() {
                     </td>
                     <td className="px-3 py-2">{formatoFechaHora(t.abierto_en)}</td>
                     <td className="px-3 py-2">{t.cerrado_en ? formatoFechaHora(t.cerrado_en) : '—'}</td>
-                    <td className="px-3 py-2 tabular-nums">{formatoCOP(t.base)}</td>
-                    <td className="px-3 py-2 tabular-nums">{dinero(t.efectivo_esperado)}</td>
-                    <td className="px-3 py-2 tabular-nums">{dinero(t.efectivo_contado)}</td>
-                    <td className="px-3 py-2 tabular-nums">
+                    <td className="px-3 py-2 cifra">{formatoCOP(t.base)}</td>
+                    <td className="px-3 py-2 cifra">{dinero(t.efectivo_esperado)}</td>
+                    <td className="px-3 py-2 cifra">{dinero(t.efectivo_contado)}</td>
+                    <td className="px-3 py-2 cifra">
                       <span className="flex items-center gap-2">
                         {dinero(t.diferencia)} <EtiquetaDiferencia diferencia={t.diferencia} />
                       </span>

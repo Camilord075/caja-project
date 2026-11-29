@@ -150,8 +150,14 @@ test('día completo de caja', async ({ browser }, info) => {
   await adm.goto('/admin/pendientes');
   await esperarTitulo(adm, 'Pendientes');
   const menu = adm.getByRole('button', { name: 'Menú' });
-  if (await menu.isVisible()) await menu.click();
+  const enCelular = await menu.isVisible();
+  if (enCelular) await menu.click();
   await expect(adm.getByRole('link', { name: /^Pendientes \(\d+ pendientes\)$/ })).toBeVisible();
+  // En celular el menú es modal: la pantalla de atrás queda inerte hasta cerrarlo.
+  if (enCelular) {
+    await adm.keyboard.press('Escape');
+    await expect(adm.getByRole('dialog', { name: 'Menú' })).toHaveCount(0);
+  }
   for (const texto of ['Compra de hielo', 'El cliente devolvió el pedido']) {
     const item = adm.getByRole('listitem').filter({ hasText: texto });
     await expect(item).toContainText(cajero.nombre);

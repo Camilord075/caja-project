@@ -12,12 +12,12 @@ const ESTADO_MOV = {
 
 export function FilaMovimiento({ movimiento: m }: { movimiento: Movimiento }) {
   return (
-    <li className="flex flex-col gap-1 rounded-xl bg-superficie p-3 shadow">
+    <li className="flex flex-col gap-1 rounded-xl border border-linea bg-superficie p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold">
+        <span className="cifra font-semibold">
           {m.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}: {m.concepto}
         </span>
-        <span className="font-semibold">
+        <span className="cifra font-semibold">
           {m.tipo === 'ingreso' ? '+' : '−'}
           {formatoCOP(m.monto)}
         </span>

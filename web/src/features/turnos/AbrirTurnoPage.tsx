@@ -42,14 +42,14 @@ export function AbrirTurnoPage() {
 
   return (
     <section className="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 className="text-2xl font-bold">Abrir turno</h1>
+      <h1 className="text-2xl font-semibold">Abrir turno</h1>
       <p className="text-texto-suave">Hola, {perfil?.nombre}. Cuenta el efectivo con el que empiezas y escríbelo.</p>
       {general && (
-        <p role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {general}
         </p>
       )}
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl bg-superficie p-4 shadow">
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl border border-linea bg-superficie p-4">
         <CampoMonto etiqueta="Base en efectivo" valor={base} alCambiar={setBase} error={error} autoFocus ayuda="Puede ser $ 0." />
         <Boton type="submit" ancho cargando={enviando}>
           Abrir turno

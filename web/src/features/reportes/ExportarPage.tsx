@@ -36,13 +36,13 @@ export function ExportarPage() {
 
   return (
     <section className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">Exportar</h1>
+      <h1 className="text-2xl font-semibold">Exportar</h1>
       <p className="text-texto-suave">
         Descarga un archivo de Excel con una hoja por tabla: ventas, ítems, pagos, movimientos y turnos. Sirve también como respaldo.
       </p>
       <RangoFechas valor={rango} alCambiar={setRango} />
       {aviso && (
-        <p role="status" className="rounded-lg border-l-4 border-alerta bg-alerta-suave px-4 py-3 text-alerta">
+        <p role="status" className="rounded-md border border-alerta/40 bg-alerta-suave px-4 py-3 text-alerta">
           {aviso}
         </p>
       )}

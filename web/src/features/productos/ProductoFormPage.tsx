@@ -137,13 +137,13 @@ function Formulario({ producto }: { producto: Producto | null }) {
 
   return (
     <section className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-2xl font-bold">{producto ? 'Editar producto' : 'Nuevo producto'}</h1>
+      <h1 className="text-2xl font-semibold">{producto ? 'Editar producto' : 'Nuevo producto'}</h1>
       {general && (
-        <p role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {general}
         </p>
       )}
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl bg-superficie p-4 shadow">
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl border border-linea bg-superficie p-4">
         <Campo etiqueta="Nombre" value={datos.nombre} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} error={errores.nombre} />
         <Campo
           etiqueta="Categoría"
@@ -193,7 +193,7 @@ function Formulario({ producto }: { producto: Producto | null }) {
         </div>
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Link to="/admin/productos" className="inline-flex min-h-11 items-center rounded-lg border border-borde px-4 font-semibold hover:bg-fondo">
+          <Link to="/admin/productos" className="inline-flex min-h-11 items-center rounded-md border border-linea bg-superficie-2 px-4 font-medium transition-colors hover:bg-superficie-3">
             Cancelar
           </Link>
           <Boton type="submit" cargando={guardando}>

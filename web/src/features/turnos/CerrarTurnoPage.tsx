@@ -52,14 +52,14 @@ export function CerrarTurnoPage() {
 
   return (
     <section className="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 className="text-2xl font-bold">Cerrar turno</h1>
+      <h1 className="text-2xl font-semibold">Cerrar turno</h1>
       <p className="text-texto-suave">Cuenta todo el efectivo de la caja, incluida la base, y escribe el total. Verás el cuadre cuando cierres.</p>
       {general && (
-        <p role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {general}
         </p>
       )}
-      <form onSubmit={pedirConfirmacion} noValidate className="flex flex-col gap-4 rounded-xl bg-superficie p-4 shadow">
+      <form onSubmit={pedirConfirmacion} noValidate className="flex flex-col gap-4 rounded-xl border border-linea bg-superficie p-4">
         <CampoMonto etiqueta="Efectivo contado" valor={contado} alCambiar={setContado} error={error} autoFocus />
         <Boton type="submit" variante="peligro" ancho>
           Cerrar turno

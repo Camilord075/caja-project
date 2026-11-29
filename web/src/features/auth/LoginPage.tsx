@@ -50,17 +50,17 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-4">
       <header className="text-center">
-        <h1 className="text-3xl font-bold text-marca">Caja</h1>
+        <h1 className="text-3xl font-semibold text-marca">Caja</h1>
         <p className="text-texto-suave">Ingresa con tu usuario</p>
       </header>
 
       {mensaje && (
-        <p role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {mensaje}
         </p>
       )}
 
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl bg-superficie p-4 shadow">
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl border border-linea bg-superficie p-4">
         <Campo
           etiqueta="Usuario"
           name="usuario"

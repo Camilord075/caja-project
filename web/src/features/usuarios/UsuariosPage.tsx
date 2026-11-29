@@ -22,7 +22,7 @@ export function UsuariosPage() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Usuarios</h1>
+        <h1 className="text-2xl font-semibold">Usuarios</h1>
         <Boton onClick={() => setDialogo({ tipo: 'crear' })}>Nuevo usuario</Boton>
       </div>
 
@@ -67,7 +67,7 @@ export function UsuariosPage() {
 function FilaUsuario({ usuario, alEditar, alRestablecer }: { usuario: Perfil; alEditar: () => void; alRestablecer: () => void }) {
   const idNombre = useId();
   return (
-    <li aria-labelledby={idNombre} className="flex flex-col gap-3 rounded-xl bg-superficie p-4 shadow">
+    <li aria-labelledby={idNombre} className="flex flex-col gap-3 rounded-xl border border-linea bg-superficie p-4">
       <div>
         <p id={idNombre} className="text-lg font-semibold">
           {usuario.nombre}

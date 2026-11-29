@@ -79,6 +79,7 @@ Ya no se usan Supabase Edge Functions: `admin-usuarios` y `cambiar-clave` pasan 
 | `wrangler` (dev) | api | Desarrollo local y despliegue del Worker | **Justificada:** CLI oficial de Cloudflare |
 | `zod` | shared | Esquemas de validación compartidos entre los formularios y la API | **Justificada:** una sola definición de reglas para los dos lados **[NFR-11.7]** |
 | `typescript`, `vitest`, `jsdom`, `@testing-library/*`, `@playwright/test` | todos | Pruebas | Stack |
+| `@fontsource-variable/geist`, `@fontsource-variable/geist-mono` | web | Tipografía Geist y Geist Mono (cifras tabulares) | **Justificada:** fuentes autoalojadas en el bundle; sin CDN externo, funcionan sin conexión (se precargan en la PWA) y no cuestan nada **[NFR-02, §8.11]** |
 | `@vite-pwa/assets-generator` (dev) | web | Iconos PWA | **Justificada:** evita producir los iconos a mano **[NFR-02.1]** |
 | `eslint`, `typescript-eslint`, `eslint-plugin-react-hooks` (dev) | todos | Calidad | **Justificada:** sin costo en producción |
 | `supabase` (dev, raíz) | raíz | CLI de Supabase vía `npx supabase` | Stack: es la distribución oficial de la CLI por npm, para no exigir instalación global |
@@ -784,7 +785,7 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 ### 8.9 PWA — [NFR-02, NFR-03, NFR-08]
 - `vite-plugin-pwa`: `registerType: 'prompt'`, `manifest` con `name: 'Caja'`, `display: 'standalone'`, `lang: 'es-CO'`, `start_url: '/'` e iconos de 192, 512 y maskable; `apple-touch-icon` en `index.html` **[P13]**.
 - Workbox:
-  - precache del shell, **sin** el chunk de exportación (`globIgnores: ['**/exportar-*.js']`): exceljs pesa ~260 KB gzip y solo lo usa el admin, así que se baja bajo demanda;
+  - precache del shell y de las fuentes Geist del subconjunto latino (`*-latin-wght-normal-*.woff2`; los demás subconjuntos no se usan en español), **sin** el chunk de exportación (`globIgnores: ['**/exportar-*.js']`): exceljs pesa ~260 KB gzip y solo lo usa el admin, así que se baja bajo demanda;
   - `runtimeCaching`: `CacheFirst` para `*/storage/v1/object/public/productos/*` (200 entradas, 30 días) **[NFR-03]**;
   - `NetworkOnly` para `VITE_API_URL/*`.
 - `AvisoActualizacion`: muestra el aviso cuando `needRefresh`. Si `CobrarModal` está abierto, espera a que se cierre antes de recargar **[NFR-02.3]**.
@@ -795,6 +796,26 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 - `CampoMonto`: `inputmode="numeric"`, muestra el valor formateado y guarda el entero **[NFR-05.4]**.
 - `Modal` atrapa el foco, cierra con `Esc` y devuelve el foco al disparador.
 - Diferencias y estados con texto e icono, no solo con color **[REP-03.3]**.
+
+### 8.11 Sistema visual «herramienta oscura» — [NFR-05, VENTA-01]
+Tema oscuro único (`color-scheme: dark`), un solo acento y profundidad por capas en vez de sombras.
+
+| Token (`@theme` en `index.css`) | Valor | Uso |
+| --- | --- | --- |
+| `fondo` | `#0b0c0e` | Lienzo de la app |
+| `superficie` / `-2` / `-3` | `#141519` / `#1c1d22` / `#25262c` | Tarjetas, campos y hover, en capas crecientes |
+| `linea` | `rgb(255 255 255 / 0.08)` | Bordes finos de tarjetas, divisores |
+| `borde` | `#6b7079` | Bordes que deben verse (≥3:1, controles en hover) |
+| `texto` / `texto-suave` / `texto-tenue` | `#f4f5f6` / `#a1a6ae` / `#8d929b` | Jerarquía de texto (todos ≥4.5:1 sobre las superficies) |
+| `marca` / `marca-oscura` / `marca-suave` / `sobre-marca` | `#3dd6b5` / `#7ae9d1` / `#0f2e28` / `#04211b` | Acento menta: acción primaria, enlaces y hover, fondos activos, texto sobre el acento |
+| `peligro`, `alerta`, `exito` (+ `-suave`) | `#f87171`, `#fbbf24`, `#3dd6b5` | Estados; los avisos son `border-<tono>/40 bg-<tono>-suave` |
+
+- **Tipografía:** Geist Sans para la interfaz y Geist Mono con `tabular-nums` (utilidad `.cifra`) para todo valor en dinero, cantidades y totales, para que las columnas no bailen.
+- **Componentes:** tarjetas `rounded-xl border border-linea bg-superficie` sin sombra; botones `rounded-md` con `active:scale-[0.98]`; foco visible de 2 px en el acento; animaciones solo de opacidad y transformación, desactivadas con `prefers-reduced-motion`.
+- **Menú en celular (< 1024 px):** cajón lateral modal sobre la pantalla actual (fondo oscurecido y desenfocado). Mientras está abierto, la cabecera y el contenido quedan `inert` (no se pueden tocar ni recibir foco), el scroll del cuerpo se bloquea, el foco queda atrapado en el cajón, `Esc` o tocar el fondo lo cierran y el foco vuelve a «Menú». En escritorio es una barra lateral fija. `useEsEscritorio` (`lib/medios.ts`, `matchMedia('(min-width: 1024px)')`) decide la variante.
+- **Venta:**
+  - En escritorio, los productos se desplazan solos y el carrito es una columna fija de toda la altura, separada por capa y borde, con el total y «Cobrar» anclados abajo, siempre visibles.
+  - En celular hay una barra fija inferior con el total y «Cobrar». El carrito abre como hoja inferior (`Modal variante="hoja"`); «Vaciar» va en su encabezado (prop `acciones`) y el total y «Cobrar» en su pie.
 
 ---
 

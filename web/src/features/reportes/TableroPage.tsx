@@ -22,10 +22,10 @@ const SUBTIPO: Record<string, string> = { nequi: 'Nequi', daviplata: 'Daviplata'
 
 function Indicador({ titulo, valor, detalle, prueba }: { titulo: string; valor: string; detalle?: string; prueba: string }) {
   return (
-    <div data-testid={prueba} className="rounded-xl bg-superficie p-4 shadow">
+    <div data-testid={prueba} className="rounded-xl border border-linea bg-superficie p-4">
       <p className="text-sm text-texto-suave">{titulo}</p>
-      <p className="text-2xl font-bold">{valor}</p>
-      {detalle && <p className="text-sm text-texto-suave">{detalle}</p>}
+      <p className="cifra mt-1 text-2xl font-semibold tracking-tight">{valor}</p>
+      {detalle && <p className="cifra text-sm text-texto-suave">{detalle}</p>}
     </div>
   );
 }
@@ -33,8 +33,8 @@ function Indicador({ titulo, valor, detalle, prueba }: { titulo: string; valor: 
 function Tabla({ titulo, columnas, children, vacia }: { titulo: string; columnas: string[]; children: ReactNode; vacia: boolean }) {
   const id = useId();
   return (
-    <section className="rounded-xl bg-superficie p-4 shadow">
-      <h2 id={id} className="mb-2 text-lg font-bold">
+    <section className="rounded-xl border border-linea bg-superficie p-4">
+      <h2 id={id} className="mb-2 text-lg font-semibold">
         {titulo}
       </h2>
       {vacia ? (
@@ -43,7 +43,7 @@ function Tabla({ titulo, columnas, children, vacia }: { titulo: string; columnas
         <div className="overflow-x-auto">
           <table aria-labelledby={id} className="w-full text-left">
             <thead>
-              <tr className="border-b border-borde/30 text-sm text-texto-suave">
+              <tr className="border-b border-linea text-sm text-texto-suave">
                 {columnas.map((c, i) => (
                   <th key={c} scope="col" className={`py-1 font-medium ${i > 0 ? 'text-right' : ''}`}>
                     {c}
@@ -51,7 +51,7 @@ function Tabla({ titulo, columnas, children, vacia }: { titulo: string; columnas
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-borde/20">{children}</tbody>
+            <tbody className="divide-y divide-linea">{children}</tbody>
           </table>
         </div>
       )}
@@ -59,7 +59,7 @@ function Tabla({ titulo, columnas, children, vacia }: { titulo: string; columnas
   );
 }
 
-const celda = 'py-1.5 text-right tabular-nums';
+const celda = 'py-1.5 text-right cifra';
 
 /** Tablero por rango de fechas en Bogotá (REP-02). */
 export function TableroPage() {
@@ -73,7 +73,7 @@ export function TableroPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Tablero</h1>
+      <h1 className="text-2xl font-semibold">Tablero</h1>
       <RangoFechas valor={rango} alCambiar={setRango} />
 
       {consulta.isPending ? (

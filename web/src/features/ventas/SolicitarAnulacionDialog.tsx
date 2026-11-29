@@ -56,7 +56,7 @@ export function SolicitarAnulacionDialog({ venta, alCerrar }: { venta: Pick<Vent
       }
     >
       {general && (
-        <p role="alert" className="mb-4 rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="mb-4 rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {general}
         </p>
       )}

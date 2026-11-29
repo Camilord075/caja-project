@@ -39,8 +39,8 @@ export function ProductosPage() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Productos</h1>
-        <Link to="/admin/productos/nuevo" className="inline-flex min-h-11 items-center rounded-lg bg-marca px-4 font-semibold text-white hover:bg-marca-oscura">
+        <h1 className="text-2xl font-semibold">Productos</h1>
+        <Link to="/admin/productos/nuevo" className="inline-flex min-h-11 items-center rounded-md bg-marca px-4 font-medium text-sobre-marca transition-colors hover:bg-marca-oscura">
           Nuevo producto
         </Link>
       </div>
@@ -97,7 +97,7 @@ function FilaProducto({ producto }: { producto: Producto }) {
   });
 
   return (
-    <li aria-labelledby={idNombre} className="flex gap-3 rounded-xl bg-superficie p-3 shadow">
+    <li aria-labelledby={idNombre} className="flex gap-3 rounded-xl border border-linea bg-superficie p-3">
       <FotoProducto nombre={producto.nombre} url={producto.foto_url} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div>
@@ -110,7 +110,7 @@ function FilaProducto({ producto }: { producto: Producto }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {producto.activo ? <Insignia tono="exito">Activo</Insignia> : <Insignia tono="neutro">Inactivo</Insignia>}
-          <Link to={`/admin/productos/${producto.id}`} className="inline-flex min-h-11 items-center rounded-lg border border-borde px-3 font-semibold hover:bg-fondo">
+          <Link to={`/admin/productos/${producto.id}`} className="inline-flex min-h-11 items-center rounded-md border border-linea bg-superficie-2 px-3 font-medium transition-colors hover:bg-superficie-3">
             Editar
           </Link>
           <Boton variante="fantasma" cargando={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate()}>

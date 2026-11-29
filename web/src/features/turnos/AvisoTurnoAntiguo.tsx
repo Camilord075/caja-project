@@ -9,7 +9,7 @@ export function AvisoTurnoAntiguo() {
   const idTitulo = useId();
   if (!turnoActual || diaBogota(turnoActual.abierto_en) >= hoyBogota()) return null;
   return (
-    <div role="status" aria-labelledby={idTitulo} className="mb-4 rounded-lg border-l-4 border-alerta bg-alerta-suave px-4 py-3 text-alerta">
+    <div role="status" aria-labelledby={idTitulo} className="mb-4 rounded-md border border-alerta/40 bg-alerta-suave px-4 py-3 text-alerta">
       <p id={idTitulo} className="font-semibold">
         Turno de un día anterior
       </p>

@@ -39,7 +39,7 @@ export function MiTurnoPage() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Mi turno</h1>
+        <h1 className="text-2xl font-semibold">Mi turno</h1>
         <div className="flex flex-wrap gap-2">
           <Boton onClick={() => setRegistrando(true)}>Registrar egreso</Boton>
           <Link to="/turno/cerrar" className="inline-flex min-h-11 items-center rounded-lg border border-peligro px-4 font-semibold text-peligro hover:bg-peligro-suave">
@@ -48,14 +48,14 @@ export function MiTurnoPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-superficie p-4 shadow">
+      <div className="rounded-xl border border-linea bg-superficie p-4">
         <p className="text-texto-suave">Abierto el {formatoFechaHora(turnoActual.abierto_en)}</p>
         {resumen.isError ? (
           <ErrorCarga mensaje={mensajeDeError(resumen.error)} alReintentar={() => void resumen.refetch()} />
         ) : totales ? (
           <>
             <p className="mt-2 text-sm text-texto-suave">Total vendido</p>
-            <p data-testid="total-general" className="text-3xl font-bold">
+            <p data-testid="total-general" className="cifra mt-1 text-3xl font-semibold tracking-tight">
               {formatoCOP(totales.total)}
             </p>
             <p className="text-texto-suave">
@@ -67,7 +67,7 @@ export function MiTurnoPage() {
         )}
       </div>
 
-      <h2 className="text-lg font-bold">Ventas</h2>
+      <h2 className="text-lg font-semibold">Ventas</h2>
       {ventas.isPending ? (
         <Cargando />
       ) : ventas.isError ? (
@@ -78,18 +78,18 @@ export function MiTurnoPage() {
         <>
           <ul aria-label="Ventas del turno" className="flex flex-col gap-2">
             {ventas.data.datos.map((v) => (
-              <li key={v.id} className="flex items-stretch gap-2 rounded-xl bg-superficie p-2 shadow">
+              <li key={v.id} className="flex items-stretch gap-2 rounded-xl border border-linea bg-superficie p-2">
                 <button
                   type="button"
                   onClick={() => setDetalle(v)}
-                  className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg p-1 text-left hover:bg-fondo"
+                  className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg p-1 text-left hover:bg-superficie-2"
                 >
                   <span>
                     <span className="block font-semibold">Venta #{v.numero}</span>
                     <span className="text-sm text-texto-suave">{formatoHora(v.creada_en)}</span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
-                    <span className="font-semibold">{formatoCOP(v.total)}</span>
+                    <span className="cifra font-semibold">{formatoCOP(v.total)}</span>
                     {v.estado !== 'activa' && <EstadoVenta estado={v.estado} />}
                   </span>
                 </button>
@@ -105,7 +105,7 @@ export function MiTurnoPage() {
         </>
       )}
 
-      <h2 className="text-lg font-bold">Egresos e ingresos</h2>
+      <h2 className="text-lg font-semibold">Egresos e ingresos</h2>
       {movimientos.isPending ? (
         <Cargando />
       ) : movimientos.isError ? (

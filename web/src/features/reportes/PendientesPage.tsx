@@ -48,7 +48,7 @@ export function PendientesPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Pendientes</h1>
+      <h1 className="text-2xl font-semibold">Pendientes</h1>
       {consulta.isPending ? (
         <Cargando />
       ) : consulta.isError ? (
@@ -58,10 +58,10 @@ export function PendientesPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {consulta.data.map((p) => (
-            <li key={`${p.tipo}-${p.id}`} className="flex flex-col gap-2 rounded-xl bg-superficie p-4 shadow">
+            <li key={`${p.tipo}-${p.id}`} className="flex flex-col gap-2 rounded-xl border border-linea bg-superficie p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{p.tipo === 'egreso' ? 'Egreso' : `Anulación · Venta #${p.numero_venta}`}</span>
-                <span className="text-lg font-bold">{formatoCOP(p.monto)}</span>
+                <span className="cifra text-lg font-semibold">{formatoCOP(p.monto)}</span>
               </div>
               <p>{p.texto}</p>
               <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">

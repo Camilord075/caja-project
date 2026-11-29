@@ -22,12 +22,12 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#0f766e',
-        background_color: '#ffffff',
+        theme_color: '#0b0c0e',
+        background_color: '#0b0c0e',
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-wght-normal-*.woff2'],
         // exceljs (~260 KB gzip) solo lo usa el admin al exportar: no se precarga en cada instalación.
         globIgnores: ['**/exportar-*.js'],
         runtimeCaching: [

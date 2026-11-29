@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0f766e"/>
+  <rect width="512" height="512" rx="96" fill="#0b0c0e"/>
   <rect x="112" y="200" width="288" height="200" rx="24" fill="#ffffff"/>
-  <rect x="152" y="112" width="208" height="72" rx="16" fill="#ccfbf1"/>
-  <rect x="176" y="136" width="160" height="24" rx="8" fill="#0f766e"/>
-  <circle cx="176" cy="252" r="18" fill="#0f766e"/>
-  <circle cx="256" cy="252" r="18" fill="#0f766e"/>
-  <circle cx="336" cy="252" r="18" fill="#0f766e"/>
-  <circle cx="176" cy="316" r="18" fill="#0f766e"/>
-  <circle cx="256" cy="316" r="18" fill="#0f766e"/>
-  <circle cx="336" cy="316" r="18" fill="#0f766e"/>
-  <rect x="152" y="356" width="208" height="20" rx="10" fill="#0f766e"/>
+  <rect x="152" y="112" width="208" height="72" rx="16" fill="#3dd6b5"/>
+  <rect x="176" y="136" width="160" height="24" rx="8" fill="#0b0c0e"/>
+  <circle cx="176" cy="252" r="18" fill="#0b0c0e"/>
+  <circle cx="256" cy="252" r="18" fill="#0b0c0e"/>
+  <circle cx="336" cy="252" r="18" fill="#0b0c0e"/>
+  <circle cx="176" cy="316" r="18" fill="#0b0c0e"/>
+  <circle cx="256" cy="316" r="18" fill="#0b0c0e"/>
+  <circle cx="336" cy="316" r="18" fill="#0b0c0e"/>
+  <rect x="152" y="356" width="208" height="20" rx="10" fill="#0b0c0e"/>
 </svg>

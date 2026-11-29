@@ -155,21 +155,21 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
     >
       <div className="flex flex-col gap-4">
         <div className="text-center">
-          <p className="text-texto-suave">Total a cobrar</p>
-          <p data-testid="total-cobro" className="text-3xl font-bold">
+          <p className="text-sm text-texto-suave">Total a cobrar</p>
+          <p data-testid="total-cobro" className="cifra text-4xl font-semibold tracking-tight">
             {formatoCOP(total)}
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+          <div role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
             <p>{error}</p>
             {aviso && <p>{aviso}</p>}
           </div>
         )}
 
         {filas.map((f, i) => (
-          <fieldset key={f.clave} className="flex flex-col gap-3 rounded-xl border border-borde/40 p-3">
+          <fieldset key={f.clave} className="flex flex-col gap-3 rounded-xl border border-linea bg-superficie-2/50 p-3">
             <legend className="px-1 text-sm font-semibold text-texto-suave">Pago {i + 1}</legend>
             <div className="grid grid-cols-2 gap-3">
               <Selector
@@ -219,7 +219,7 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
         ))}
 
         {saldo !== 0 && (
-          <p data-testid="saldo" className="rounded-lg bg-alerta-suave px-3 py-2 font-medium text-alerta">
+          <p data-testid="saldo" className="cifra rounded-md bg-alerta-suave px-3 py-2 font-medium text-alerta">
             {saldo > 0 ? `Faltan ${formatoCOP(saldo)} por asignar` : `Sobran ${formatoCOP(-saldo)}`}
           </p>
         )}
@@ -231,7 +231,7 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
         )}
 
         {hayEfectivo && (
-          <div className="flex flex-col gap-3 rounded-xl bg-fondo p-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-linea bg-superficie-2/50 p-3">
             <CampoMonto etiqueta="Recibido" valor={recibido} alCambiar={setRecibido} data-autofocus="" placeholder={formatoCOP(efectivo)} ayuda="Vacío = pago exacto." />
             <div className="flex flex-wrap gap-2" role="group" aria-label="Billetes">
               <Boton variante="secundario" onClick={() => setRecibido(efectivo)}>
@@ -243,7 +243,7 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
                 </Boton>
               ))}
             </div>
-            <p data-testid="cambio" aria-live="polite" className={`text-xl font-bold ${cambio === null ? 'text-peligro' : 'text-exito'}`}>
+            <p data-testid="cambio" aria-live="polite" className={`cifra text-2xl font-semibold ${cambio === null ? 'text-peligro' : 'text-exito'}`}>
               {cambio === null ? `Faltan ${formatoCOP(efectivo - (recibido ?? 0))}` : `Cambio: ${formatoCOP(cambio)}`}
             </p>
           </div>

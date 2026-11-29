@@ -53,18 +53,18 @@ export function CambiarClavePage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-4">
-      <h1 className="text-2xl font-bold">Cambiar contraseña</h1>
+      <h1 className="text-2xl font-semibold">Cambiar contraseña</h1>
       {obligatorio && (
-        <p className="rounded-lg border-l-4 border-alerta bg-alerta-suave px-4 py-3 text-alerta">
+        <p className="rounded-md border border-alerta/40 bg-alerta-suave px-4 py-3 text-alerta">
           Estás usando una contraseña temporal. Debes cambiarla antes de continuar.
         </p>
       )}
       {errorGeneral && (
-        <p role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {errorGeneral}
         </p>
       )}
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl bg-superficie p-4 shadow">
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl border border-linea bg-superficie p-4">
         {/* Campo oculto para que los gestores de contraseñas asocien el usuario */}
         <input type="text" name="username" autoComplete="username" value={perfil?.usuario ?? ''} readOnly hidden />
         <Campo etiqueta="Contraseña actual" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} error={errores.actual} />

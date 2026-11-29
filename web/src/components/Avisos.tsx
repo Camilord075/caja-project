@@ -38,7 +38,7 @@ export function Avisos({ children }: { children: ReactNode }) {
   const valor = useMemo(() => ({ mostrar }), [mostrar]);
   const lista = (filtro: (a: Aviso) => boolean) =>
     avisos.filter(filtro).map((a) => (
-      <p key={a.id} className={`rounded-lg border-l-4 px-4 py-3 font-medium shadow ${ESTILO[a.tipo]}`}>
+      <p key={a.id} className={`rounded-xl border px-4 py-3 font-medium shadow-lg shadow-black/40 ${ESTILO[a.tipo]}`}>
         {a.texto}
       </p>
     ));
@@ -46,7 +46,7 @@ export function Avisos({ children }: { children: ReactNode }) {
   return (
     <Contexto.Provider value={valor}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 mx-auto flex max-w-md flex-col gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] mx-auto flex max-w-md flex-col gap-2 px-4 lg:bottom-6">
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           {lista((a) => a.tipo !== 'error')}
         </div>

@@ -17,7 +17,7 @@ export function Selector({ etiqueta, opciones, error, id, ...resto }: SelectorPr
   const idCampo = id ?? generado;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={idCampo} className="font-medium">
+      <label htmlFor={idCampo} className="text-sm font-medium text-texto-suave">
         {etiqueta}
       </label>
       <select

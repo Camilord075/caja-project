@@ -40,7 +40,7 @@ export function AuditoriaPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Auditoría</h1>
+      <h1 className="text-2xl font-semibold">Auditoría</h1>
       <RangoFechas
         valor={rango}
         alCambiar={(r) => {
@@ -79,7 +79,7 @@ export function AuditoriaPage() {
         <>
           <ul className="flex flex-col gap-2">
             {consulta.data.datos.map((r) => (
-              <li key={r.id} className="flex flex-col gap-1 rounded-xl bg-superficie p-3 shadow">
+              <li key={r.id} className="flex flex-col gap-1 rounded-xl border border-linea bg-superficie p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-suave">
                   <span className="font-semibold text-texto">{r.usuario?.nombre ?? 'Sistema'}</span>
                   <span>

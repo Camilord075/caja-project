@@ -28,24 +28,29 @@ describe('contraste de los tokens de color', () => {
   it.each([
     ['texto', 'fondo'],
     ['texto', 'superficie'],
+    ['texto', 'superficie-3'],
     ['texto-suave', 'fondo'],
-    ['texto-suave', 'superficie'],
+    ['texto-suave', 'superficie-2'],
+    ['texto-suave', 'superficie-3'],
+    ['texto-tenue', 'superficie-2'],
+    ['texto-tenue', 'superficie-3'],
     ['marca', 'superficie'],
-    ['marca', 'fondo'],
-    ['blanco', 'marca'],
-    ['blanco', 'marca-oscura'],
-    ['blanco', 'peligro'],
-    ['texto', 'marca-suave'],
+    ['marca', 'superficie-2'],
+    ['marca-oscura', 'superficie-3'],
     ['marca-oscura', 'marca-suave'],
+    ['sobre-marca', 'marca'],
+    ['sobre-marca', 'marca-oscura'],
+    ['peligro', 'superficie-2'],
     ['peligro', 'peligro-suave'],
-    ['peligro', 'superficie'],
+    ['sobre-peligro', 'peligro'],
     ['exito', 'exito-suave'],
     ['alerta', 'alerta-suave'],
   ])('texto %s sobre %s ≥ 4,5:1', (frente, fondo) => {
     expect(contraste(color(frente), color(fondo))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('el borde de los campos contrasta ≥ 3:1 con la superficie (WCAG 1.4.11)', () => {
+  it('el borde de los campos contrasta ≥ 3:1 con las superficies (WCAG 1.4.11)', () => {
     expect(contraste(color('borde'), color('superficie'))).toBeGreaterThanOrEqual(3);
+    expect(contraste(color('borde'), color('superficie-2'))).toBeGreaterThanOrEqual(3);
   });
 });

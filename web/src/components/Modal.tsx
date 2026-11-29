@@ -10,13 +10,17 @@ export interface ModalProps {
   children: ReactNode;
   /** Pie fijo (botones de acción). */
   pie?: ReactNode;
+  /** 'centro' (por defecto): ventana centrada, pantalla completa en móvil. 'hoja': sube desde abajo. */
+  variante?: 'centro' | 'hoja';
+  /** Acciones extra en el encabezado, junto al botón Cerrar. */
+  acciones?: ReactNode;
 }
 
 /**
  * Diálogo accesible (NFR-05.3): atrapa el foco, cierra con Esc y devuelve el foco al disparador.
  * En móvil ocupa toda la pantalla; desde 640 px es una ventana centrada.
  */
-export function Modal({ abierto, titulo, alCerrar, children, pie }: ModalProps) {
+export function Modal({ abierto, titulo, alCerrar, children, pie, variante = 'centro', acciones }: ModalProps) {
   const idTitulo = useId();
   const ref = useRef<HTMLDivElement>(null);
   const alCerrarRef = useRef(alCerrar);
@@ -64,29 +68,41 @@ export function Modal({ abierto, titulo, alCerrar, children, pie }: ModalProps) 
   if (!abierto) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-stretch justify-center bg-black/50 sm:items-center sm:p-4">
+    <div
+      className={`fixed inset-0 z-50 flex justify-center bg-black/60 backdrop-blur-sm ${variante === 'hoja' ? 'items-end' : 'items-stretch sm:items-center sm:p-4'}`}
+      onMouseDown={(e) => {
+        if (variante === 'hoja' && e.target === e.currentTarget) alCerrar();
+      }}
+    >
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
-        className="flex w-full flex-col bg-superficie shadow-xl sm:max-h-[90dvh] sm:max-w-lg sm:rounded-xl"
+        className={
+          variante === 'hoja'
+            ? 'flex max-h-[85dvh] w-full flex-col rounded-t-2xl border-t border-linea bg-superficie pb-[env(safe-area-inset-bottom)]'
+            : 'flex w-full flex-col bg-superficie sm:max-h-[90dvh] sm:max-w-lg sm:rounded-2xl sm:border sm:border-linea'
+        }
       >
-        <div className="flex items-center justify-between gap-2 border-b border-borde/30 px-4 py-2">
-          <h2 id={idTitulo} className="text-lg font-bold">
+        <div className="flex items-center justify-between gap-2 border-b border-linea px-4 py-2">
+          <h2 id={idTitulo} className="text-lg font-semibold">
             {titulo}
           </h2>
-          <button
+          <div className="flex items-center gap-1">
+            {acciones}
+            <button
             type="button"
             onClick={alCerrar}
             aria-label="Cerrar"
-            className="inline-flex size-11 items-center justify-center rounded-lg text-2xl text-texto-suave hover:bg-fondo"
+            className="inline-flex size-11 items-center justify-center rounded-md text-2xl text-texto-suave hover:bg-superficie-2 hover:text-texto"
           >
-            <span aria-hidden="true">×</span>
-          </button>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4">{children}</div>
-        {pie && <div className="flex flex-wrap justify-end gap-2 border-t border-borde/30 p-4">{pie}</div>}
+        {pie && <div className="flex flex-wrap justify-end gap-2 border-t border-linea p-4">{pie}</div>}
       </div>
     </div>,
     document.body,

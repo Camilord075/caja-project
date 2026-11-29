@@ -41,7 +41,7 @@ export function RangoFechas({ valor, alCambiar }: { valor: Rango; alCambiar: (r:
               type="button"
               aria-pressed={activo}
               onClick={() => aplicar(atajos[clave])}
-              className={`min-h-11 rounded-full border px-4 font-medium ${activo ? 'border-marca bg-marca text-white' : 'border-borde bg-superficie text-texto'}`}
+              className={`min-h-11 rounded-md border px-4 font-medium ${activo ? 'border-marca/50 bg-marca-suave text-marca-oscura' : 'border-linea bg-superficie text-texto-suave transition-colors hover:bg-superficie-2 hover:text-texto'}`}
             >
               {texto}
             </button>

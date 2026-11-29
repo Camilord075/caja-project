@@ -32,7 +32,7 @@ export function MisSolicitudesPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Mis solicitudes</h1>
+      <h1 className="text-2xl font-semibold">Mis solicitudes</h1>
       {consulta.isPending ? (
         <Cargando />
       ) : consulta.isError ? (
@@ -41,13 +41,13 @@ export function MisSolicitudesPage() {
         <Vacio>No tienes solicitudes en los últimos 30 días.</Vacio>
       ) : (
         <>
-          <h2 className="text-lg font-bold">Anulaciones</h2>
+          <h2 className="text-lg font-semibold">Anulaciones</h2>
           {consulta.data.anulaciones.length === 0 ? (
             <Vacio>Sin solicitudes de anulación.</Vacio>
           ) : (
             <ul aria-label="Solicitudes de anulación" className="flex flex-col gap-2">
               {consulta.data.anulaciones.map((v) => (
-                <li key={v.id} className="flex flex-col gap-1 rounded-xl bg-superficie p-3 shadow">
+                <li key={v.id} className="flex flex-col gap-1 rounded-xl border border-linea bg-superficie p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">Venta #{v.numero}</span>
                     {estadoAnulacion(v)}
@@ -62,13 +62,13 @@ export function MisSolicitudesPage() {
             </ul>
           )}
 
-          <h2 className="text-lg font-bold">Egresos</h2>
+          <h2 className="text-lg font-semibold">Egresos</h2>
           {consulta.data.egresos.length === 0 ? (
             <Vacio>Sin egresos registrados.</Vacio>
           ) : (
             <ul aria-label="Egresos registrados" className="flex flex-col gap-2">
               {consulta.data.egresos.map((m) => (
-                <li key={m.id} className="flex flex-col gap-1 rounded-xl bg-superficie p-3 shadow">
+                <li key={m.id} className="flex flex-col gap-1 rounded-xl border border-linea bg-superficie p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{m.concepto}</span>
                     {ESTADO_EGRESO[m.estado]}

@@ -151,7 +151,7 @@ export function RegistrarMovimientoDialog({ alCerrar }: { alCerrar: () => void }
       }
     >
       {general && (
-        <p role="alert" className="mb-4 rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+        <p role="alert" className="mb-4 rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {general}
         </p>
       )}
@@ -182,7 +182,7 @@ export function RegistrarMovimientoDialog({ alCerrar }: { alCerrar: () => void }
         )}
 
         {esDevolucion && (
-          <div className="flex flex-col gap-2 rounded-xl bg-fondo p-3">
+          <div className="flex flex-col gap-2 rounded-xl border border-linea bg-superficie-2 p-3">
             <div className="flex items-end gap-2">
               <div className="flex-1">
                 <Campo etiqueta="Número de la venta" inputMode="numeric" value={numeroVenta} onChange={(e) => setNumeroVenta(e.target.value.replace(/\D/g, ''))} error={errorVenta ?? errores.venta} />
@@ -213,7 +213,7 @@ export function RegistrarMovimientoDialog({ alCerrar }: { alCerrar: () => void }
         </div>
 
         {fallaSubida && (
-          <div role="alert" className="flex flex-col gap-2 rounded-lg border-l-4 border-alerta bg-alerta-suave px-4 py-3 text-alerta">
+          <div role="alert" className="flex flex-col gap-2 rounded-md border border-alerta/40 bg-alerta-suave px-4 py-3 text-alerta">
             <p>No se pudo subir la foto del recibo. Puedes reintentar o guardar el movimiento sin foto.</p>
             <div className="flex flex-wrap gap-2">
               <Boton variante="secundario" onClick={() => void guardar(true)}>

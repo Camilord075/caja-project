@@ -40,7 +40,7 @@ export function TurnoDetallePage() {
       <Link to="/admin/turnos" className="self-start font-medium text-marca-oscura underline">
         ← Turnos
       </Link>
-      <h1 className="text-2xl font-bold">{completo ? `Turno de ${completo.usuario.nombre}` : 'Turno'}</h1>
+      <h1 className="text-2xl font-semibold">{completo ? `Turno de ${completo.usuario.nombre}` : 'Turno'}</h1>
 
       {resumen.isPending ? (
         <Cargando />
@@ -50,7 +50,7 @@ export function TurnoDetallePage() {
         <ResumenTurno resumen={completo} />
       ) : null}
 
-      <h2 className="text-lg font-bold">Ventas</h2>
+      <h2 className="text-lg font-semibold">Ventas</h2>
       {ventas.isPending ? (
         <Cargando />
       ) : ventas.isError ? (
@@ -61,7 +61,7 @@ export function TurnoDetallePage() {
         <>
           <ul className="flex flex-col gap-2">
             {ventas.data.datos.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-superficie p-3 shadow">
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-linea bg-superficie p-3">
                 <span>
                   <span className="block font-semibold">Venta #{v.numero}</span>
                   <span className="text-sm text-texto-suave">
@@ -86,7 +86,7 @@ export function TurnoDetallePage() {
         </>
       )}
 
-      <h2 className="text-lg font-bold">Egresos e ingresos</h2>
+      <h2 className="text-lg font-semibold">Egresos e ingresos</h2>
       {movimientos.isPending ? (
         <Cargando />
       ) : movimientos.isError ? (

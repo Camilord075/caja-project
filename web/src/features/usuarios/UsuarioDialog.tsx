@@ -22,7 +22,7 @@ export const OPCIONES_ROL: { valor: Rol; texto: string }[] = [
 function MensajeError({ texto }: { texto: string | null }) {
   if (!texto) return null;
   return (
-    <p role="alert" className="mb-4 rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+    <p role="alert" className="mb-4 rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
       {texto}
     </p>
   );

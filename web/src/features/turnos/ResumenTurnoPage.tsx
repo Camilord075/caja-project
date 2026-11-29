@@ -22,7 +22,7 @@ export function ResumenTurnoPage() {
 
   return (
     <section className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-2xl font-bold">Resumen del turno</h1>
+      <h1 className="text-2xl font-semibold">Resumen del turno</h1>
       {consulta.isPending ? (
         <Cargando />
       ) : consulta.isError ? (
@@ -32,7 +32,7 @@ export function ResumenTurnoPage() {
       ) : (
         <ResumenTurno resumen={consulta.data} />
       )}
-      <Link to={turnoActual ? '/venta' : '/turno/abrir'} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-marca px-4 font-semibold text-white hover:bg-marca-oscura">
+      <Link to={turnoActual ? '/venta' : '/turno/abrir'} className="inline-flex min-h-11 items-center justify-center rounded-md bg-marca px-4 font-medium text-sobre-marca transition-colors hover:bg-marca-oscura">
         {turnoActual ? 'Volver a la venta' : 'Abrir un nuevo turno'}
       </Link>
     </section>

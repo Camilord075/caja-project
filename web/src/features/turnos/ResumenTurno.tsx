@@ -15,20 +15,20 @@ export function EtiquetaDiferencia({ diferencia }: { diferencia: number | null }
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="rounded-xl bg-superficie p-4 shadow">
-      <h2 id={id} className="mb-2 text-lg font-bold">
+    <section aria-labelledby={id} className="rounded-xl border border-linea bg-superficie p-4">
+      <h2 id={id} className="mb-2 text-lg font-semibold">
         {titulo}
       </h2>
-      <dl className="flex flex-col divide-y divide-borde/20">{children}</dl>
+      <dl className="flex flex-col divide-y divide-linea">{children}</dl>
     </section>
   );
 }
 
 function Fila({ etiqueta, valor, fuerte, prueba }: { etiqueta: string; valor: ReactNode; fuerte?: boolean; prueba?: string }) {
   return (
-    <div className={`flex items-center justify-between gap-2 py-1.5 ${fuerte ? 'font-bold' : ''}`} data-testid={prueba}>
-      <dt>{etiqueta}</dt>
-      <dd>{valor}</dd>
+    <div className={`flex items-center justify-between gap-2 py-2 ${fuerte ? 'font-semibold [&>dt]:text-texto' : ''}`} data-testid={prueba}>
+      <dt className="text-texto-suave">{etiqueta}</dt>
+      <dd className="cifra">{valor}</dd>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function ResumenTurno({ resumen: r }: { resumen: ResumenTurnoCompleto }) 
       </p>
 
       {r.estado === 'cerrado_pendiente' && pendientes > 0 && (
-        <p className="rounded-lg border-l-4 border-alerta bg-alerta-suave px-4 py-3 text-alerta">
+        <p className="rounded-md border border-alerta/40 bg-alerta-suave px-4 py-3 text-alerta">
           El turno quedó pendiente de revisión: {plural(r.pendientes.egresos, 'egreso', 'egresos')} y{' '}
           {plural(r.pendientes.anulaciones, 'anulación', 'anulaciones')} por resolver. El esperado y la diferencia pueden cambiar.
         </p>

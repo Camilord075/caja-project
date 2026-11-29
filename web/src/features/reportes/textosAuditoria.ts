@@ -17,12 +17,22 @@ export const ACCIONES: Record<string, string> = {
   anulacion_aprobada: 'Anulación aprobada',
   anulacion_rechazada: 'Anulación rechazada',
   venta_anulada: 'Venta anulada',
+  venta_con_rebaja: 'Venta con rebaja',
   turno_recalculado: 'Turno recalculado',
 };
 
 type Detalle = Record<string, unknown>;
 const pesos = (v: unknown) => (typeof v === 'number' ? formatoCOP(v) : '');
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+const pct = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+
+/** "Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %)" por cada línea rebajada (VENTA-08.11). */
+function lineasRebajadas(d: Detalle): string {
+  const lineas = Array.isArray(d.lineas) ? (d.lineas as Detalle[]) : [];
+  return lineas
+    .map((l) => `${texto(l.nombre)} ×${String(l.cantidad)} a ${pesos(l.precio_unitario)} (antes ${pesos(l.precio_lista)}, −${pct.format(Number(l.porcentaje))} %)`)
+    .join(' · ');
+}
 const motivo = (d: Detalle) => (d.motivo ? `. Motivo: ${texto(d.motivo)}` : '');
 
 const CAMPOS: Record<string, string> = {
@@ -95,6 +105,8 @@ export function describirAuditoria(accion: string, d: Detalle): string {
       return `Rechazó la anulación de la venta #${String(d.numero)}${motivo(d)}`;
     case 'venta_anulada':
       return `Anuló la venta #${String(d.numero)} por ${pesos(d.total)}${motivo(d)}`;
+    case 'venta_con_rebaja':
+      return `Venta #${String(d.numero)} con rebaja · ${lineasRebajadas(d)}`;
     case 'turno_recalculado':
       return `Recalculó el turno: esperado de ${pesos(d.esperado_antes)} a ${pesos(d.esperado_despues)}; diferencia de ${pesos(d.diferencia_antes)} a ${pesos(d.diferencia_despues)}`;
     default:

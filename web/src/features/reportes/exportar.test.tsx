@@ -32,7 +32,10 @@ describe('exportar a Excel (REP-04)', () => {
   it('arma un libro con una hoja por tabla, encabezados y montos numéricos con formato de pesos', async () => {
     const libro = construirLibro({
       ventas: [venta(1)],
-      items: [{ venta_numero: 1, fecha: '01/12/2026 10:30', producto: 'Empanada', cantidad: 2, precio_unitario: 3500, subtotal: 7000, estado_venta: 'activa' }],
+      items: [
+        { venta_numero: 1, fecha: '01/12/2026 10:30', producto: 'Empanada', cantidad: 2, precio_lista: 3500, precio_unitario: 3500, subtotal: 7000, estado_venta: 'activa' },
+        { venta_numero: 1, fecha: '01/12/2026 10:30', producto: 'Empanada', cantidad: 1, precio_lista: 3500, precio_unitario: 2800, subtotal: 2800, estado_venta: 'activa' },
+      ],
       pagos: [],
       movimientos: [],
       turnos: [],
@@ -51,6 +54,29 @@ describe('exportar a Excel (REP-04)', () => {
     const leido = new ExcelJS.Workbook();
     await leido.xlsx.load(buffer);
     expect(leido.getWorksheet('Ítems')!.getRow(2).getCell(3).value).toBe('Empanada');
+  });
+
+  it('la hoja Ítems trae precio establecido, precio cobrado y rebaja por unidad (REP-04.5)', () => {
+    const libro = construirLibro({
+      ventas: [],
+      items: [
+        { venta_numero: 1, fecha: '', producto: 'Empanada', cantidad: 2, precio_lista: 3500, precio_unitario: 3500, subtotal: 7000, estado_venta: 'activa' },
+        { venta_numero: 1, fecha: '', producto: 'Empanada', cantidad: 1, precio_lista: 3500, precio_unitario: 2800, subtotal: 2800, estado_venta: 'activa' },
+      ],
+      pagos: [],
+      movimientos: [],
+      turnos: [],
+    });
+    const hoja = libro.getWorksheet('Ítems')!;
+    const col = (titulo: string) => (hoja.getRow(1).values as unknown[]).indexOf(titulo);
+    expect(col('Precio establecido')).toBeGreaterThan(0);
+    expect(col('Precio cobrado')).toBeGreaterThan(0);
+    expect(col('Rebaja')).toBeGreaterThan(0);
+    expect(hoja.getRow(2).getCell(col('Rebaja')).value).toBe(0);
+    expect(hoja.getRow(3).getCell(col('Precio establecido')).value).toBe(3500);
+    expect(hoja.getRow(3).getCell(col('Precio cobrado')).value).toBe(2800);
+    expect(hoja.getRow(3).getCell(col('Rebaja')).value).toBe(700);
+    expect(hoja.getRow(3).getCell(col('Rebaja')).numFmt).toBe(hoja.getRow(3).getCell(col('Precio cobrado')).numFmt);
   });
 
   it('nombra el archivo caja_<desde>_<hasta>.xlsx (REP-04.3)', () => {

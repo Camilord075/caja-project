@@ -24,6 +24,14 @@ const ejemplos: Record<string, Record<string, unknown>> = {
   anulacion_aprobada: { numero: 12, total: 8000 },
   anulacion_rechazada: { numero: 12, total: 8000, motivo: 'Sí se entregó' },
   venta_anulada: { numero: 13, total: 5000, motivo: 'Duplicada' },
+  venta_con_rebaja: {
+    numero: 31,
+    turno_id: 't1',
+    lineas: [
+      { producto_id: 'p1', nombre: 'Arepa', cantidad: 2, precio_lista: 5000, precio_unitario: 4000, porcentaje: 20 },
+      { producto_id: 'p2', nombre: 'Tinto', cantidad: 1, precio_lista: 3000, precio_unitario: 2900, porcentaje: 3.3 },
+    ],
+  },
   turno_recalculado: { esperado_antes: 62000, esperado_despues: 65000, diferencia_antes: -1000, diferencia_despues: -4000 },
 };
 
@@ -44,8 +52,13 @@ describe('textos de auditoría (AUD-03)', () => {
     ['venta_anulada', 'Anuló la venta #13 por $ 5.000. Motivo: Duplicada'],
     ['turno_recalculado', 'Recalculó el turno: esperado de $ 62.000 a $ 65.000; diferencia de -$ 1.000 a -$ 4.000'],
     ['producto_actualizado', 'Actualizó un producto: activo: sí → no · categoría: Comida → Postres'],
+    ['venta_con_rebaja', 'Venta #31 con rebaja · Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %) · Tinto ×1 a $ 2.900 (antes $ 3.000, −3,3 %)'],
   ])('%s', (accion, texto) => {
     expect(n(describirAuditoria(accion, ejemplos[accion]!))).toBe(texto);
+  });
+
+  it('el filtro nombra la acción de rebaja', () => {
+    expect(ACCIONES.venta_con_rebaja).toBe('Venta con rebaja');
   });
 
   it('una acción desconocida se muestra tal cual', () => {

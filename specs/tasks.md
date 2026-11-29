@@ -469,7 +469,7 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
     - `PRECIO_CAMBIO` conserva las rebajas válidas y `REBAJA_INVALIDA` marca la línea;
     - el detalle de la venta marca las líneas rebajadas.
 
-- [ ] **T9.07 — Web: tablero, exportación y auditoría**
+- [x] **T9.07 — Web: tablero, exportación y auditoría**
   - Requisitos: REP-02.5, REP-04.5, VENTA-08.11
   - Archivos: `TableroPage.tsx`, `exportar.ts`, `textosAuditoria.ts`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

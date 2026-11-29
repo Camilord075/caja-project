@@ -12,6 +12,8 @@ interface Columna {
   titulo: string;
   tipo?: Tipo;
   ancho?: number;
+  /** Valor calculado a partir de la fila, en vez de leer `clave`. */
+  valor?: (fila: Record<string, unknown>) => unknown;
 }
 
 export const TABLAS = ['ventas', 'items', 'pagos', 'movimientos', 'turnos'] as const;
@@ -41,7 +43,10 @@ export const HOJAS: Record<Tabla, { nombre: string; columnas: Columna[] }> = {
       { clave: 'fecha', titulo: 'Fecha', ancho: 18 },
       { clave: 'producto', titulo: 'Producto', ancho: 30 },
       { clave: 'cantidad', titulo: 'Cantidad', tipo: 'numero', ancho: 10 },
-      { clave: 'precio_unitario', titulo: 'Precio unitario', tipo: 'moneda', ancho: 15 },
+      { clave: 'precio_lista', titulo: 'Precio establecido', tipo: 'moneda', ancho: 17 },
+      { clave: 'precio_unitario', titulo: 'Precio cobrado', tipo: 'moneda', ancho: 15 },
+      // REP-04.5: rebaja por unidad
+      { clave: 'rebaja', titulo: 'Rebaja', tipo: 'moneda', ancho: 12, valor: (f) => Number(f.precio_lista) - Number(f.precio_unitario) },
       { clave: 'subtotal', titulo: 'Subtotal', tipo: 'moneda', ancho: 14 },
       { clave: 'estado_venta', titulo: 'Estado de la venta', ancho: 22 },
     ],
@@ -121,7 +126,12 @@ export function construirLibro(datos: Datos): ExcelJS.Workbook {
     hoja.getRow(1).font = { bold: true };
     for (const fila of datos[tabla]) {
       const r = hoja.addRow(
-        Object.fromEntries(columnas.map((c) => [c.clave, c.tipo && c.tipo !== 'texto' ? (fila[c.clave] === '' ? null : (fila[c.clave] ?? null)) : (fila[c.clave] ?? '')])),
+        Object.fromEntries(
+          columnas.map((c) => {
+            const v = c.valor ? c.valor(fila) : fila[c.clave];
+            return [c.clave, c.tipo && c.tipo !== 'texto' ? (v === '' ? null : (v ?? null)) : (v ?? '')];
+          }),
+        ),
       );
       columnas.forEach((c, i) => {
         if (c.tipo === 'moneda') r.getCell(i + 1).numFmt = FORMATO_PESOS;

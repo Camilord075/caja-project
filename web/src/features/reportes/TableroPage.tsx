@@ -15,6 +15,7 @@ interface Tablero {
   por_producto: { producto_id: string; nombre: string; cantidad: number; total: number }[];
   egresos: Record<'aprobados' | 'pendientes' | 'rechazados', { num: number; valor: number }>;
   ingresos: { num: number; valor: number };
+  rebajas: { unidades: number; valor: number };
 }
 
 const METODO: Record<string, string> = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' };
@@ -84,11 +85,18 @@ export function TableroPage() {
         <Vacio>Sin datos.</Vacio>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
             <Indicador prueba="kpi-total" titulo="Total vendido" valor={formatoCOP(t.ventas.total)} />
             <Indicador prueba="kpi-ventas" titulo="Ventas" valor={String(t.ventas.num)} />
             <Indicador prueba="kpi-ticket" titulo="Ticket promedio" valor={formatoCOP(t.ventas.ticket_promedio)} />
             <Indicador prueba="kpi-anuladas" titulo="Anuladas" valor={String(t.ventas.anuladas_num)} detalle={formatoCOP(t.ventas.anuladas_valor)} />
+            {/* REP-02.5 */}
+            <Indicador
+              prueba="kpi-rebajas"
+              titulo="Rebajas"
+              valor={formatoCOP(t.rebajas.valor)}
+              detalle={`${t.rebajas.unidades} ${t.rebajas.unidades === 1 ? 'unidad' : 'unidades'}`}
+            />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">

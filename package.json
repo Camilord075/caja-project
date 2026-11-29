@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p e2e/tsconfig.json",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:db": "supabase test db",
@@ -18,13 +18,15 @@
     "deploy:api": "npm run deploy -w api",
     "dev:web": "npm run dev -w web",
     "iconos": "npm run iconos -w web",
-    "verificar": "npm run typecheck && npm run lint && npm test"
+    "verificar": "npm run typecheck && npm run lint && npm test",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",
     "supabase": "^2.122.1",

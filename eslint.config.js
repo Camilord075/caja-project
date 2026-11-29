@@ -23,6 +23,13 @@ export default tseslint.config(
     },
   },
   {
+    // Scripts de Node (e2e, scripts/)
+    files: ['**/*.mjs'],
+    languageOptions: {
+      globals: { URL: 'readonly', console: 'readonly', process: 'readonly', fetch: 'readonly' },
+    },
+  },
+  {
     files: ['web/**/*.{ts,tsx}'],
     ...reactHooks.configs.flat.recommended,
   },

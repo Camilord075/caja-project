@@ -118,7 +118,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/auth/{CambiarClavePage,guardas}.tsx`, `web/src/router.tsx`, `web/src/components/AppShell.tsx`, páginas provisionales para las rutas de fases futuras, `web/src/features/auth/guardas.test.tsx`
   - Terminado cuando: hay pruebas que pasan para: con clave pendiente, solo se permite `/cambiar-clave`; un cajero en `/admin/*` va a su inicio; un admin en `/superadmin/*` va a su inicio; sin sesión → `/login` y vuelta a `state.desde`; el menú muestra las opciones según el rol.
 
-- [ ] **T1.20 — E2E: configuración de Playwright y prueba de humo**
+- [x] **T1.20 — E2E: configuración de Playwright y prueba de humo**
   - Requisitos: NFR-09.6, AUTH-02, AUTH-04
   - Archivos: `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/ayudas.ts`, `e2e/permisos.spec.ts` (primera parte)
   - Terminado cuando: `npm run test:e2e` levanta la API y la web y pasa: login de `cajero1` → pantalla de inicio; `cajero1` en `/admin/tablero` → redirigido; un usuario con clave pendiente es llevado a cambiarla; en Pixel 7 y en escritorio.

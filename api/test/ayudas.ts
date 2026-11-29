@@ -111,3 +111,12 @@ export function imagenFalsa(tipo: 'webp' | 'jpeg', tamano = 2048): Uint8Array {
   }
   return b;
 }
+
+/** Cliente de Supabase con el JWT de un usuario (para preparar datos llamando RPC como él). */
+export function clienteDe(token: string) {
+  const env = envPrueba();
+  return createClient<Database>(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}

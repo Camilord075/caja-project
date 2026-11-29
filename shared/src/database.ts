@@ -225,7 +225,25 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_actualizar_perfil":
+            "abrir_turno":
+{ Args: { "p_base": number }; Returns: {
+              "abierto_en": string,
+"base": number,
+"cerrado_en": string | null,
+"diferencia": number | null,
+"efectivo_contado": number | null,
+"efectivo_esperado": number | null,
+"estado": Database["public"]['Enums']["estado_turno"],
+"id": string,
+"usuario_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "turnos"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"admin_actualizar_perfil":
 { Args: { "p_activo"?: boolean,"p_actor": string,"p_id": string,"p_nombre"?: string,"p_rol"?: Database["public"]['Enums']["rol_usuario"] }; Returns: {
               "activo": boolean,
 "creado_en": string,
@@ -257,6 +275,15 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"cerrar_turno":
+{ Args: { "p_contado": number,"p_turno_id": string }; Returns: Json
+                           },
+"registrar_venta":
+{ Args: { "p_clave": string,"p_items": Json,"p_pagos": Json }; Returns: Json
+                           },
+"resumen_turno":
+{ Args: { "p_turno_id": string }; Returns: Json
+                           },
 "turno_actual":
 { Args: Record<PropertyKey, never>; Returns: {
               "abierto_en": string,

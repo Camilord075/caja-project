@@ -190,7 +190,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/tests/04_calculo_esperado.test.sql`
   - Terminado cuando: pasan los 8 escenarios del diseño 11.1 (los movimientos y anulaciones se insertan directamente hasta la fase 4).
 
-- [ ] **T3.04 — Microservicio: rutas de turnos**
+- [x] **T3.04 — Microservicio: rutas de turnos**
   - Requisitos: TURNO-01..08, REP-05.1, USR-02.7
   - Archivos: `api/src/rutas/turnos.ts`, `api/test/turnos.test.ts`, `api/test/usuarios.test.ts` (se amplía)
   - Terminado cuando: hay pruebas que pasan para: abrir → `201`; abrir otro → `409`; cerrar → resumen completo; resumen de un cajero con turno abierto → vista limitada; listas paginadas con `X-Total-Count`; `GET /turnos` de un cajero → `403`; desactivar por la API a un usuario con turno abierto → `409 TURNO_ABIERTO` y el usuario no queda baneado.

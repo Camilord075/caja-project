@@ -333,7 +333,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
 
 ## Fase 6 — Despliegue
 
-- [ ] **T6.01 — Script para crear el superadmin**
+- [x] **T6.01 — Script para crear el superadmin**
   - Requisitos: USR-05.2, NFR-06.2
   - Archivos: `scripts/crear-superadmin.mjs`
   - Terminado cuando: ejecutado contra el Supabase local con las variables de la terminal, crea un superadmin que puede entrar y queda obligado a cambiar la clave; sin las variables, falla con un mensaje claro; no escribe secretos en disco.

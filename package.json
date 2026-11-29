@@ -19,7 +19,8 @@
     "dev:web": "npm run dev -w web",
     "iconos": "npm run iconos -w web",
     "verificar": "npm run typecheck && npm run lint && npm test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "crear-superadmin": "node scripts/crear-superadmin.mjs"
   },
   "engines": {
     "node": ">=22"

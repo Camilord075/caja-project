@@ -100,3 +100,15 @@ describe('GET /ventas/:id', () => {
     expect((await pedir('GET', `/ventas/${venta_id}`, { token: otro })).status).toBe(404);
   });
 });
+
+describe('GET /ventas?numero=N (ANUL-03.2)', () => {
+  it('encuentra la venta propia por número con el estado de su turno; la ajena no', async () => {
+    const { numero, venta_id } = (await pedir('POST', '/ventas', { token, cuerpo: venta() })).cuerpo;
+    const r = await pedir('GET', `/ventas?numero=${numero}`, { token });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({ id: venta_id, numero, total: 7000, turno_estado: 'abierto' });
+    const otro = (await entrar(await crearUsuario())).access_token;
+    expect((await pedir('GET', `/ventas?numero=${numero}`, { token: otro })).status).toBe(404);
+    expect((await pedir('GET', '/ventas?numero=abc', { token })).status).toBe(400);
+  });
+});

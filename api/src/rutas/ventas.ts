@@ -22,6 +22,17 @@ ventas.post('/ventas', async (c) => {
   return c.json(data, r.repetida ? 200 : 201);
 });
 
+// ANUL-03.2: buscar una venta por número para registrar su devolución (RLS: el cajero solo ve las suyas).
+ventas.get('/ventas', async (c) => {
+  const numero = Number(c.req.query('numero'));
+  if (!Number.isSafeInteger(numero) || numero <= 0) throw new ErrorApi('DATOS_INVALIDOS');
+  const { data, error } = await c.get('db').from('ventas').select(COLUMNAS_VENTA).eq('numero', numero).maybeSingle();
+  if (error) throw desdePostgrest(error);
+  if (!data) throw new ErrorApi('NO_ENCONTRADO');
+  const { data: turno } = await c.get('db').from('turnos').select('estado').eq('id', data.turno_id).maybeSingle();
+  return c.json({ ...data, turno_estado: turno?.estado ?? null });
+});
+
 // Detalle de una venta: ítems para quien la ve; pagos solo para admin (TURNO-03.1, REP-01.4).
 ventas.get('/ventas/:id', async (c) => {
   const id = idValido(c.req.param('id'));

@@ -29,7 +29,15 @@ function montar(perfil = perfilDePrueba(), resumen: object = { vista: 'limitada'
     rutas: {
       'GET /turnos/t1/resumen': () => json(resumen),
       'GET /turnos/t1/ventas': () => json([venta(12, 8500), venta(11, 10000, 'anulacion_solicitada')], 200, { 'X-Total-Count': '2' }),
-      'GET /turnos/t1/movimientos': () => json([], 200, { 'X-Total-Count': '0' }),
+      'GET /turnos/t1/movimientos': () =>
+        json(
+          [
+            { id: 'm1', turno_id: 't1', tipo: 'egreso', concepto: 'Hielo', monto: 3000, metodo: 'efectivo', soporte_path: 'u1/r.webp', estado: 'pendiente', registrado_por: 'u1', revisado_por: null, revisado_en: null, motivo_rechazo: null, venta_devuelta_id: null, creado_en: '2026-12-01T16:00:00Z' },
+            { id: 'm2', turno_id: 't1', tipo: 'egreso', concepto: 'Bolsas', monto: 1500, metodo: 'efectivo', soporte_path: null, estado: 'rechazado', registrado_por: 'u1', revisado_por: 'a1', revisado_en: '2026-12-01T17:00:00Z', motivo_rechazo: 'Sin soporte', venta_devuelta_id: null, creado_en: '2026-12-01T16:30:00Z' },
+          ],
+          200,
+          { 'X-Total-Count': '2' },
+        ),
       'GET /ventas/v12': () =>
         json({ ...venta(12, 8500), items: [{ id: 'i1', producto_id: 'p1', nombre_producto: 'Empanada', cantidad: 2, precio_unitario: 3500, subtotal: 7000 }, { id: 'i2', producto_id: 'p2', nombre_producto: 'Tinto', cantidad: 1, precio_unitario: 1500, subtotal: 1500 }] }),
     },
@@ -71,6 +79,21 @@ describe('MiTurnoPage (REP-05.1, TURNO-03.1)', () => {
     expect(await within(dialogo).findByText('Empanada')).toBeInTheDocument();
     expect(within(dialogo).getByText('Tinto')).toBeInTheDocument();
     expect(n(within(dialogo).getByTestId('total-detalle').textContent)).toBe('$ 8.500');
+  });
+
+  it('lista los egresos con su estado, el motivo del rechazo y el recibo (REP-05.1)', async () => {
+    montar();
+    const lista = await screen.findByRole('list', { name: 'Movimientos del turno' });
+    expect(within(lista).getByText('Egreso: Hielo')).toBeInTheDocument();
+    expect(within(lista).getByText('Pendiente')).toBeInTheDocument();
+    expect(within(lista).getByRole('button', { name: 'Ver recibo' })).toBeInTheDocument();
+    expect(within(lista).getByText('Motivo del rechazo: Sin soporte')).toBeInTheDocument();
+  });
+
+  it('el botón Registrar egreso está siempre visible y abre el diálogo', async () => {
+    montar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar egreso' }));
+    expect(screen.getByRole('dialog', { name: 'Registrar movimiento' })).toBeInTheDocument();
   });
 
   it('tiene el acceso a cerrar el turno', async () => {

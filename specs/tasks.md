@@ -266,7 +266,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `api/test/anulaciones.test.ts`
   - Terminado cuando: hay pruebas que pasan para: solicitar, resolver y anular con sus códigos HTTP; un cajero en `resolver` o `anular` → `403`; `GET /pendientes` y `/contador`.
 
-- [ ] **T4.06 — Web: registrar egreso, ingreso y devolución**
+- [x] **T4.06 — Web: registrar egreso, ingreso y devolución**
   - Requisitos: MOV-01, MOV-02, MOV-04, ANUL-03.2, MOV-05
   - Archivos: `web/src/features/movimientos/{RegistrarMovimientoDialog,VerRecibo,api}.tsx` y sus pruebas; botón visible en `MiTurnoPage`
   - Terminado cuando: hay pruebas que pasan para: la opción de ingreso solo aparece para admin; la foto del recibo es opcional y, si falla la subida, se ofrece guardar sin foto; la devolución exige la venta y limita el monto; el recibo se abre con la URL firmada.

@@ -598,6 +598,7 @@ api/
 | **Ventas y anulaciones** | | | | |
 | `POST /v1/ventas` | S | `{ clave, items[], pagos[] }` | `rpc registrar_venta`. `201`, o `200` si `repetida` | VENTA-03..06 |
 | `GET /v1/ventas/:id` | S | — | Venta + ítems (RLS); + pagos si es admin | REP-01.4 |
+| `GET /v1/ventas?numero=N` | S | `numero` | Busca una venta por su número (RLS: el cajero solo encuentra las suyas). Lo usa el diálogo de devolución, que pide el número de la venta | ANUL-03.2 |
 | `POST /v1/ventas/:id/solicitar-anulacion` | S | `{ motivo }` | `rpc solicitar_anulacion` | ANUL-02.1 |
 | `POST /v1/ventas/:id/resolver-anulacion` | A | `{ aprobar, motivo_rechazo? }` | `rpc resolver_anulacion` | ANUL-02.3/4 |
 | `POST /v1/ventas/:id/anular` | A | `{ motivo }` | `rpc anular_venta` | ANUL-02.3 |

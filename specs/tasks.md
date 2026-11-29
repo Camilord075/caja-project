@@ -297,7 +297,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/reportes.ts`, `api/test/reportes.test.ts`
   - Terminado cuando: hay pruebas que pasan para: `GET /tablero`; `GET /turnos` con filtros; `GET /exportar/:tabla` para las 5 tablas, paginado de 1000 en 1000, con fechas en Bogotá y nombres resueltos (tabla inválida → `400`); `GET /auditoria` con filtros; un cajero → `403` en todas.
 
-- [ ] **T5.03 — Web: selector de rango y tablero**
+- [x] **T5.03 — Web: selector de rango y tablero**
   - Requisitos: REP-02, REP-02.4
   - Archivos: `web/src/components/RangoFechas.tsx`, `web/src/lib/fechas.ts`, `web/src/features/reportes/TableroPage.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: atajos hoy, ayer, 7 días y este mes calculados en Bogotá; el tablero muestra todas las secciones de REP-02.1.

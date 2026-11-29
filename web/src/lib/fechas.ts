@@ -27,3 +27,26 @@ export function diaBogota(iso: string): string {
 export const formatoFecha = (iso: string) => fecha.format(new Date(iso));
 export const formatoFechaHora = (iso: string) => fechaHora.format(new Date(iso));
 export const formatoHora = (iso: string) => hora.format(new Date(iso));
+
+/** Suma días a una fecha AAAA-MM-DD (sin zonas: es aritmética de calendario). */
+export function sumarDias(fecha: string, dias: number): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+export interface Rango {
+  desde: string;
+  hasta: string;
+}
+
+/** Atajos del selector de fechas, calculados sobre el día de hoy en Bogotá (REP-02.4). */
+export function atajosRango(hoy = hoyBogota()): Record<'hoy' | 'ayer' | 'semana' | 'mes', Rango> {
+  const ayer = sumarDias(hoy, -1);
+  return {
+    hoy: { desde: hoy, hasta: hoy },
+    ayer: { desde: ayer, hasta: ayer },
+    semana: { desde: sumarDias(hoy, -6), hasta: hoy },
+    mes: { desde: `${hoy.slice(0, 8)}01`, hasta: hoy },
+  };
+}

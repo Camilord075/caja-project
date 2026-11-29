@@ -180,7 +180,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000520_turnos.sql`, `supabase/tests/05_cierre_turno.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: `abrir_turno` (base negativa, `TURNO_YA_ABIERTO`); `cerrar_turno` (`cerrado` frente a `cerrado_pendiente` con un egreso pendiente insertado directamente; un admin no cierra el turno ajeno → `TURNO_NO_PERMITIDO`; contado negativo); `resumen_turno` en vista limitada (cajero, turno abierto: sin esperado ni métodos) y completa; `recalcular_turno` pasa a `cerrado` cuando no quedan pendientes.
 
-- [ ] **T3.02 — Migración: `registrar_venta`**
+- [x] **T3.02 — Migración: `registrar_venta`**
   - Requisitos: VENTA-03, VENTA-04, VENTA-06, VENTA-07, PROD-02.3
   - Archivos: `supabase/migrations/20261201000530_ventas.sql`, `supabase/tests/03_registrar_venta.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: `PAGOS_NO_CUADRAN` sin filas nuevas en ventas, ítems ni pagos; idempotencia (2 llamadas → 1 venta, `repetida`); `PRECIO_CAMBIO`; `PRODUCTO_INACTIVO`; `SIN_TURNO`; `ITEMS_INVALIDOS` (vacío, repetido, cantidad 0 o 1000); `PAGO_DUPLICADO`; nombre y precio copiados; total del servidor; `numero` consecutivo.

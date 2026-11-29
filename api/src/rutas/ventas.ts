@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { esquemaRegistrarVenta } from '@caja/shared/esquemas';
+import { esquemaMotivo, esquemaRegistrarVenta, esquemaResolverAnulacion } from '@caja/shared/esquemas';
 import { tieneRol } from '@caja/shared/tipos';
 import type { Entorno } from '../env';
 import { ErrorApi, desdePostgrest } from '../lib/errores';
@@ -39,4 +39,30 @@ ventas.get('/ventas/:id', async (c) => {
   const pagos = await db.from('pagos').select('id, metodo, subtipo, monto, referencia').eq('venta_id', id);
   if (pagos.error) throw desdePostgrest(pagos.error);
   return c.json({ ...venta.data, items: items.data, pagos: pagos.data });
+});
+
+// ANUL-02.1: cualquier rol solicita (el cajero, solo sobre sus ventas).
+ventas.post('/ventas/:id/solicitar-anulacion', async (c) => {
+  const id = idValido(c.req.param('id'));
+  const { motivo } = validar(esquemaMotivo, await c.req.json());
+  const { data, error } = await c.get('db').rpc('solicitar_anulacion', { p_venta_id: id, p_motivo: motivo });
+  if (error) throw desdePostgrest(error);
+  return c.json(data);
+});
+
+// ANUL-02.3, ANUL-02.4 (la función exige admin)
+ventas.post('/ventas/:id/resolver-anulacion', async (c) => {
+  const id = idValido(c.req.param('id'));
+  const { aprobar, motivo_rechazo } = validar(esquemaResolverAnulacion, await c.req.json());
+  const { data, error } = await c.get('db').rpc('resolver_anulacion', { p_venta_id: id, p_aprobar: aprobar, p_motivo_rechazo: motivo_rechazo ?? undefined });
+  if (error) throw desdePostgrest(error);
+  return c.json(data);
+});
+
+ventas.post('/ventas/:id/anular', async (c) => {
+  const id = idValido(c.req.param('id'));
+  const { motivo } = validar(esquemaMotivo, await c.req.json());
+  const { data, error } = await c.get('db').rpc('anular_venta', { p_venta_id: id, p_motivo: motivo });
+  if (error) throw desdePostgrest(error);
+  return c.json(data);
 });

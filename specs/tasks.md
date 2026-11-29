@@ -256,7 +256,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000600_pendientes.sql`, `supabase/tests/11_pendientes.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: la unión de los dos tipos ordenada del más antiguo al más reciente; un cajero → `SIN_PERMISO`; el contador cuadra con la lista.
 
-- [ ] **T4.04 — Microservicio: movimientos, recibos y mis solicitudes**
+- [x] **T4.04 — Microservicio: movimientos, recibos y mis solicitudes**
   - Requisitos: MOV-01..05, REP-05.2
   - Archivos: `api/src/rutas/movimientos.ts`, `api/test/movimientos.test.ts`, `api/test/archivos.test.ts` (se amplía)
   - Terminado cuando: hay pruebas que pasan para: subir un recibo → `soporte_path` en la carpeta del usuario; registrar un egreso de cajero → `pendiente`; URL firmada para el dueño y para el admin, y otro cajero → `403`; revisar → `200` o `409 YA_REVISADO`; mis solicitudes incluye las rechazadas con su motivo.

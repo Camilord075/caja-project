@@ -215,7 +215,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/ventas/{VentaPage,CuadriculaProductos,PanelCarrito}.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: buscador sin tildes; filtro por categoría; "Cobrar" deshabilitado con el carrito vacío. Además se revisa a mano a 360 px (2 columnas, sin scroll horizontal, zonas táctiles de al menos 44 px).
 
-- [ ] **T3.09 — Web: modal de cobro con pago mixto**
+- [x] **T3.09 — Web: modal de cobro con pago mixto**
   - Requisitos: VENTA-02, VENTA-03, VENTA-05, VENTA-06, VENTA-04.5
   - Archivos: `web/src/features/ventas/CobrarModal.tsx`, `web/src/features/ventas/CobrarModal.test.tsx`
   - Terminado cuando: hay pruebas que pasan para: atajos de billetes y cambio; "Exacto"; agregar un método propone el saldo; transferencia exige subtipo; no se puede confirmar si no cuadra; botón deshabilitado mientras envía; la misma clave en el reintento; `PRECIO_CAMBIO` actualiza el carrito; éxito → aviso "Venta #N" y carrito vacío.

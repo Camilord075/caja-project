@@ -10,17 +10,19 @@ import { mensajeDeError } from '../../lib/api';
 import { useSesion } from '../auth/useSesion';
 import { apiProductos, claves } from '../productos/api';
 import { useCarrito } from './CarritoProvider';
+import { CobrarModal } from './CobrarModal';
 import { CuadriculaProductos } from './CuadriculaProductos';
 import { PanelCarrito } from './PanelCarrito';
 
 /** Pantalla principal de venta (VENTA-01, VENTA-05). */
-export function VentaPage({ alCobrar }: { alCobrar?: () => void }) {
+export function VentaPage() {
   const { cliente } = useSesion();
   const carrito = useCarrito();
   const consulta = useQuery({ queryKey: claves.venta, queryFn: () => apiProductos.listar(cliente), staleTime: 5 * 60_000 });
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [verCarrito, setVerCarrito] = useState(false);
+  const [cobrando, setCobrando] = useState(false);
 
   const categorias = useMemo(() => [...new Set((consulta.data ?? []).map((p) => p.categoria))].sort((a, b) => a.localeCompare(b, 'es')), [consulta.data]);
   const visibles = useMemo(() => {
@@ -78,11 +80,13 @@ export function VentaPage({ alCobrar }: { alCobrar?: () => void }) {
               {formatoCOP(carrito.total)}
             </span>
           </button>
-          <Boton className="min-h-12 px-6 text-lg" disabled={carrito.items.length === 0} onClick={alCobrar}>
+          <Boton className="min-h-12 px-6 text-lg" disabled={carrito.items.length === 0} onClick={() => setCobrando(true)}>
             Cobrar
           </Boton>
         </div>
       </div>
+
+      <CobrarModal abierto={cobrando} alCerrar={() => setCobrando(false)} />
     </div>
   );
 }

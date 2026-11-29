@@ -28,7 +28,8 @@ export function Modal({ abierto, titulo, alCerrar, children, pie }: ModalProps) 
     if (!abierto) return;
     const anterior = document.activeElement as HTMLElement | null;
     const nodo = ref.current;
-    nodo?.querySelector<HTMLElement>(ENFOCABLES)?.focus();
+    // Foco inicial: el elemento marcado con data-autofocus o, si no hay, el primero enfocable.
+    (nodo?.querySelector<HTMLElement>('[data-autofocus]') ?? nodo?.querySelector<HTMLElement>(ENFOCABLES))?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 

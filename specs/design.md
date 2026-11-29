@@ -755,6 +755,7 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 - **Cuadrícula:** 2 columnas a 360 px, 3 a 600 px, 4 o más en tablet; zonas táctiles de al menos 44 px; buscador con `sinTildes()` y chips de categoría.
 - **Cobrar (modal a pantalla completa en móvil):**
   - Por defecto, un pago en efectivo por el total, con el foco en "Recibido" y los atajos de billetes. Cobro típico: Cobrar → tocar billete → Confirmar = 3 toques **[VENTA-05.1]**.
+  - Si "Recibido" queda vacío se asume pago exacto (cambio $0); si es menor que la porción en efectivo, se muestra cuánto falta y no se puede confirmar **[VENTA-02.3]**.
   - "Agregar otro método" propone el saldo pendiente **[VENTA-03.4]**.
   - Usa `validarPagos`, `calcularCambio` y `saldoPendiente` de `shared/pagos.ts`.
   - Al abrir el modal se genera `clave = crypto.randomUUID()`. Se reutiliza en los reintentos y se renueva solo después de un éxito o de editar el carrito **[VENTA-06]**.

@@ -387,6 +387,24 @@ Resultado de la corrida final, con la base reiniciada (`supabase db reset`):
 
 ---
 
+## Fase 8 — Despliegue continuo (pedido después de la fase 6)
+
+- [x] **T8.01 — Workflow de CI/CD**
+  - Requisitos: NFR-12
+  - Archivos: `.github/workflows/ci-cd.yml`
+  - Terminado cuando: `actionlint` no reporta errores; los jobs siguen el orden y las condiciones del diseño §12.1; no hay secretos en el archivo.
+
+- [x] **T8.02 — Documentación de la configuración**
+  - Requisitos: NFR-12.6
+  - Archivos: `README.md`
+  - Terminado cuando: el README explica cómo crear los tokens, qué secretos y variables cargar en GitHub, cómo desactivar las compilaciones automáticas de Pages y cómo lanzar un despliegue a mano.
+
+- [ ] **T8.03 — Primera corrida en GitHub (con el dueño)**
+  - Requisitos: NFR-12.1..4
+  - Terminado cuando: con los secretos cargados, un push a `main` pasa las pruebas y despliega lo que cambió.
+
+---
+
 ## Fase 7 — Opcional (solo si se pide)
 
 No se ejecuta sin una solicitud explícita. Si se pide, primero se especifica en `requirements.md` y `design.md`.

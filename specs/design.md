@@ -996,6 +996,26 @@ La app Hono se prueba con `app.request(url, init, env)`, sin levantar `wrangler`
 | Safari iOS no codifica WebP | Alternativa a JPEG (8.7) |
 | Supabase está cambiando de "anon/service_role" a "publishable/secret" keys | Ambas sirven para este diseño; el README indica cuál copiar en cada secreto |
 
+## 12.1 Despliegue continuo con GitHub Actions — [NFR-12]
+
+Un solo workflow: `.github/workflows/ci-cd.yml`.
+
+| Job | Cuándo corre | Qué hace | Depende de |
+| --- | --- | --- | --- |
+| `cambios` | siempre | `dorny/paths-filter` decide qué cambió: `migraciones` (`supabase/migrations/**`), `api` (`api/**`, `shared/**`, `package-lock.json`), `web` (`web/**`, `shared/**`, `package-lock.json`) | — |
+| `pruebas` | siempre (push y PR) | `npm ci` → `supabase start` (Docker del runner) → `supabase db reset` → `npm run verificar` → `supabase test db` → `npm run build`. Playwright queda fuera para que el flujo dure pocos minutos | — |
+| `migraciones` | push a `main` y cambió `migraciones` (o despliegue manual) | `supabase link` + `supabase db push --dry-run` (registro) + `supabase db push` | `pruebas` |
+| `api` | push a `main` y cambió `api` (o manual) | `wrangler deploy --env production` | `pruebas`, `migraciones` (si corrió) |
+| `web` | push a `main` y cambió `web` (o manual) | `npm run build -w web` con `VITE_API_URL` → `wrangler pages deploy web/dist --branch main` | `pruebas`, `api` (si corrió) |
+
+- **Orden:** migraciones → API → web, para que el código nuevo nunca corra contra un esquema viejo. Los jobs omitidos no bloquean a los siguientes (`if: !cancelled() && !failure()`).
+- **Concurrencia:** grupo `produccion`, `cancel-in-progress: false` (NFR-12.8).
+- **Entorno de GitHub `produccion`:** guarda los secretos; ahí se pueden exigir aprobaciones manuales si el dueño lo quiere.
+- **Secretos (GitHub → Settings → Secrets and variables → Actions):** `CLOUDFLARE_API_TOKEN` (permisos *Workers Scripts: Edit* y *Cloudflare Pages: Edit*), `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN` (token personal de Supabase), `SUPABASE_DB_PASSWORD`.
+- **Variables:** `SUPABASE_PROJECT_REF`, `VITE_API_URL` (con `/v1`), `CLOUDFLARE_PAGES_PROJECT` (por defecto `caja-project`).
+- Los secretos del Worker (`SUPABASE_URL`, llaves) siguen en Cloudflare: `wrangler deploy` no los borra.
+- Si el proyecto de Pages está conectado a Git, sus compilaciones automáticas se desactivan para no desplegar dos veces; el workflow es la única vía.
+
 ---
 
 ## 13. Trazabilidad requisitos → diseño
@@ -1013,3 +1033,4 @@ La app Hono se prueba con `app.request(url, init, env)`, sin levantar `wrangler`
 | AUD-01..03 | 2.3, 3, 4, 11.1 (09) |
 | NFR-01..10 | 1.1, 6, 8.9, 8.10, 9, 10, 11, 12 |
 | NFR-11 | 1, 7, 8.3, 9, 10, 11.2, 11.4, 12 |
+| NFR-12 | 12.1 |

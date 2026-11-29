@@ -291,14 +291,61 @@ El plan Free no incluye respaldos descargables. Haz uno a mano, por ejemplo cada
 
 ## 7. Actualizar la app
 
+### 7.1 Automático con GitHub Actions (recomendado)
+
+El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) hace todo al subir cambios a `main`:
+
+| Si cambia… | El workflow… |
+| --- | --- |
+| cualquier cosa | Corre las pruebas: tipos, lint, Vitest, pgTAP y build. **Si fallan, no despliega nada.** |
+| `supabase/migrations/` | Aplica las migraciones nuevas a Supabase de producción (`supabase db push`) |
+| `api/` o `shared/` | Despliega la API en Cloudflare Workers, después de las migraciones |
+| `web/` o `shared/` | Compila y despliega la app en Cloudflare Pages, después de la API |
+
+En los pull requests hacia `main` solo corre las pruebas. Para desplegar todo a mano: **Actions → CI/CD → Run workflow**.
+
+**Configuración, una sola vez:**
+
+1. **Token de Cloudflare.** En <https://dash.cloudflare.com/profile/api-tokens> → **Create Token** → **Create Custom Token**:
+   - Permisos: *Account → Workers Scripts → Edit* y *Account → Cloudflare Pages → Edit*.
+   - Account Resources: tu cuenta.
+
+   Copia el token. Tu **Account ID** aparece en la página de inicio de Workers & Pages (columna derecha).
+2. **Token de Supabase.** En <https://supabase.com/dashboard/account/tokens> → **Generate new token**. Ten a mano también la **Database Password** del proyecto (la del paso 4.1).
+3. **En GitHub**, en el repositorio:
+   - **Settings → Environments → New environment** → `produccion`.
+   - Dentro de `produccion`, en **Environment secrets**, agrega:
+
+     | Secreto | Valor |
+     | --- | --- |
+     | `CLOUDFLARE_API_TOKEN` | El token del punto 1 |
+     | `CLOUDFLARE_ACCOUNT_ID` | Tu Account ID de Cloudflare |
+     | `SUPABASE_ACCESS_TOKEN` | El token del punto 2 |
+     | `SUPABASE_DB_PASSWORD` | La Database Password |
+
+   - En **Settings → Secrets and variables → Actions → Variables** (o como *Environment variables* de `produccion`), agrega:
+
+     | Variable | Ejemplo |
+     | --- | --- |
+     | `SUPABASE_PROJECT_REF` | El Reference ID del proyecto (*Project Settings → General*) |
+     | `VITE_API_URL` | `https://caja-api.<tu-subdominio>.workers.dev/v1` |
+     | `CLOUDFLARE_PAGES_PROJECT` | El nombre del proyecto de Pages, por ejemplo `caja-project` |
+
+4. **Si conectaste Pages a GitHub** (opción A del paso 4.4), desactiva sus compilaciones automáticas para que no despliegue dos veces. En Cloudflare: proyecto de Pages → **Settings → Builds & deployments → Configure Production deployments** → desactiva *Enable automatic production branch deployments*. A partir de ahí despliega solo el workflow.
+5. Opcional: en el environment `produccion`, activa **Required reviewers** para aprobar cada despliegue antes de que se ejecute.
+
+Los secretos de la API (`SUPABASE_URL` y las llaves) siguen guardados en Cloudflare. El workflow no los necesita ni los borra.
+
+### 7.2 A mano
+
 ```bash
 git pull
 npm install
 npx supabase db push        # solo si hay migraciones nuevas
 npm run deploy:api          # si cambió algo en api/ o en shared/
+VITE_API_URL=https://caja-api.<tu-subdominio>.workers.dev/v1 npm run build -w web
+npx wrangler pages deploy web/dist --project-name caja-project   # si cambió algo en web/ o en shared/
 ```
-
-La app se vuelve a desplegar sola con el push (opción A del paso 4.4). Con la opción B, repite su comando.
 
 ---
 

@@ -467,6 +467,19 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 1. EL SISTEMA DEBE documentar en el README que Supabase Free pausa los proyectos tras 7 días sin actividad y no incluye respaldos descargables, y cómo reactivarlo.
 2. EL SISTEMA DEBE permitir usar la exportación de REP-04 como respaldo manual (ver pregunta abierta P11).
 
+### NFR-12 — Despliegue continuo `[NUEVO, pedido después de la fase 6]`
+**Historia:** Como dueño, quiero que al subir cambios a `main` se desplieguen solos, para no tener que correr comandos de despliegue a mano.
+
+**Criterios de aceptación:**
+1. CUANDO se hace push a `main`, EL SISTEMA DEBE correr las pruebas (tipos, lint, Vitest, pgTAP y build) y NO DEBE desplegar nada si alguna falla.
+2. CUANDO el push cambia archivos en `supabase/migrations/`, EL SISTEMA DEBE aplicar las migraciones pendientes a Supabase de producción antes de desplegar la API.
+3. CUANDO el push cambia `api/` o `shared/`, EL SISTEMA DEBE desplegar el Worker `caja-api` en Cloudflare.
+4. CUANDO el push cambia `web/` o `shared/`, EL SISTEMA DEBE compilar la app y desplegarla en Cloudflare Pages, después de la API.
+5. CUANDO se abre o actualiza un pull request hacia `main`, EL SISTEMA DEBE correr las pruebas sin desplegar.
+6. EL SISTEMA DEBE leer las llaves de Cloudflare y Supabase solo desde los secretos de GitHub; ningún secreto va en el repositorio.
+7. EL SISTEMA DEBE permitir lanzar un despliegue completo a mano (`workflow_dispatch`).
+8. SI dos despliegues coinciden, ENTONCES EL SISTEMA DEBE ejecutarlos uno después del otro, sin cancelar el que está en curso.
+
 ---
 
 ## 12. Trazabilidad con las pantallas

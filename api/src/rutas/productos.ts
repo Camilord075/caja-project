@@ -4,6 +4,7 @@ import { esquemaActualizarProducto, esquemaProducto } from '@caja/shared/esquema
 import type { Producto } from '@caja/shared/tipos';
 import type { Bindings, ClienteDb, Entorno } from '../env';
 import { ErrorApi, desdePostgrest } from '../lib/errores';
+import { desdeStorage, leerImagen } from '../lib/imagenes';
 import { validar } from '../lib/validar';
 import { autenticacion } from '../middleware/autenticacion';
 import { requiereRol } from '../middleware/rol';
@@ -87,3 +88,40 @@ productos.patch('/productos/:id', requiereRol('admin'), async (c) => {
   if (!data) throw new ErrorApi('NO_ENCONTRADO');
   return c.json(aProducto(c.env, data));
 });
+
+// PROD-03: foto comprimida en el navegador; nombre único por subida para caché larga.
+productos.put('/productos/:id/foto', requiereRol('admin'), async (c) => {
+  const id = idProducto(c.req.param('id'));
+  const db = c.get('db');
+  const anterior = await leerProducto(db, id);
+  const { bytes, tipo, extension } = await leerImagen(c.req.raw);
+
+  const ruta = `${id}/${crypto.randomUUID()}.${extension}`;
+  const bucket = db.storage.from('productos');
+  const subida = await bucket.upload(ruta, bytes, { contentType: tipo, cacheControl: '31536000', upsert: false });
+  if (subida.error) throw desdeStorage(subida.error);
+
+  const { data, error } = await db.from('productos').update({ foto_path: ruta }).eq('id', id).select(COLUMNAS_PRODUCTO).single();
+  if (error) {
+    await bucket.remove([ruta]);
+    throw desdePostgrest(error);
+  }
+  if (anterior.foto_path) await borrarSinFallar(db, anterior.foto_path);
+  return c.json(aProducto(c.env, data));
+});
+
+productos.delete('/productos/:id/foto', requiereRol('admin'), async (c) => {
+  const id = idProducto(c.req.param('id'));
+  const db = c.get('db');
+  const anterior = await leerProducto(db, id);
+  const { data, error } = await db.from('productos').update({ foto_path: null }).eq('id', id).select(COLUMNAS_PRODUCTO).single();
+  if (error) throw desdePostgrest(error);
+  if (anterior.foto_path) await borrarSinFallar(db, anterior.foto_path);
+  return c.json(aProducto(c.env, data));
+});
+
+/** Borra la foto anterior; si falla solo queda un archivo huérfano, no se interrumpe la operación. */
+async function borrarSinFallar(db: ClienteDb, ruta: string) {
+  const { error } = await db.storage.from('productos').remove([ruta]);
+  if (error) console.error(JSON.stringify({ aviso: 'no se pudo borrar la foto anterior', ruta }));
+}

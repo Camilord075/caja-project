@@ -88,3 +88,26 @@ export async function entrar(u: UsuarioPrueba) {
   if (r.status !== 200) throw new Error(`Login falló (${r.status}): ${JSON.stringify(r.cuerpo)}`);
   return r.cuerpo as { access_token: string; refresh_token: string; expira_en: number };
 }
+
+/** Petición con cuerpo binario (fotos). */
+export async function pedirBinario(metodo: string, ruta: string, token: string, bytes: Uint8Array, tipo: string) {
+  const r = await app.request(
+    `/v1${ruta}`,
+    { method: metodo, headers: { Authorization: `Bearer ${token}`, 'Content-Type': tipo }, body: new Blob([bytes as BlobPart], { type: tipo }) },
+    envPrueba(),
+  );
+  const texto = await r.text();
+  return { status: r.status, cuerpo: texto ? JSON.parse(texto) : null };
+}
+
+/** Bytes con la firma de un WebP (RIFF....WEBP) o un JPEG (FF D8 FF), suficientes para las pruebas. */
+export function imagenFalsa(tipo: 'webp' | 'jpeg', tamano = 2048): Uint8Array {
+  const b = new Uint8Array(tamano).fill(7);
+  if (tipo === 'webp') {
+    b.set([0x52, 0x49, 0x46, 0x46], 0);
+    b.set([0x57, 0x45, 0x42, 0x50], 8);
+  } else {
+    b.set([0xff, 0xd8, 0xff, 0xe0], 0);
+  }
+  return b;
+}

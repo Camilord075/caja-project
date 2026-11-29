@@ -154,7 +154,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/productos.ts`, `api/test/productos.test.ts`
   - Terminado cuando: hay pruebas que pasan para: un cajero ve solo los activos y `todos=1` no le devuelve inactivos; un admin ve todos; un cajero no puede crear ni editar (`403`); precio 0 → `400`; `foto_url` se construye con la URL pública; cambio de precio auditado.
 
-- [ ] **T2.06 — Microservicio: subir y quitar foto de producto**
+- [x] **T2.06 — Microservicio: subir y quitar foto de producto**
   - Requisitos: PROD-03.2, PROD-03.3, PROD-03.4
   - Archivos: `api/src/rutas/productos.ts`, `api/src/lib/imagenes.ts`, `api/test/archivos.test.ts`
   - Terminado cuando: hay pruebas que pasan para: un tipo no permitido o más de 1 MiB → `400 IMAGEN_INVALIDA`; subir guarda `foto_path`; reemplazar borra el archivo anterior; `DELETE` deja `foto_path = null` y borra el archivo.

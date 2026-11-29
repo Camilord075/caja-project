@@ -1,0 +1,177 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { Avisos } from '../../components/Avisos';
+import { ErrorApi } from '../../lib/api';
+import { crearQueryClient } from '../../lib/consultas';
+import { almacenMemoria, error, json, perfilDePrueba, servidorFalso, tokensDePrueba } from '../../pruebas/servidorFalso';
+import { LoginPage } from './LoginPage';
+import { SesionProvider } from './SesionProvider';
+import { useSesion } from './useSesion';
+
+function Estado() {
+  const s = useSesion();
+  const ubicacion = useLocation();
+  return (
+    <div>
+      <p>estado:{s.estado}</p>
+      <p>usuario:{s.perfil?.usuario ?? '-'}</p>
+      <p>ruta:{ubicacion.pathname}</p>
+      <button onClick={() => void s.salir()}>salir</button>
+    </div>
+  );
+}
+
+function montar(cliente: ReturnType<typeof servidorFalso>['cliente'], hijos: ReactNode, inicial = '/login') {
+  const qc = crearQueryClient();
+  render(
+    <QueryClientProvider client={qc}>
+      <Avisos>
+        <MemoryRouter initialEntries={[inicial]}>
+          <SesionProvider cliente={cliente}>{hijos}</SesionProvider>
+        </MemoryRouter>
+      </Avisos>
+    </QueryClientProvider>,
+  );
+  return qc;
+}
+
+const rutasLogin = (
+  <Routes>
+    <Route path="/login" element={<LoginPage />} />
+    <Route path="*" element={<Estado />} />
+  </Routes>
+);
+
+describe('LoginPage (AUTH-01)', () => {
+  it('con credenciales inválidas muestra el mensaje genérico', async () => {
+    const { cliente } = servidorFalso({
+      'POST /auth/login': () => error('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos.', 401),
+    });
+    montar(cliente, rutasLogin);
+    await userEvent.type(await screen.findByLabelText('Usuario'), 'cajero1');
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'mala');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    expect(await screen.findByText('Usuario o contraseña incorrectos.')).toBeInTheDocument();
+  });
+
+  it('valida los campos vacíos sin llamar a la API', async () => {
+    const { cliente, fetch } = servidorFalso({});
+    montar(cliente, rutasLogin);
+    await userEvent.click(await screen.findByRole('button', { name: 'Ingresar' }));
+    expect(await screen.findAllByText('Este campo es obligatorio.')).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('con credenciales válidas guarda la sesión y va al inicio', async () => {
+    const perfil = perfilDePrueba();
+    const { cliente, almacen } = servidorFalso({
+      'POST /auth/login': (cuerpo) => {
+        expect(cuerpo).toEqual({ usuario: 'cajero1', clave: 'clave1234' });
+        return json({ ...tokensDePrueba(), perfil });
+      },
+      'GET /yo': () => json({ perfil, turno_actual: null }),
+    });
+    montar(cliente, rutasLogin);
+    await userEvent.type(await screen.findByLabelText('Usuario'), 'cajero1');
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'clave1234');
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    expect(await screen.findByText('estado:con_sesion')).toBeInTheDocument();
+    expect(screen.getByText('usuario:cajero1')).toBeInTheDocument();
+    expect(screen.getByText('ruta:/')).toBeInTheDocument();
+    expect(almacen.datos.get('caja:refresh')).toBe('R1');
+  });
+});
+
+describe('SesionProvider', () => {
+  it('al abrir la app restaura la sesión con el refresh token guardado', async () => {
+    const perfil = perfilDePrueba({ usuario: 'ana' });
+    const { cliente } = servidorFalso(
+      {
+        'POST /auth/refrescar': () => json(tokensDePrueba()),
+        'GET /yo': () => json({ perfil, turno_actual: null }),
+      },
+      almacenMemoria({ 'caja:refresh': 'R0' }),
+    );
+    montar(cliente, <Estado />, '/');
+    expect(await screen.findByText('usuario:ana')).toBeInTheDocument();
+    expect(screen.getByText('estado:con_sesion')).toBeInTheDocument();
+  });
+
+  it('sin refresh token guardado queda sin sesión', async () => {
+    const { cliente } = servidorFalso({});
+    montar(cliente, <Estado />, '/');
+    expect(await screen.findByText('estado:sin_sesion')).toBeInTheDocument();
+  });
+
+  it('si el perfil está inactivo cierra la sesión y lo explica en el login (AUTH-03.3)', async () => {
+    const { cliente, almacen } = servidorFalso(
+      {
+        'POST /auth/refrescar': () => json(tokensDePrueba()),
+        'GET /yo': () => json({ perfil: perfilDePrueba({ activo: false }), turno_actual: null }),
+        'POST /auth/salir': () => new Response(null, { status: 204 }),
+      },
+      almacenMemoria({ 'caja:refresh': 'R0' }),
+    );
+    montar(cliente, rutasLogin, '/');
+    expect(await screen.findByText('Tu usuario está desactivado. Habla con el administrador.')).toBeInTheDocument();
+    expect(almacen.datos.has('caja:refresh')).toBe(false);
+  });
+
+  it('un error USUARIO_INACTIVO en cualquier consulta cierra la sesión', async () => {
+    const perfil = perfilDePrueba();
+    const { cliente } = servidorFalso(
+      {
+        'POST /auth/refrescar': () => json(tokensDePrueba()),
+        'GET /yo': () => json({ perfil, turno_actual: null }),
+        'POST /auth/salir': () => new Response(null, { status: 204 }),
+      },
+      almacenMemoria({ 'caja:refresh': 'R0' }),
+    );
+    const qc = montar(cliente, rutasLogin, '/');
+    expect(await screen.findByText('estado:con_sesion')).toBeInTheDocument();
+    await qc.fetchQuery({ queryKey: ['falla'], queryFn: () => Promise.reject(new ErrorApi('USUARIO_INACTIVO')) }).catch(() => {});
+    expect(await screen.findByText('Tu usuario está desactivado. Habla con el administrador.')).toBeInTheDocument();
+  });
+
+  it('cerrar sesión revoca en el servidor, limpia tokens y caché (AUTH-05.1)', async () => {
+    const perfil = perfilDePrueba();
+    const { cliente, almacen, fetch } = servidorFalso(
+      {
+        'POST /auth/refrescar': () => json(tokensDePrueba()),
+        'GET /yo': () => json({ perfil, turno_actual: null }),
+        'POST /auth/salir': () => new Response(null, { status: 204 }),
+      },
+      almacenMemoria({ 'caja:refresh': 'R0' }),
+    );
+    const qc = montar(cliente, <Estado />, '/');
+    await userEvent.click(await screen.findByRole('button', { name: 'salir' }));
+    await waitFor(() => expect(screen.getByText('estado:sin_sesion')).toBeInTheDocument());
+    expect(fetch.mock.calls.some(([u, i]) => String(u).endsWith('/auth/salir') && i?.method === 'POST')).toBe(true);
+    expect(almacen.datos.size).toBe(0);
+    expect(qc.getQueryData(['yo'])).toBeUndefined();
+  });
+
+  it('cuando el refresco falla durante el uso, vuelve al login con el aviso (AUTH-06.2)', async () => {
+    const perfil = perfilDePrueba();
+    let llamadasYo = 0;
+    const { cliente } = servidorFalso(
+      {
+        'POST /auth/refrescar': () =>
+          llamadasYo === 0 ? json(tokensDePrueba()) : error('SESION_EXPIRADA', 'Tu sesión expiró. Ingresa de nuevo.', 401),
+        'GET /yo': () => {
+          llamadasYo += 1;
+          return llamadasYo === 1 ? json({ perfil, turno_actual: null }) : error('TOKEN_EXPIRADO', '', 401);
+        },
+      },
+      almacenMemoria({ 'caja:refresh': 'R0' }),
+    );
+    const qc = montar(cliente, rutasLogin, '/');
+    expect(await screen.findByText('estado:con_sesion')).toBeInTheDocument();
+    await qc.refetchQueries({ queryKey: ['yo'] });
+    expect(await screen.findByText('Tu sesión expiró. Ingresa de nuevo.')).toBeInTheDocument();
+  });
+});

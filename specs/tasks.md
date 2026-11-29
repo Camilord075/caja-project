@@ -108,7 +108,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/components/{Boton,Campo,CampoMonto,Selector,Modal,Confirmar,Avisos,Cargando,Vacio,ErrorCarga,Insignia,Paginacion}.tsx` y sus pruebas; `web/src/index.css` (tokens)
   - Terminado cuando: hay pruebas que pasan para: `Campo` asocia la etiqueta y el error (`aria-describedby`); `CampoMonto` usa `inputmode="numeric"` y entrega un entero; `Modal` atrapa el foco y cierra con `Esc`; `Avisos` usa `aria-live`; los pares de color de los tokens tienen contraste ≥ 4,5:1.
 
-- [ ] **T1.18 — Web: sesión, login y cerrar sesión**
+- [x] **T1.18 — Web: sesión, login y cerrar sesión**
   - Requisitos: AUTH-01, AUTH-03.3, AUTH-05, AUTH-06.2
   - Archivos: `web/src/features/auth/{SesionProvider,useSesion,LoginPage,api}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: el login muestra "Usuario o contraseña incorrectos" ante un 401; un `USUARIO_INACTIVO` global cierra la sesión; al arrancar con un refresh token guardado se restaura la sesión; cerrar sesión limpia los tokens y la caché.

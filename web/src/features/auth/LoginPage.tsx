@@ -1,0 +1,90 @@
+import { useState, type FormEvent } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router';
+import { erroresDeCampos, esquemaLogin } from '@caja/shared/esquemas';
+import { Boton } from '../../components/Boton';
+import { Campo } from '../../components/Campo';
+import { mensajeDeError } from '../../lib/api';
+import { useSesion } from './useSesion';
+
+export function destinoTrasLogin(estado: unknown): string {
+  const desde = (estado as { desde?: unknown } | null)?.desde;
+  return typeof desde === 'string' && desde.startsWith('/') && !desde.startsWith('/login') ? desde : '/';
+}
+
+/** Login con usuario y contraseña (AUTH-01). */
+export function LoginPage() {
+  const { estado, aviso, entrar } = useSesion();
+  const navegar = useNavigate();
+  const ubicacion = useLocation();
+  const destino = destinoTrasLogin(ubicacion.state);
+
+  const [usuario, setUsuario] = useState('');
+  const [clave, setClave] = useState('');
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  if (estado === 'con_sesion' && !enviando) return <Navigate to={destino} replace />;
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setErrorGeneral(null);
+    const r = esquemaLogin.safeParse({ usuario, clave });
+    if (!r.success) {
+      setErrores(erroresDeCampos(r.error));
+      return;
+    }
+    setErrores({});
+    setEnviando(true);
+    try {
+      await entrar(r.data.usuario, r.data.clave);
+      navegar(destino, { replace: true });
+    } catch (err) {
+      setErrorGeneral(mensajeDeError(err));
+      setEnviando(false);
+    }
+  }
+
+  const mensaje = errorGeneral ?? aviso;
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-4">
+      <header className="text-center">
+        <h1 className="text-3xl font-bold text-marca">Caja</h1>
+        <p className="text-texto-suave">Ingresa con tu usuario</p>
+      </header>
+
+      {mensaje && (
+        <p role="alert" className="rounded-lg border-l-4 border-peligro bg-peligro-suave px-4 py-3 font-medium text-peligro">
+          {mensaje}
+        </p>
+      )}
+
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-xl bg-superficie p-4 shadow">
+        <Campo
+          etiqueta="Usuario"
+          name="usuario"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={usuario}
+          onChange={(e) => setUsuario(e.target.value)}
+          error={errores.usuario}
+        />
+        <Campo
+          etiqueta="Contraseña"
+          name="clave"
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+          error={errores.clave}
+        />
+        <Boton type="submit" ancho cargando={enviando}>
+          Ingresar
+        </Boton>
+      </form>
+    </main>
+  );
+}

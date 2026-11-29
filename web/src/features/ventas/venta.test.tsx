@@ -5,6 +5,7 @@ import type { Producto } from '@caja/shared/tipos';
 import { esperarTitulo, llamadas, montarConSesion, turnoDePrueba } from '../../pruebas/montar';
 import { almacenMemoria, json } from '../../pruebas/servidorFalso';
 import { CarritoProvider } from './CarritoProvider';
+import { tamanoPrecio } from './CuadriculaProductos';
 import { VentaPage } from './VentaPage';
 
 const productos: Producto[] = [
@@ -94,6 +95,26 @@ describe('VentaPage: precio de rebaja (VENTA-08)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Rebaja para Tinto' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('region', { name: 'Carrito' })).toHaveTextContent('El carrito está vacío.');
+  });
+});
+
+describe('precio de la tarjeta (VENTA-01.1)', () => {
+  const divisor = (css: string) => Number(/\/ ([\d.]+)\)/.exec(css)![1]);
+
+  it('la letra baja cuando el precio tiene más caracteres', () => {
+    expect(divisor(tamanoPrecio('$ 150.000'))).toBeGreaterThan(divisor(tamanoPrecio('$ 1.500')));
+    expect(divisor(tamanoPrecio('$ 1.500.000'))).toBeGreaterThan(divisor(tamanoPrecio('$ 150.000')));
+  });
+
+  it('nunca pasa de 0,875 rem ni baja de 0,625 rem y depende del ancho de la tarjeta', () => {
+    const css = tamanoPrecio('$ 1.500');
+    expect(css).toMatch(/^max\(0\.625rem, min\(0\.875rem, calc\(\(100cqi - var\(--reserva-precio\)\)/);
+  });
+
+  it('la tarjeta aplica ese tamaño al precio', async () => {
+    montar();
+    const precio = within(await screen.findByRole('button', { name: /^Agregar Empanada de carne/ })).getByTestId('precio-tarjeta');
+    expect(precio.parentElement!.style.getPropertyValue('--tam-precio')).toContain('cqi');
   });
 });
 

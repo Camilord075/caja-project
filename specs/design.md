@@ -1119,6 +1119,9 @@ Se agrega al catálogo de `shared/errores.ts`, y la prueba de cobertura de error
 - **`CuadriculaProductos`:**
   - La tarjeta deja de ser un único `<button>`: es un contenedor con el botón principal (`Agregar {nombre}, {precio}`, igual que hoy) y un botón secundario "Rebaja" (`aria-label="Rebaja para {nombre}"`, 44 px de alto) en la esquina inferior.
   - El contador de la tarjeta suma las unidades de todas las líneas del producto.
+  - El precio comparte fila con el botón "Rebaja" (T9.09):
+    - en tarjetas de menos de 13rem (las de celular y escritorio), el botón muestra solo el ícono de etiqueta con el tooltip "Rebaja", sigue midiendo 44 × 44 px y conserva su nombre accesible; desde 13rem muestra también el texto "Rebaja";
+    - el tamaño de letra del precio usa el ancho de la tarjeta (`container-type: inline-size`) y su número de caracteres: `max(0.625rem, min(0.875rem, (100cqi − --reserva-precio) / (caracteres × 0,6)))`, con `--reserva-precio` = 5rem (solo ícono) o 7,75rem (con texto), que incluye el relleno de la tarjeta. El contenedor es el `div` de la tarjeta: un `<button>` no sirve como contenedor de consulta. Así precios como "$ 1.500.000" caben sin pasar por debajo del botón.
 - **`DialogoRebaja` (nuevo):** `Modal` titulado "Rebaja" (hoja en celular).
   - Muestra el nombre y el precio establecido, y un `CampoMonto` "Precio de rebaja" con `data-autofocus` y la ayuda "Entre $mínimo y $precio−1 · rebaja máxima 40 %".
   - En vivo: "Rebaja de $X (N %)".

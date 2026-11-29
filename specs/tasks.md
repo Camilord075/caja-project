@@ -482,6 +482,11 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
   - Archivos: `e2e/rebajas.spec.ts`
   - Terminado cuando: en móvil y escritorio, una venta con 2 unidades a precio establecido y dos rebajas distintas crea tres líneas, se cobra y se ve en el detalle, la auditoría y el tablero; una rebaja de más del 40 % no se puede agregar. Además pasan `npm run verificar`, `supabase test db`, `npm run build` y toda la suite de Playwright.
 
+- [x] **T9.09 — El precio de la tarjeta se ajusta a su ancho** (pedido tras revisar en producción)
+  - Requisitos: VENTA-01.1, VENTA-08.2
+  - Archivos: `web/src/features/ventas/CuadriculaProductos.tsx`, `venta.test.tsx`, `e2e/caja.spec.ts`
+  - Terminado cuando: hay pruebas que pasan para: el tamaño del precio baja cuando el precio tiene más caracteres; en el navegador, a 360 px, precios de $ 150.000 y $ 1.500.000 no se superponen con el botón Rebaja.
+
 **⏸ Alto de fase 9.**
 
 ---

@@ -1,0 +1,132 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { esperarTitulo, llamadas, montarApp, montarConSesion } from '../../pruebas/montar';
+import { error, json, perfilDePrueba, type RutasFalsas } from '../../pruebas/servidorFalso';
+import { PendientesPage } from './PendientesPage';
+
+const admin = perfilDePrueba({ rol: 'admin', usuario: 'admin1', nombre: 'Ana Admin' });
+const pendientes = () => [
+  { tipo: 'egreso', id: 'm1', turno_id: 't1', turno_estado: 'abierto', usuario_nombre: 'Carlos', monto: 3000, texto: 'Hielo', metodo: 'efectivo', numero_venta: null, soporte_path: 'u/r.webp', creado_en: '2026-12-01T14:00:00Z' },
+  { tipo: 'anulacion', id: 'v12', turno_id: 't1', turno_estado: 'cerrado_pendiente', usuario_nombre: 'Carlos', monto: 8000, texto: 'Cliente desistió', metodo: null, numero_venta: 12, soporte_path: null, creado_en: '2026-12-01T15:00:00Z' },
+];
+
+afterEach(() => vi.restoreAllMocks());
+
+function montar(rutas: RutasFalsas = {}) {
+  let lista = pendientes();
+  const app = montarConSesion(<PendientesPage />, {
+    perfil: admin,
+    rutas: {
+      'GET /pendientes': () => json(lista),
+      'GET /pendientes/contador': () => json({ total: lista.length }),
+      'POST /movimientos/m1/revisar': () => {
+        lista = lista.filter((p) => p.id !== 'm1');
+        return json({ id: 'm1', estado: 'aprobado' });
+      },
+      'POST /ventas/v12/resolver-anulacion': () => {
+        lista = lista.filter((p) => p.id !== 'v12');
+        return json({ id: 'v12', estado: 'activa' });
+      },
+      ...rutas,
+    },
+  });
+  return app;
+}
+
+const items = () => screen.getAllByRole('listitem');
+
+describe('PendientesPage (REP-01)', () => {
+  it('lista egresos y anulaciones en el orden del servidor con sus datos', async () => {
+    montar();
+    await esperarTitulo('Pendientes');
+    await screen.findByText('Hielo');
+    expect(items()).toHaveLength(2);
+    const [egreso, anulacion] = items();
+    expect(within(egreso!).getByText('Egreso')).toBeInTheDocument();
+    expect(within(egreso!).getByText('Turno abierto')).toBeInTheDocument();
+    expect(within(egreso!).getByRole('button', { name: 'Ver recibo' })).toBeInTheDocument();
+    expect(within(anulacion!).getByText('Anulación · Venta #12')).toBeInTheDocument();
+    expect(within(anulacion!).getByText('Turno cerrado, pendiente de revisión')).toBeInTheDocument();
+    expect(within(anulacion!).getByText('Cliente desistió')).toBeInTheDocument();
+  });
+
+  it('aprobar quita el elemento sin recargar la pantalla (REP-01.3)', async () => {
+    const { fetch } = montar();
+    await screen.findByText('Hielo');
+    await userEvent.click(within(items()[0]!).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => expect(screen.queryByText('Hielo')).not.toBeInTheDocument());
+    expect(llamadas(fetch, 'POST /movimientos/m1/revisar')[0]!.cuerpo).toEqual({ aprobar: true });
+    expect(await screen.findByText('Egreso aprobado.')).toBeInTheDocument();
+  });
+
+  it('rechazar exige motivo (MOV-03.2, ANUL-02.4)', async () => {
+    const { fetch } = montar();
+    await screen.findByText('Cliente desistió');
+    const anulacion = items()[1]!;
+    await userEvent.click(within(anulacion).getByRole('button', { name: 'Rechazar' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Rechazar solicitud' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Rechazar' }));
+    expect(within(dialogo).getByText('Escribe un motivo de 3 a 200 caracteres.')).toBeInTheDocument();
+    await userEvent.type(within(dialogo).getByLabelText('Motivo del rechazo'), 'La venta sí se entregó');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Rechazar' }));
+    await waitFor(() => expect(screen.queryByText('Cliente desistió')).not.toBeInTheDocument());
+    expect(llamadas(fetch, 'POST /ventas/v12/resolver-anulacion')[0]!.cuerpo).toEqual({ aprobar: false, motivo_rechazo: 'La venta sí se entregó' });
+  });
+
+  it('si otra persona ya lo resolvió, avisa y refresca la lista (MOV-03.3)', async () => {
+    let lista = pendientes();
+    const { fetch } = montar({
+      'GET /pendientes': () => json(lista),
+      'POST /movimientos/m1/revisar': () => {
+        lista = lista.filter((p) => p.id !== 'm1');
+        return error('YA_REVISADO', 'Otra persona ya resolvió esta solicitud.', 409);
+      },
+    });
+    await screen.findByText('Hielo');
+    await userEvent.click(within(items()[0]!).getByRole('button', { name: 'Aprobar' }));
+    expect(await screen.findByText('Otra persona ya resolvió esta solicitud.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Hielo')).not.toBeInTheDocument());
+    expect(llamadas(fetch, 'GET /pendientes').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('muestra el detalle de la venta con sus pagos (REP-01.4)', async () => {
+    montar({
+      'GET /ventas/v12': () =>
+        json({
+          id: 'v12', numero: 12, turno_id: 't1', usuario_id: 'u', creada_en: '2026-12-01T15:00:00Z', total: 8000, estado: 'anulacion_solicitada',
+          motivo_solicitud: 'Cliente desistió', solicitada_en: null, motivo_anulacion: null, motivo_rechazo: null,
+          items: [{ id: 'i', producto_id: 'p', nombre_producto: 'Empanada', cantidad: 2, precio_unitario: 4000, subtotal: 8000 }],
+          pagos: [{ id: 'pg', metodo: 'transferencia', subtipo: 'nequi', monto: 8000, referencia: 'N1' }],
+        }),
+    });
+    await screen.findByText('Cliente desistió');
+    await userEvent.click(within(items()[1]!).getByRole('button', { name: 'Ver venta' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Venta #12' });
+    expect(await within(dialogo).findByText('Empanada')).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Transferencia \(nequi\) · N1/)).toBeInTheDocument();
+  });
+
+  it('sin pendientes muestra un mensaje', async () => {
+    montar({ 'GET /pendientes': () => json([]) });
+    expect(await screen.findByText('No hay pendientes por revisar.')).toBeInTheDocument();
+  });
+});
+
+describe('contador de pendientes en el menú (REP-01.2)', () => {
+  it('el admin ve el número junto a Pendientes; el cajero no lo consulta', async () => {
+    const app = await montarApp('/admin/tablero', { perfil: admin, rutas: { 'GET /pendientes/contador': () => json({ total: 4 }) } });
+    await esperarTitulo('Tablero');
+    await userEvent.click(screen.getByRole('button', { name: 'Menú' }));
+    const enlace = within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('link', { name: /Pendientes/ });
+    expect(await within(enlace).findByText('4')).toBeInTheDocument();
+    expect(enlace).toHaveAccessibleName('Pendientes (4 pendientes)');
+    expect(llamadas(app.fetch, 'GET /pendientes/contador').length).toBeGreaterThan(0);
+  });
+
+  it('el cajero no pide el contador', async () => {
+    const app = await montarApp('/mis-solicitudes', { rutas: { 'GET /mis-solicitudes': () => json({ anulaciones: [], egresos: [] }) } });
+    await esperarTitulo('Mis solicitudes');
+    expect(llamadas(app.fetch, 'GET /pendientes/contador')).toHaveLength(0);
+  });
+});

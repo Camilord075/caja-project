@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { tieneRol, type Rol } from '@caja/shared/tipos';
 import { useSesion } from '../features/auth/useSesion';
+import { apiPendientes, clavesPendientes } from '../features/reportes/api';
 import { AvisoTurnoAntiguo } from '../features/turnos/AvisoTurnoAntiguo';
 import { Confirmar } from './Confirmar';
 
@@ -28,7 +30,15 @@ export const OPCIONES_MENU: readonly Opcion[] = [
 const NOMBRE_ROL: Record<Rol, string> = { cajero: 'Cajero', admin: 'Admin', superadmin: 'Superadmin' };
 
 export function AppShell() {
-  const { perfil, turnoActual, salir } = useSesion();
+  const { perfil, turnoActual, salir, cliente } = useSesion();
+  const esAdmin = perfil ? tieneRol(perfil.rol, 'admin') : false;
+  // REP-01.2: contador visible en el menú, actualizado cada 60 s.
+  const contador = useQuery({
+    queryKey: clavesPendientes.contador,
+    queryFn: () => apiPendientes.contador(cliente),
+    enabled: esAdmin,
+    refetchInterval: 60_000,
+  });
   const [abierto, setAbierto] = useState(false);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
   const idMenu = useId();
@@ -68,8 +78,19 @@ export function AppShell() {
         </p>
         <nav aria-label="Menú principal" className="flex flex-col gap-1">
           {opciones.map((o) => (
-            <NavLink key={o.a} to={o.a} className={claseEnlace} onClick={() => setAbierto(false)}>
+            <NavLink
+              key={o.a}
+              to={o.a}
+              className={claseEnlace}
+              onClick={() => setAbierto(false)}
+              aria-label={o.a === '/admin/pendientes' && contador.data?.total ? `${o.texto} (${contador.data.total} pendientes)` : undefined}
+            >
               {o.texto}
+              {o.a === '/admin/pendientes' && contador.data && contador.data.total > 0 && (
+                <span aria-hidden="true" className="ml-auto rounded-full bg-peligro px-2 py-0.5 text-sm font-bold text-white">
+                  {contador.data.total}
+                </span>
+              )}
             </NavLink>
           ))}
           <hr className="my-2 border-borde/30" />

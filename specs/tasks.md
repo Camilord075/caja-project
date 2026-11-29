@@ -276,7 +276,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/ventas/SolicitarAnulacionDialog.tsx`, `web/src/features/turnos/MisSolicitudesPage.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: el motivo es obligatorio; se muestra el estado de cada solicitud (pendiente, aprobada, rechazada con su motivo); una venta de turno cerrado sugiere la devolución.
 
-- [ ] **T4.08 — Web: bandeja de pendientes y contador**
+- [x] **T4.08 — Web: bandeja de pendientes y contador**
   - Requisitos: REP-01, MOV-03, ANUL-02.3, ANUL-02.4
   - Archivos: `web/src/features/reportes/{PendientesPage,api}.tsx`, `web/src/components/AppShell.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: orden y tipos; aprobar o rechazar quita el elemento sin recargar; el rechazo exige motivo; `YA_REVISADO` refresca la lista; el contador del menú se actualiza; se ve el detalle de la venta y el recibo.

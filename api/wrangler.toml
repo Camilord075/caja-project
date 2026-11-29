@@ -13,4 +13,4 @@ ORIGENES_PERMITIDOS = "http://localhost:5173,http://localhost:4173"
 name = "caja-api"
 
 [env.production.vars]
-ORIGENES_PERMITIDOS = "https://caja.pages.dev"
+ORIGENES_PERMITIDOS = "https://caja-project.pages.dev"

@@ -301,8 +301,16 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"bandeja_pendientes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "creado_en": string,"id": string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"numero_venta": number,"soporte_path": string,"texto": string,"tipo": string,"turno_estado": Database["public"]['Enums']["estado_turno"],"turno_id": string,"usuario_nombre": string
+            }[]
+                           },
 "cerrar_turno":
 { Args: { "p_contado": number,"p_turno_id": string }; Returns: Json
+                           },
+"contar_pendientes":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "registrar_movimiento":
 { Args: { "p_concepto": string,"p_metodo": Database["public"]['Enums']["metodo_pago"],"p_monto": number,"p_soporte_path"?: string,"p_tipo": Database["public"]['Enums']["tipo_movimiento"],"p_venta_devuelta_id"?: string }; Returns: {

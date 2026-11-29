@@ -251,7 +251,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000550_anulaciones.sql`, `supabase/tests/06_anulaciones.test.sql`, `supabase/tests/02_permisos_cajero.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para: transiciones válidas e inválidas; `TURNO_CERRADO`; un cajero sobre una venta ajena → `SIN_PERMISO`; **un cajero no puede anular**; `YA_REVISADO`; el rechazo conserva los motivos; anular en un turno `cerrado_pendiente` recalcula; auditoría escrita. `04_calculo_esperado` sigue pasando usando ahora las funciones reales.
 
-- [ ] **T4.03 — Migración: bandeja y contador de pendientes**
+- [x] **T4.03 — Migración: bandeja y contador de pendientes**
   - Requisitos: REP-01.1, REP-01.2
   - Archivos: `supabase/migrations/20261201000600_pendientes.sql`, `supabase/tests/11_pendientes.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: la unión de los dos tipos ordenada del más antiguo al más reciente; un cajero → `SIN_PERMISO`; el contador cuadra con la lista.

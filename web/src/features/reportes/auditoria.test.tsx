@@ -1,0 +1,86 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { esperarTitulo, llamadas, montarConSesion } from '../../pruebas/montar';
+import { json, perfilDePrueba } from '../../pruebas/servidorFalso';
+import { AuditoriaPage } from './AuditoriaPage';
+import { ACCIONES, describirAuditoria } from './textosAuditoria';
+
+const n = (s: string) => s.replace(/\u00a0/g, ' ');
+
+const ejemplos: Record<string, Record<string, unknown>> = {
+  producto_creado: { nombre: 'Tinto', categoria: 'Bebidas', precio: 1500, activo: true },
+  producto_actualizado: { antes: { activo: true, categoria: 'Comida' }, despues: { activo: false, categoria: 'Postres' } },
+  precio_cambiado: { nombre: 'Tinto', antes: 1500, despues: 2000 },
+  usuario_creado: { usuario: 'maria', nombre: 'María', rol: 'cajero' },
+  usuario_actualizado: { antes: { rol: 'cajero', activo: true }, despues: { rol: 'admin', activo: false } },
+  clave_restablecida: {},
+  clave_cambiada: {},
+  egreso_autoaprobado: { monto: 2000, concepto: 'Domicilio' },
+  ingreso_registrado: { monto: 20000, concepto: 'Sencillo' },
+  egreso_aprobado: { monto: 3000, concepto: 'Hielo' },
+  egreso_rechazado: { monto: 3000, concepto: 'Hielo', motivo: 'Sin soporte' },
+  anulacion_solicitada: { numero: 12, total: 8000, motivo: 'Cliente desistió' },
+  anulacion_aprobada: { numero: 12, total: 8000 },
+  anulacion_rechazada: { numero: 12, total: 8000, motivo: 'Sí se entregó' },
+  venta_anulada: { numero: 13, total: 5000, motivo: 'Duplicada' },
+  turno_recalculado: { esperado_antes: 62000, esperado_despues: 65000, diferencia_antes: -1000, diferencia_despues: -4000 },
+};
+
+describe('textos de auditoría (AUD-03)', () => {
+  it('cada acción del diseño tiene un texto legible', () => {
+    expect(Object.keys(ACCIONES).sort()).toEqual(Object.keys(ejemplos).sort());
+    for (const [accion, detalle] of Object.entries(ejemplos)) {
+      const texto = describirAuditoria(accion, detalle);
+      expect(texto, accion).not.toBe(accion);
+      expect(texto.length, accion).toBeGreaterThan(10);
+    }
+  });
+
+  it.each([
+    ['precio_cambiado', 'Cambió el precio de «Tinto» de $ 1.500 a $ 2.000'],
+    ['usuario_actualizado', 'Cambió el rol de cajero a admin · Desactivó al usuario'],
+    ['egreso_rechazado', 'Rechazó un egreso de $ 3.000 (Hielo). Motivo: Sin soporte'],
+    ['venta_anulada', 'Anuló la venta #13 por $ 5.000. Motivo: Duplicada'],
+    ['turno_recalculado', 'Recalculó el turno: esperado de $ 62.000 a $ 65.000; diferencia de -$ 1.000 a -$ 4.000'],
+    ['producto_actualizado', 'Actualizó un producto: activo: sí → no · categoría: Comida → Postres'],
+  ])('%s', (accion, texto) => {
+    expect(n(describirAuditoria(accion, ejemplos[accion]!))).toBe(texto);
+  });
+
+  it('una acción desconocida se muestra tal cual', () => {
+    expect(describirAuditoria('otra_cosa', {})).toBe('otra_cosa');
+  });
+});
+
+describe('AuditoriaPage', () => {
+  it('lista los registros con el actor y filtra por acción y fecha', async () => {
+    const { fetch } = montarConSesion(<AuditoriaPage />, {
+      perfil: perfilDePrueba({ rol: 'admin' }),
+      rutas: {
+        'GET /auditoria': () =>
+          json(
+            [
+              { id: 'a1', accion: 'precio_cambiado', entidad: 'producto', entidad_id: 'p1', detalle: ejemplos.precio_cambiado, creado_en: '2026-12-01T15:00:00Z', usuario: { id: 'u1', nombre: 'Ana Admin' } },
+              { id: 'a2', accion: 'usuario_creado', entidad: 'perfil', entidad_id: 'p2', detalle: ejemplos.usuario_creado, creado_en: '2026-12-01T14:00:00Z', usuario: null },
+            ],
+            200,
+            { 'X-Total-Count': '2' },
+          ),
+      },
+    });
+    await esperarTitulo('Auditoría');
+    const [primero, segundo] = await screen.findAllByRole('listitem');
+    expect(within(primero!).getByText('Ana Admin')).toBeInTheDocument();
+    expect(n(primero!.textContent ?? '')).toContain('Cambió el precio de «Tinto» de $ 1.500 a $ 2.000');
+    expect(within(segundo!).getByText('Sistema')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Acción'), 'venta_anulada');
+    await userEvent.click(screen.getByRole('button', { name: 'Ayer' }));
+    await waitFor(() => {
+      const q = llamadas(fetch, 'GET /auditoria').at(-1)!.url.searchParams;
+      expect(q.get('accion')).toBe('venta_anulada');
+      expect(q.get('desde')).toBe(q.get('hasta'));
+    });
+  });
+});

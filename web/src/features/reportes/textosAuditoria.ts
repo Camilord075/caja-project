@@ -1,0 +1,103 @@
+import { formatoCOP } from '@caja/shared/cop';
+
+/** Acciones registradas en la auditoría (design.md §2.3) con su nombre para el filtro. */
+export const ACCIONES: Record<string, string> = {
+  producto_creado: 'Producto creado',
+  producto_actualizado: 'Producto actualizado',
+  precio_cambiado: 'Precio cambiado',
+  usuario_creado: 'Usuario creado',
+  usuario_actualizado: 'Usuario actualizado',
+  clave_restablecida: 'Clave restablecida',
+  clave_cambiada: 'Clave cambiada',
+  egreso_autoaprobado: 'Egreso de admin',
+  ingreso_registrado: 'Ingreso registrado',
+  egreso_aprobado: 'Egreso aprobado',
+  egreso_rechazado: 'Egreso rechazado',
+  anulacion_solicitada: 'Anulación solicitada',
+  anulacion_aprobada: 'Anulación aprobada',
+  anulacion_rechazada: 'Anulación rechazada',
+  venta_anulada: 'Venta anulada',
+  turno_recalculado: 'Turno recalculado',
+};
+
+type Detalle = Record<string, unknown>;
+const pesos = (v: unknown) => (typeof v === 'number' ? formatoCOP(v) : '');
+const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+const motivo = (d: Detalle) => (d.motivo ? `. Motivo: ${texto(d.motivo)}` : '');
+
+const CAMPOS: Record<string, string> = {
+  nombre: 'nombre',
+  categoria: 'categoría',
+  precio: 'precio',
+  activo: 'activo',
+  foto_path: 'foto',
+  rol: 'rol',
+  debe_cambiar_clave: 'cambio de clave pendiente',
+};
+
+function valor(campo: string, v: unknown): string {
+  if (typeof v === 'boolean') return v ? 'sí' : 'no';
+  if (campo === 'precio') return pesos(v);
+  if (campo === 'foto_path') return v ? 'con foto' : 'sin foto';
+  return v === null || v === undefined ? '—' : String(v);
+}
+
+function cambios(d: Detalle): string {
+  const antes = (d.antes ?? {}) as Detalle;
+  const despues = (d.despues ?? {}) as Detalle;
+  return Object.keys(despues)
+    .sort()
+    .map((c) => `${CAMPOS[c] ?? c}: ${valor(c, antes[c])} → ${valor(c, despues[c])}`)
+    .join(' · ');
+}
+
+function cambiosDeUsuario(d: Detalle): string {
+  const antes = (d.antes ?? {}) as Detalle;
+  const despues = (d.despues ?? {}) as Detalle;
+  const partes: string[] = [];
+  if ('rol' in despues) partes.push(`Cambió el rol de ${texto(antes.rol)} a ${texto(despues.rol)}`);
+  if ('activo' in despues) partes.push(despues.activo ? 'Activó al usuario' : 'Desactivó al usuario');
+  if ('nombre' in despues) partes.push(`Cambió el nombre a «${texto(despues.nombre)}»`);
+  if ('debe_cambiar_clave' in despues) partes.push(despues.debe_cambiar_clave ? 'Debe cambiar la clave' : 'Ya cambió la clave temporal');
+  return partes.join(' · ') || 'Actualizó un usuario';
+}
+
+/** Texto legible de un registro de auditoría (AUD-03.1). */
+export function describirAuditoria(accion: string, d: Detalle): string {
+  switch (accion) {
+    case 'producto_creado':
+      return `Creó el producto «${texto(d.nombre)}» (${texto(d.categoria)}, ${pesos(d.precio)})`;
+    case 'producto_actualizado':
+      return `Actualizó un producto: ${cambios(d)}`;
+    case 'precio_cambiado':
+      return `Cambió el precio de «${texto(d.nombre)}» de ${pesos(d.antes)} a ${pesos(d.despues)}`;
+    case 'usuario_creado':
+      return `Creó el usuario @${texto(d.usuario)} (${texto(d.nombre)}, ${texto(d.rol)})`;
+    case 'usuario_actualizado':
+      return cambiosDeUsuario(d);
+    case 'clave_restablecida':
+      return 'Restableció la contraseña (queda una temporal)';
+    case 'clave_cambiada':
+      return 'Cambió su contraseña';
+    case 'egreso_autoaprobado':
+      return `Registró un egreso aprobado de ${pesos(d.monto)} (${texto(d.concepto)})`;
+    case 'ingreso_registrado':
+      return `Registró un ingreso de ${pesos(d.monto)} (${texto(d.concepto)})`;
+    case 'egreso_aprobado':
+      return `Aprobó un egreso de ${pesos(d.monto)} (${texto(d.concepto)})`;
+    case 'egreso_rechazado':
+      return `Rechazó un egreso de ${pesos(d.monto)} (${texto(d.concepto)})${motivo(d)}`;
+    case 'anulacion_solicitada':
+      return `Solicitó anular la venta #${String(d.numero)} por ${pesos(d.total)}${motivo(d)}`;
+    case 'anulacion_aprobada':
+      return `Aprobó la anulación de la venta #${String(d.numero)} por ${pesos(d.total)}`;
+    case 'anulacion_rechazada':
+      return `Rechazó la anulación de la venta #${String(d.numero)}${motivo(d)}`;
+    case 'venta_anulada':
+      return `Anuló la venta #${String(d.numero)} por ${pesos(d.total)}${motivo(d)}`;
+    case 'turno_recalculado':
+      return `Recalculó el turno: esperado de ${pesos(d.esperado_antes)} a ${pesos(d.esperado_despues)}; diferencia de ${pesos(d.diferencia_antes)} a ${pesos(d.diferencia_despues)}`;
+    default:
+      return accion;
+  }
+}

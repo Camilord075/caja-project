@@ -1,6 +1,5 @@
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { AppShell } from './components/AppShell';
-import { Provisional } from './components/Provisional';
 import { CambiarClavePage } from './features/auth/CambiarClavePage';
 import { Inicio, RequiereClaveCambiada, RequiereRol, RequiereSesion } from './features/auth/guardas';
 import { LoginPage } from './features/auth/LoginPage';
@@ -86,7 +85,10 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                           path: '/admin/exportar',
                           lazy: () => import('./features/reportes/ExportarPage').then((m) => ({ Component: m.ExportarPage })),
                         },
-                        { path: '/admin/auditoria', element: <Provisional titulo="Auditoría" fase={5} /> },
+                        {
+                          path: '/admin/auditoria',
+                          lazy: () => import('./features/reportes/AuditoriaPage').then((m) => ({ Component: m.AuditoriaPage })),
+                        },
                       ],
                     },
                     {

@@ -312,7 +312,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/reportes/{ExportarPage,exportar}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: el libro tiene 5 hojas con sus encabezados; los montos son numéricos con formato de pesos; el nombre del archivo es correcto; aviso si no hay datos; `exceljs` queda en un chunk aparte (se verifica en el reporte de build).
 
-- [ ] **T5.06 — Web: auditoría**
+- [x] **T5.06 — Web: auditoría**
   - Requisitos: AUD-03
   - Archivos: `web/src/features/reportes/{AuditoriaPage,textosAuditoria}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: cada `accion` del diseño 2.3 tiene su texto legible; filtros por fecha, usuario y acción.

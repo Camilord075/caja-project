@@ -338,6 +338,9 @@ isOneToOne: false
 "registrar_venta":
 { Args: { "p_clave": string,"p_items": Json,"p_pagos": Json }; Returns: Json
                            },
+"reporte_tablero":
+{ Args: { "p_desde": string,"p_hasta": string }; Returns: Json
+                           },
 "resolver_anulacion":
 { Args: { "p_aprobar": boolean,"p_motivo_rechazo"?: string,"p_venta_id": string }; Returns: {
               "anulada_en": string | null,

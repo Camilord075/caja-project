@@ -287,7 +287,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
 
 ## Fase 5 — Reportes
 
-- [ ] **T5.01 — Migración: tablero**
+- [x] **T5.01 — Migración: tablero**
   - Requisitos: REP-02
   - Archivos: `supabase/migrations/20261201000610_tablero.sql`, `supabase/tests/12_tablero.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: totales por método, por usuario y por producto con datos conocidos; anuladas excluidas y contadas aparte; ticket promedio; límites del rango en Bogotá; `RANGO_INVALIDO`; un cajero → `SIN_PERMISO`.

@@ -27,6 +27,13 @@ export async function crearUsuario(usuario: string, rol: 'cajero' | 'admin' | 's
   return data.user.id;
 }
 
+/** Crea un producto activo directamente en la base local. */
+export async function crearProducto(nombre: string, precio: number, categoria = 'E2E') {
+  const { data, error } = await clienteServicio().from('productos').insert({ nombre, categoria, precio } as never).select('id').single();
+  if (error) throw error;
+  return (data as { id: string }).id;
+}
+
 export async function entrar(page: Page, usuario: string, clave: string) {
   await page.goto('/login');
   await page.getByLabel('Usuario').fill(usuario);

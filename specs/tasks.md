@@ -477,7 +477,7 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
     - las columnas "Precio establecido", "Precio cobrado" y "Rebaja" en la hoja Ítems;
     - la acción "Venta con rebaja" en el filtro y el texto "Venta #N · Arepa ×2 a $4.000 (antes $5.000, −20 %)".
 
-- [ ] **T9.08 — E2E y cierre de calidad**
+- [x] **T9.08 — E2E y cierre de calidad**
   - Requisitos: VENTA-08, REP-02.5, AUD-01
   - Archivos: `e2e/rebajas.spec.ts`
   - Terminado cuando: en móvil y escritorio, una venta con 2 unidades a precio establecido y dos rebajas distintas crea tres líneas, se cobra y se ve en el detalle, la auditoría y el tablero; una rebaja de más del 40 % no se puede agregar. Además pasan `npm run verificar`, `supabase test db`, `npm run build` y toda la suite de Playwright.

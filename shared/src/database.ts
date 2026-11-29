@@ -275,6 +275,32 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"anular_venta":
+{ Args: { "p_motivo": string,"p_venta_id": string }; Returns: {
+              "anulada_en": string | null,
+"anulada_por": string | null,
+"clave_idempotencia": string,
+"creada_en": string,
+"estado": Database["public"]['Enums']["estado_venta"],
+"id": string,
+"motivo_anulacion": string | null,
+"motivo_rechazo": string | null,
+"motivo_solicitud": string | null,
+"numero": number,
+"rechazada_en": string | null,
+"rechazada_por": string | null,
+"solicitada_en": string | null,
+"solicitada_por": string | null,
+"total": number,
+"turno_id": string,
+"usuario_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ventas"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "cerrar_turno":
 { Args: { "p_contado": number,"p_turno_id": string }; Returns: Json
                            },
@@ -304,6 +330,32 @@ isOneToOne: false
 "registrar_venta":
 { Args: { "p_clave": string,"p_items": Json,"p_pagos": Json }; Returns: Json
                            },
+"resolver_anulacion":
+{ Args: { "p_aprobar": boolean,"p_motivo_rechazo"?: string,"p_venta_id": string }; Returns: {
+              "anulada_en": string | null,
+"anulada_por": string | null,
+"clave_idempotencia": string,
+"creada_en": string,
+"estado": Database["public"]['Enums']["estado_venta"],
+"id": string,
+"motivo_anulacion": string | null,
+"motivo_rechazo": string | null,
+"motivo_solicitud": string | null,
+"numero": number,
+"rechazada_en": string | null,
+"rechazada_por": string | null,
+"solicitada_en": string | null,
+"solicitada_por": string | null,
+"total": number,
+"turno_id": string,
+"usuario_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ventas"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "resumen_turno":
 { Args: { "p_turno_id": string }; Returns: Json
                            },
@@ -327,6 +379,32 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "movimientos"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"solicitar_anulacion":
+{ Args: { "p_motivo": string,"p_venta_id": string }; Returns: {
+              "anulada_en": string | null,
+"anulada_por": string | null,
+"clave_idempotencia": string,
+"creada_en": string,
+"estado": Database["public"]['Enums']["estado_venta"],
+"id": string,
+"motivo_anulacion": string | null,
+"motivo_rechazo": string | null,
+"motivo_solicitud": string | null,
+"numero": number,
+"rechazada_en": string | null,
+"rechazada_por": string | null,
+"solicitada_en": string | null,
+"solicitada_por": string | null,
+"total": number,
+"turno_id": string,
+"usuario_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ventas"
         isOneToOne: true
         isSetofReturn: false
       } },

@@ -246,7 +246,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000540_movimientos.sql`, `supabase/tests/07_movimientos.test.sql`, `supabase/tests/02_permisos_cajero.test.sql` (se amplía), `supabase/tests/05_cierre_turno.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para: estado según el rol; ingreso de un cajero → `SIN_PERMISO`; sin turno propio → `SIN_TURNO`; `SOPORTE_INVALIDO`; devoluciones (`DEVOLUCION_NO_APLICA`, `DEVOLUCION_EXCEDE`); `YA_REVISADO`; rechazo sin motivo; **un cajero no puede aprobar egresos**; aprobar el último pendiente recalcula el turno y lo pasa a `cerrado`.
 
-- [ ] **T4.02 — Migración: anulaciones**
+- [x] **T4.02 — Migración: anulaciones**
   - Requisitos: ANUL-01..04, TURNO-05.3, NFR-01.2
   - Archivos: `supabase/migrations/20261201000550_anulaciones.sql`, `supabase/tests/06_anulaciones.test.sql`, `supabase/tests/02_permisos_cajero.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para: transiciones válidas e inválidas; `TURNO_CERRADO`; un cajero sobre una venta ajena → `SIN_PERMISO`; **un cajero no puede anular**; `YA_REVISADO`; el rechazo conserva los motivos; anular en un turno `cerrado_pendiente` recalcula; auditoría escrita. `04_calculo_esperado` sigue pasando usando ahora las funciones reales.

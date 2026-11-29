@@ -220,7 +220,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/ventas/CobrarModal.tsx`, `web/src/features/ventas/CobrarModal.test.tsx`
   - Terminado cuando: hay pruebas que pasan para: atajos de billetes y cambio; "Exacto"; agregar un método propone el saldo; transferencia exige subtipo; no se puede confirmar si no cuadra; botón deshabilitado mientras envía; la misma clave en el reintento; `PRECIO_CAMBIO` actualiza el carrito; éxito → aviso "Venta #N" y carrito vacío.
 
-- [ ] **T3.10 — Web: Mi turno**
+- [x] **T3.10 — Web: Mi turno**
   - Requisitos: REP-05.1, TURNO-03.1
   - Archivos: `web/src/features/turnos/MiTurnoPage.tsx`, `web/src/features/ventas/DetalleVenta.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: lista de ventas con el total general; **no** aparecen el esperado ni los totales por método; detalle de una venta con sus ítems.

@@ -6,6 +6,7 @@ import { Inicio, RequiereClaveCambiada, RequiereRol, RequiereSesion } from './fe
 import { LoginPage } from './features/auth/LoginPage';
 import { SesionProvider } from './features/auth/SesionProvider';
 import { AbrirTurnoPage } from './features/turnos/AbrirTurnoPage';
+import { MiTurnoPage } from './features/turnos/MiTurnoPage';
 import { RequiereTurno } from './features/turnos/RequiereTurno';
 import { VentaPage } from './features/ventas/VentaPage';
 import type { ClienteApi } from './lib/api';
@@ -41,7 +42,7 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                       element: <RequiereTurno />,
                       children: [
                         { path: '/venta', element: <VentaPage /> },
-                        { path: '/mi-turno', element: <Provisional titulo="Mi turno" fase={3} /> },
+                        { path: '/mi-turno', element: <MiTurnoPage /> },
                         { path: '/turno/cerrar', element: <Provisional titulo="Cerrar turno" fase={3} /> },
                       ],
                     },

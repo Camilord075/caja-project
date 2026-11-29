@@ -1,9 +1,18 @@
-/** Raíz provisional: el router y los proveedores se agregan en T1.18 y T1.19. */
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { RouterProvider, createBrowserRouter } from 'react-router';
+import { Avisos } from './components/Avisos';
+import { crearQueryClient } from './lib/consultas';
+import { crearRutas } from './router';
+
 export function App() {
+  const [queryClient] = useState(crearQueryClient);
+  const [router] = useState(() => createBrowserRouter(crearRutas()));
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-2 p-4">
-      <h1 className="text-2xl font-bold text-marca">Caja</h1>
-      <p className="text-texto-suave">Ventas y cuadre de caja</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <Avisos>
+        <RouterProvider router={router} />
+      </Avisos>
+    </QueryClientProvider>
   );
 }

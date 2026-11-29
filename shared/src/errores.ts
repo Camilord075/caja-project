@@ -46,6 +46,7 @@ export const CATALOGO = {
   CLAVE_CORTA: { http: 400, mensaje: 'La contraseña debe tener al menos 8 caracteres.' },
   CLAVE_IGUAL: { http: 400, mensaje: 'La nueva contraseña debe ser distinta a la actual.' },
   CLAVE_ACTUAL_INCORRECTA: { http: 400, mensaje: 'La contraseña actual no es correcta.' },
+  CLAVES_NO_COINCIDEN: { http: 400, mensaje: 'Las contraseñas no coinciden.' },
   CAMPO_REQUERIDO: { http: 400, mensaje: 'Este campo es obligatorio.' },
   RANGO_INVALIDO: { http: 400, mensaje: 'El rango de fechas no es válido (máximo 93 días).' },
   AUDITORIA_INMUTABLE: { http: 400, mensaje: 'La auditoría no se puede modificar.' },

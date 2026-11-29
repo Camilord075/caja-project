@@ -1,0 +1,70 @@
+import { Navigate, Outlet, type RouteObject } from 'react-router';
+import { AppShell } from './components/AppShell';
+import { Provisional } from './components/Provisional';
+import { CambiarClavePage } from './features/auth/CambiarClavePage';
+import { Inicio, RequiereClaveCambiada, RequiereRol, RequiereSesion } from './features/auth/guardas';
+import { LoginPage } from './features/auth/LoginPage';
+import { SesionProvider } from './features/auth/SesionProvider';
+import type { ClienteApi } from './lib/api';
+
+/**
+ * Rutas y guardas (design.md §8.2):
+ * RequiereSesion → RequiereClaveCambiada → RequiereRol(min) → páginas.
+ */
+export function crearRutas(cliente?: ClienteApi): RouteObject[] {
+  return [
+    {
+      element: (
+        <SesionProvider cliente={cliente}>
+          <Outlet />
+        </SesionProvider>
+      ),
+      children: [
+        { path: '/login', element: <LoginPage /> },
+        {
+          element: <RequiereSesion />,
+          children: [
+            {
+              element: <RequiereClaveCambiada />,
+              children: [
+                { path: '/cambiar-clave', element: <CambiarClavePage /> },
+                {
+                  element: <AppShell />,
+                  children: [
+                    { path: '/', element: <Inicio /> },
+                    // Cajero (y roles superiores)
+                    { path: '/turno/abrir', element: <Provisional titulo="Abrir turno" fase={3} /> },
+                    { path: '/venta', element: <Provisional titulo="Venta" fase={3} /> },
+                    { path: '/mi-turno', element: <Provisional titulo="Mi turno" fase={3} /> },
+                    { path: '/mis-solicitudes', element: <Provisional titulo="Mis solicitudes" fase={4} /> },
+                    { path: '/turno/cerrar', element: <Provisional titulo="Cerrar turno" fase={3} /> },
+                    { path: '/turnos/:id/resumen', element: <Provisional titulo="Resumen del turno" fase={3} /> },
+                    {
+                      element: <RequiereRol minimo="admin" />,
+                      children: [
+                        { path: '/admin/pendientes', element: <Provisional titulo="Pendientes" fase={4} /> },
+                        { path: '/admin/tablero', element: <Provisional titulo="Tablero" fase={5} /> },
+                        { path: '/admin/turnos', element: <Provisional titulo="Turnos" fase={5} /> },
+                        { path: '/admin/turnos/:id', element: <Provisional titulo="Detalle del turno" fase={5} /> },
+                        { path: '/admin/productos', element: <Provisional titulo="Productos" fase={2} /> },
+                        { path: '/admin/productos/nuevo', element: <Provisional titulo="Nuevo producto" fase={2} /> },
+                        { path: '/admin/productos/:id', element: <Provisional titulo="Editar producto" fase={2} /> },
+                        { path: '/admin/exportar', element: <Provisional titulo="Exportar" fase={5} /> },
+                        { path: '/admin/auditoria', element: <Provisional titulo="Auditoría" fase={5} /> },
+                      ],
+                    },
+                    {
+                      element: <RequiereRol minimo="superadmin" />,
+                      children: [{ path: '/superadmin/usuarios', element: <Provisional titulo="Usuarios" fase={2} /> }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        { path: '*', element: <Navigate to="/" replace /> },
+      ],
+    },
+  ];
+}

@@ -113,7 +113,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/auth/{SesionProvider,useSesion,LoginPage,api}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: el login muestra "Usuario o contraseña incorrectos" ante un 401; un `USUARIO_INACTIVO` global cierra la sesión; al arrancar con un refresh token guardado se restaura la sesión; cerrar sesión limpia los tokens y la caché.
 
-- [ ] **T1.19 — Web: cambio de contraseña, guardas, rutas y menú por rol**
+- [x] **T1.19 — Web: cambio de contraseña, guardas, rutas y menú por rol**
   - Requisitos: AUTH-02, AUTH-04, TURNO-01.4
   - Archivos: `web/src/features/auth/{CambiarClavePage,guardas}.tsx`, `web/src/router.tsx`, `web/src/components/AppShell.tsx`, páginas provisionales para las rutas de fases futuras, `web/src/features/auth/guardas.test.tsx`
   - Terminado cuando: hay pruebas que pasan para: con clave pendiente, solo se permite `/cambiar-clave`; un cajero en `/admin/*` va a su inicio; un admin en `/superadmin/*` va a su inicio; sin sesión → `/login` y vuelta a `state.desde`; el menú muestra las opciones según el rol.

@@ -854,6 +854,7 @@ El catálogo vive en `shared/src/errores.ts`:
 | `CATEGORIA_INVALIDA` | 400 | Escribe una categoría de 1 a 40 caracteres. (validación de campo) |
 | `PRECIO_INVALIDO` | 400 | El precio debe ser un número entero mayor que cero. (validación de campo) |
 | `CAMPO_REQUERIDO` | 400 | Este campo es obligatorio. (validación de campo) |
+| `CLAVES_NO_COINCIDEN` | 400 | Las contraseñas no coinciden. (solo en el formulario) |
 | `INTERNO` | 500 | Algo salió mal. Intenta de nuevo. |
 | `SIN_CONEXION` | — (cliente) | Sin conexión. Revisa tu internet e intenta de nuevo. |
 

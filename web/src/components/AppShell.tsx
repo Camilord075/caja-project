@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { tieneRol, type Rol } from '@caja/shared/tipos';
 import { useSesion } from '../features/auth/useSesion';
+import { AvisoTurnoAntiguo } from '../features/turnos/AvisoTurnoAntiguo';
 import { Confirmar } from './Confirmar';
 
 interface Opcion {
@@ -82,6 +83,7 @@ export function AppShell() {
       </aside>
 
       <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+        <AvisoTurnoAntiguo />
         <Outlet />
       </main>
 

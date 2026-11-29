@@ -200,7 +200,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/ventas.ts`, `api/test/ventas.test.ts`
   - Terminado cuando: hay pruebas que pasan para: `201` nueva; `200` repetida; `400 PAGOS_NO_CUADRAN`; cuerpo inválido → `400 VALIDACION` sin llamar a la base de datos (con un cliente espía); `409 PRECIO_CAMBIO` con detalle; `GET /ventas/:id` del cajero sin pagos y del admin con pagos.
 
-- [ ] **T3.06 — Web: abrir turno y redirección de inicio**
+- [x] **T3.06 — Web: abrir turno y redirección de inicio**
   - Requisitos: TURNO-01, TURNO-02, TURNO-07.1
   - Archivos: `web/src/features/turnos/{AbrirTurnoPage,RequiereTurno,api}.ts(x)`, `web/src/router.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: sin turno → `/turno/abrir`; con turno → `/venta`; aviso de turno de un día anterior; validación de la base.

@@ -5,6 +5,8 @@ import { CambiarClavePage } from './features/auth/CambiarClavePage';
 import { Inicio, RequiereClaveCambiada, RequiereRol, RequiereSesion } from './features/auth/guardas';
 import { LoginPage } from './features/auth/LoginPage';
 import { SesionProvider } from './features/auth/SesionProvider';
+import { AbrirTurnoPage } from './features/turnos/AbrirTurnoPage';
+import { RequiereTurno } from './features/turnos/RequiereTurno';
 import type { ClienteApi } from './lib/api';
 
 /**
@@ -33,11 +35,16 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                   children: [
                     { path: '/', element: <Inicio /> },
                     // Cajero (y roles superiores)
-                    { path: '/turno/abrir', element: <Provisional titulo="Abrir turno" fase={3} /> },
-                    { path: '/venta', element: <Provisional titulo="Venta" fase={3} /> },
-                    { path: '/mi-turno', element: <Provisional titulo="Mi turno" fase={3} /> },
+                    { path: '/turno/abrir', element: <AbrirTurnoPage /> },
+                    {
+                      element: <RequiereTurno />,
+                      children: [
+                        { path: '/venta', element: <Provisional titulo="Venta" fase={3} /> },
+                        { path: '/mi-turno', element: <Provisional titulo="Mi turno" fase={3} /> },
+                        { path: '/turno/cerrar', element: <Provisional titulo="Cerrar turno" fase={3} /> },
+                      ],
+                    },
                     { path: '/mis-solicitudes', element: <Provisional titulo="Mis solicitudes" fase={4} /> },
-                    { path: '/turno/cerrar', element: <Provisional titulo="Cerrar turno" fase={3} /> },
                     { path: '/turnos/:id/resumen', element: <Provisional titulo="Resumen del turno" fase={3} /> },
                     {
                       element: <RequiereRol minimo="admin" />,

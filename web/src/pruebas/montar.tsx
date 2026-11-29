@@ -63,3 +63,51 @@ export function llamadas(fetchFalso: ReturnType<typeof servidorFalso>['fetch'], 
     .filter(([u, i]) => (i?.method ?? 'GET') === metodo && new URL(String(u)).pathname.replace(/^\/v1/, '') === ruta)
     .map(([u, i]) => ({ url: new URL(String(u)), cuerpo: typeof i?.body === 'string' ? JSON.parse(i.body) : i?.body }));
 }
+
+/** Monta la app completa (rutas y guardas reales) con sesión iniciada. */
+export async function montarApp(url: string, opciones: { perfil?: Perfil; turno?: Turno | null; rutas?: RutasFalsas } = {}) {
+  const { crearRutas } = await import('../router');
+  const perfil = opciones.perfil ?? perfilDePrueba();
+  let yo = { perfil, turno_actual: opciones.turno ?? null };
+  const servidor = servidorFalso(
+    {
+      'POST /auth/refrescar': () => json(tokensDePrueba()),
+      'GET /yo': () => json(yo),
+      ...opciones.rutas,
+    },
+    almacenMemoria({ 'caja:refresh': 'R0' }),
+  );
+  const router = createMemoryRouter(crearRutas(servidor.cliente), { initialEntries: [url] });
+  const qc = crearQueryClient();
+  render(
+    <QueryClientProvider client={qc}>
+      <Avisos>
+        <RouterProvider router={router} />
+      </Avisos>
+    </QueryClientProvider>,
+  );
+  return {
+    ...servidor,
+    router,
+    qc,
+    /** Cambia lo que responde GET /yo (por ejemplo, tras abrir o cerrar el turno). */
+    fijarYo: (nuevo: Partial<typeof yo>) => {
+      yo = { ...yo, ...nuevo };
+    },
+  };
+}
+
+export function turnoDePrueba(extra: Partial<Turno> = {}): Turno {
+  return {
+    id: 't0000000-0000-4000-8000-000000000001',
+    usuario_id: perfilDePrueba().id,
+    abierto_en: new Date().toISOString(),
+    base: 50000,
+    cerrado_en: null,
+    efectivo_contado: null,
+    efectivo_esperado: null,
+    diferencia: null,
+    estado: 'abierto',
+    ...extra,
+  };
+}

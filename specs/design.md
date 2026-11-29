@@ -559,7 +559,7 @@ api/
 | `clienteAnon()` | anon | `signInWithPassword` y `refreshSession` |
 | `clienteServicio()` | service_role | Solo en `rutas/usuarios.ts` y `POST /v1/auth/cambiar-clave`, después de verificar al llamador **[NFR-11.4]** |
 
-**Verificación del JWT:** la API no decodifica el token por su cuenta. PostgREST y Storage lo validan en cada llamada; si está vencido o es inválido, la API responde `401 TOKEN_EXPIRADO` o `401 NO_AUTENTICADO`. Las rutas que necesitan la identidad antes de tocar datos (`requiereRol`, usuarios, cambiar clave) llaman `clienteAnon().auth.getUser(token)`.
+**Verificación del JWT:** la API no decodifica el token por su cuenta. PostgREST y Storage lo validan en cada llamada; si está vencido o es inválido, la API responde `401 TOKEN_EXPIRADO` o `401 NO_AUTENTICADO`. `/yo` y `requiereRol` leen el `sub` del payload del JWT **sin verificar la firma** (`lib/jwt.ts`), para ahorrar un viaje a Auth. Es seguro porque la consulta siguiente usa `clienteUsuario` con ese mismo token, y PostgREST rechaza un token falso o vencido. Las rutas que usan `clienteServicio` (usuarios, cambiar clave, salir) **sí** verifican con `clienteAnon().auth.getUser(token)` antes de usar la llave de servicio.
 
 **`requiereRol(min)`:** consulta `perfiles` con `clienteUsuario` (1 consulta). Responde `403 USUARIO_INACTIVO`, `403 CLAVE_PENDIENTE` o `403 SIN_PERMISO`. Solo se usa en rutas de admin o superadmin. Las rutas de caja no lo necesitan, porque las funciones SQL ya validan; así se ahorra una consulta en cada venta **[A3]**.
 

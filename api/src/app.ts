@@ -5,6 +5,7 @@ import type { Entorno } from './env';
 import { ErrorApi } from './lib/errores';
 import { cors } from './middleware/cors';
 import { registro } from './middleware/registro';
+import { auth } from './rutas/auth';
 import { salud } from './rutas/salud';
 
 /** Convierte cualquier error en { codigo, mensaje } sin filtrar detalles técnicos (NFR-04). */
@@ -26,6 +27,7 @@ export function crearApp(extender?: (app: Hono<Entorno>) => void) {
   app.use('*', cors);
 
   app.route('/', salud);
+  app.route('/', auth);
 
   extender?.(app);
 

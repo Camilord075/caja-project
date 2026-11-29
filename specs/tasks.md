@@ -83,7 +83,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/package.json`, `api/tsconfig.json`, `api/wrangler.toml`, `api/.dev.vars.example`, `api/vitest.config.ts`, `api/src/index.ts`, `api/src/env.ts`, `api/src/middleware/{cors,registro}.ts`, `api/src/lib/{supabase,errores,validar}.ts`, `api/src/rutas/salud.ts`, `api/test/{cors,errores}.test.ts`
   - Terminado cuando: las pruebas pasan (origen permitido y bloqueado, preflight, `desdePostgrest` y `desdeAuth` para cada familia de errores, desconocido → `500 INTERNO`, ruta inexistente → `404 NO_ENCONTRADO`); `npm run dev:api` responde `GET /v1/salud`; `wrangler deploy --dry-run` pasa.
 
-- [ ] **T1.13 — Microservicio: login, refrescar, salir y `/yo`**
+- [x] **T1.13 — Microservicio: login, refrescar, salir y `/yo`**
   - Requisitos: AUTH-01, AUTH-03.1, AUTH-05.1, AUTH-06.1, NFR-11.3
   - Archivos: `api/src/middleware/autenticacion.ts`, `api/src/rutas/auth.ts`, `api/test/auth.test.ts`, `api/test/ayudas.ts` (crea usuarios de prueba con la llave de servicio local)
   - Terminado cuando: hay pruebas que pasan para: login correcto → tokens + perfil; clave mala → `401 CREDENCIALES_INVALIDAS`; usuario inactivo → `403`; `refrescar` correcto, y con token inválido → `401 SESION_EXPIRADA`; `/yo` con token alterado → `401`; `salir` revoca el refresh token (un refresh posterior falla).

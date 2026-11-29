@@ -177,7 +177,8 @@ Para comprobarlo: en el panel, **Table Editor** debe mostrar `perfiles`, `produc
 
 **Opción A: conectada a GitHub (recomendada).** Cada push a `main` despliega solo.
 
-1. En Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, elige el repositorio.
+1. En Cloudflare: **Workers & Pages → Create application** y entra por **Pages**: en el panel nuevo suele ser el enlace **"Looking to deploy Pages? Get started"**, abajo. Luego **Connect to Git** y elige el repositorio.
+   > Si el formulario muestra un campo **"Deploy command"** (`npx wrangler deploy`), estás en el de **Workers**: sal y busca el de Pages, o usa la opción B.
 2. Configuración de compilación:
 
    | Campo | Valor |
@@ -218,11 +219,11 @@ npm run deploy:api
 
 ### 4.6 Crear el superadmin inicial
 
-Desde la carpeta del proyecto. `read -s` pide la llave sin mostrarla ni guardarla en el historial:
+Desde la carpeta del proyecto. `read -s` pide la llave sin mostrarla ni guardarla en el historial (funciona en zsh, la terminal de Mac, y en bash):
 
 ```bash
 export SUPABASE_URL=https://abcdxyz.supabase.co
-read -s -p "service_role: " SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY && echo
+printf "service_role: "; read -s SUPABASE_SERVICE_ROLE_KEY; export SUPABASE_SERVICE_ROLE_KEY; echo
 npm run crear-superadmin
 unset SUPABASE_SERVICE_ROLE_KEY
 ```

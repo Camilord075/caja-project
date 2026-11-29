@@ -1,0 +1,403 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "auditoria": {
+                  Row: {
+                    "accion": string,"creado_en": string,"detalle": NonNullable<Json>,"entidad": string,"entidad_id": string | null,"id": string,"usuario_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accion": string,"creado_en"?: string,"detalle"?: NonNullable<Json>,"entidad": string,"entidad_id"?: string | null,"id"?: string,"usuario_id"?: string | null
+                  }
+                  Update: {
+                    "accion"?: string,"creado_en"?: string,"detalle"?: NonNullable<Json>,"entidad"?: string,"entidad_id"?: string | null,"id"?: string,"usuario_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "auditoria_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"movimientos": {
+                  Row: {
+                    "concepto": string,"creado_en": string,"estado": Database["public"]['Enums']["estado_movimiento"],"id": string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"motivo_rechazo": string | null,"registrado_por": string,"revisado_en": string | null,"revisado_por": string | null,"soporte_path": string | null,"tipo": Database["public"]['Enums']["tipo_movimiento"],"turno_id": string,"venta_devuelta_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "concepto": string,"creado_en"?: string,"estado": Database["public"]['Enums']["estado_movimiento"],"id"?: string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"motivo_rechazo"?: string | null,"registrado_por": string,"revisado_en"?: string | null,"revisado_por"?: string | null,"soporte_path"?: string | null,"tipo": Database["public"]['Enums']["tipo_movimiento"],"turno_id": string,"venta_devuelta_id"?: string | null
+                  }
+                  Update: {
+                    "concepto"?: string,"creado_en"?: string,"estado"?: Database["public"]['Enums']["estado_movimiento"],"id"?: string,"metodo"?: Database["public"]['Enums']["metodo_pago"],"monto"?: number,"motivo_rechazo"?: string | null,"registrado_por"?: string,"revisado_en"?: string | null,"revisado_por"?: string | null,"soporte_path"?: string | null,"tipo"?: Database["public"]['Enums']["tipo_movimiento"],"turno_id"?: string,"venta_devuelta_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "movimientos_registrado_por_fkey"
+      columns: ["registrado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimientos_revisado_por_fkey"
+      columns: ["revisado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimientos_turno_id_fkey"
+      columns: ["turno_id"]
+isOneToOne: false
+      referencedRelation: "turnos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "movimientos_venta_devuelta_id_fkey"
+      columns: ["venta_devuelta_id"]
+isOneToOne: false
+      referencedRelation: "ventas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pagos": {
+                  Row: {
+                    "id": string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"referencia": string | null,"subtipo": Database["public"]['Enums']["subtipo_transferencia"] | null,"venta_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"referencia"?: string | null,"subtipo"?: Database["public"]['Enums']["subtipo_transferencia"] | null,"venta_id": string
+                  }
+                  Update: {
+                    "id"?: string,"metodo"?: Database["public"]['Enums']["metodo_pago"],"monto"?: number,"referencia"?: string | null,"subtipo"?: Database["public"]['Enums']["subtipo_transferencia"] | null,"venta_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pagos_venta_id_fkey"
+      columns: ["venta_id"]
+isOneToOne: false
+      referencedRelation: "ventas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"perfiles": {
+                  Row: {
+                    "activo": boolean,"creado_en": string,"debe_cambiar_clave": boolean,"id": string,"nombre": string,"rol": Database["public"]['Enums']["rol_usuario"],"usuario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"creado_en"?: string,"debe_cambiar_clave"?: boolean,"id": string,"nombre": string,"rol"?: Database["public"]['Enums']["rol_usuario"],"usuario": string
+                  }
+                  Update: {
+                    "activo"?: boolean,"creado_en"?: string,"debe_cambiar_clave"?: boolean,"id"?: string,"nombre"?: string,"rol"?: Database["public"]['Enums']["rol_usuario"],"usuario"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"productos": {
+                  Row: {
+                    "activo": boolean,"actualizado_en": string,"categoria": string,"creado_en": string,"foto_path": string | null,"id": string,"nombre": string,"precio": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"actualizado_en"?: string,"categoria": string,"creado_en"?: string,"foto_path"?: string | null,"id"?: string,"nombre": string,"precio": number
+                  }
+                  Update: {
+                    "activo"?: boolean,"actualizado_en"?: string,"categoria"?: string,"creado_en"?: string,"foto_path"?: string | null,"id"?: string,"nombre"?: string,"precio"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"turnos": {
+                  Row: {
+                    "abierto_en": string,"base": number,"cerrado_en": string | null,"diferencia": number | null,"efectivo_contado": number | null,"efectivo_esperado": number | null,"estado": Database["public"]['Enums']["estado_turno"],"id": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abierto_en"?: string,"base": number,"cerrado_en"?: string | null,"diferencia"?: number | null,"efectivo_contado"?: number | null,"efectivo_esperado"?: number | null,"estado"?: Database["public"]['Enums']["estado_turno"],"id"?: string,"usuario_id": string
+                  }
+                  Update: {
+                    "abierto_en"?: string,"base"?: number,"cerrado_en"?: string | null,"diferencia"?: number | null,"efectivo_contado"?: number | null,"efectivo_esperado"?: number | null,"estado"?: Database["public"]['Enums']["estado_turno"],"id"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "turnos_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"venta_items": {
+                  Row: {
+                    "cantidad": number,"id": string,"nombre_producto": string,"precio_unitario": number,"producto_id": string,"subtotal": number,"venta_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad": number,"id"?: string,"nombre_producto": string,"precio_unitario": number,"producto_id": string,"subtotal": number,"venta_id": string
+                  }
+                  Update: {
+                    "cantidad"?: number,"id"?: string,"nombre_producto"?: string,"precio_unitario"?: number,"producto_id"?: string,"subtotal"?: number,"venta_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venta_items_producto_id_fkey"
+      columns: ["producto_id"]
+isOneToOne: false
+      referencedRelation: "productos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "venta_items_venta_id_fkey"
+      columns: ["venta_id"]
+isOneToOne: false
+      referencedRelation: "ventas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ventas": {
+                  Row: {
+                    "anulada_en": string | null,"anulada_por": string | null,"clave_idempotencia": string,"creada_en": string,"estado": Database["public"]['Enums']["estado_venta"],"id": string,"motivo_anulacion": string | null,"motivo_rechazo": string | null,"motivo_solicitud": string | null,"numero": number,"rechazada_en": string | null,"rechazada_por": string | null,"solicitada_en": string | null,"solicitada_por": string | null,"total": number,"turno_id": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anulada_en"?: string | null,"anulada_por"?: string | null,"clave_idempotencia": string,"creada_en"?: string,"estado"?: Database["public"]['Enums']["estado_venta"],"id"?: string,"motivo_anulacion"?: string | null,"motivo_rechazo"?: string | null,"motivo_solicitud"?: string | null,"numero"?: never,"rechazada_en"?: string | null,"rechazada_por"?: string | null,"solicitada_en"?: string | null,"solicitada_por"?: string | null,"total": number,"turno_id": string,"usuario_id": string
+                  }
+                  Update: {
+                    "anulada_en"?: string | null,"anulada_por"?: string | null,"clave_idempotencia"?: string,"creada_en"?: string,"estado"?: Database["public"]['Enums']["estado_venta"],"id"?: string,"motivo_anulacion"?: string | null,"motivo_rechazo"?: string | null,"motivo_solicitud"?: string | null,"numero"?: never,"rechazada_en"?: string | null,"rechazada_por"?: string | null,"solicitada_en"?: string | null,"solicitada_por"?: string | null,"total"?: number,"turno_id"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ventas_anulada_por_fkey"
+      columns: ["anulada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ventas_rechazada_por_fkey"
+      columns: ["rechazada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ventas_solicitada_por_fkey"
+      columns: ["solicitada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ventas_turno_id_fkey"
+      columns: ["turno_id"]
+isOneToOne: false
+      referencedRelation: "turnos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ventas_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "admin_actualizar_perfil":
+{ Args: { "p_activo"?: boolean,"p_actor": string,"p_id": string,"p_nombre"?: string,"p_rol"?: Database["public"]['Enums']["rol_usuario"] }; Returns: {
+              "activo": boolean,
+"creado_en": string,
+"debe_cambiar_clave": boolean,
+"id": string,
+"nombre": string,
+"rol": Database["public"]['Enums']["rol_usuario"],
+"usuario": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "perfiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"admin_marcar_clave":
+{ Args: { "p_accion": string,"p_actor": string,"p_debe_cambiar": boolean,"p_id": string }; Returns: {
+              "activo": boolean,
+"creado_en": string,
+"debe_cambiar_clave": boolean,
+"id": string,
+"nombre": string,
+"rol": Database["public"]['Enums']["rol_usuario"],
+"usuario": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "perfiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"turno_actual":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "abierto_en": string,
+"base": number,
+"cerrado_en": string | null,
+"diferencia": number | null,
+"efectivo_contado": number | null,
+"efectivo_esperado": number | null,
+"estado": Database["public"]['Enums']["estado_turno"],
+"id": string,
+"usuario_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "turnos"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
+          }
+          Enums: {
+            "estado_movimiento": "pendiente"|"aprobado"|"rechazado","estado_turno": "abierto"|"cerrado_pendiente"|"cerrado","estado_venta": "activa"|"anulacion_solicitada"|"anulada","metodo_pago": "efectivo"|"transferencia"|"datafono","rol_usuario": "cajero"|"admin"|"superadmin","subtipo_transferencia": "nequi"|"daviplata"|"bancolombia"|"otro","tipo_movimiento": "ingreso"|"egreso"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "estado_movimiento": ["pendiente", "aprobado", "rechazado"],"estado_turno": ["abierto", "cerrado_pendiente", "cerrado"],"estado_venta": ["activa", "anulacion_solicitada", "anulada"],"metodo_pago": ["efectivo", "transferencia", "datafono"],"rol_usuario": ["cajero", "admin", "superadmin"],"subtipo_transferencia": ["nequi", "daviplata", "bancolombia", "otro"],"tipo_movimiento": ["ingreso", "egreso"]
+          }
+        }
+} as const

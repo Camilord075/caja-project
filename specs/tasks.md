@@ -73,7 +73,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000800_admin_usuarios.sql`, `supabase/tests/08_superadmin.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para: `admin_actualizar_perfil` y `admin_marcar_clave` funcionan como `service_role`, auditan con `p_actor`, y `authenticated` recibe "permission denied" al llamarlas.
 
-- [ ] **T1.11 — Semilla local, `turno_actual` y tipos generados**
+- [x] **T1.11 — Semilla local, `turno_actual` y tipos generados**
   - Requisitos: USR-05.1, TURNO-01.4
   - Archivos: `supabase/seed.sql`, `supabase/migrations/20261201000510_turno_actual.sql`, `shared/src/database.ts` (generado), script `gen:types`
   - Terminado cuando: `supabase db reset` carga sin errores los 4 usuarios y los 8 productos; un pgTAP de `turno_actual` devuelve `null` sin turno y el turno cuando existe; `npm run gen:types` genera el archivo y `npm run build -w shared` pasa.

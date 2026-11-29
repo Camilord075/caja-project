@@ -93,7 +93,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/middleware/rol.ts`, `api/src/rutas/auth.ts`, `api/test/auth.test.ts`, `api/test/permisos.test.ts`, `api/test/registro.test.ts`
   - Terminado cuando: hay pruebas que pasan para: `cambiar-clave` (actual incorrecta, igual, corta, éxito → `debe_cambiar_clave=false` y login con la nueva); `requiereRol` responde 403 a cajero, inactivo y clave pendiente (con una ruta de prueba); los logs no contienen la clave ni el token.
 
-- [ ] **T1.15 — Web: esqueleto Vite, Tailwind, PWA e iconos**
+- [x] **T1.15 — Web: esqueleto Vite, Tailwind, PWA e iconos**
   - Requisitos: NFR-02.1, NFR-02.2, NFR-08
   - Archivos: `web/package.json`, `web/vite.config.ts`, `web/tsconfig.json`, `web/index.html`, `web/src/{main,App}.tsx`, `web/src/index.css`, `web/public/{icono.svg,_redirects,_headers}`, `web/pwa-assets.config.ts`, `web/.env.example`, `web/vitest.config.ts`
   - Terminado cuando: `npm run build -w web` termina sin advertencias; `dist/` contiene `manifest.webmanifest` (con `standalone`, `es-CO` y los iconos 192, 512 y maskable) y `sw.js`; `_headers` incluye CSP y `no-cache` para `sw.js` e `index.html`.

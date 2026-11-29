@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens de color (NFR-05.1). Cada par texto/fondo cumple WCAG AA (≥ 4,5:1);
+ * lo verifica src/components/contraste.test.ts.
+ */
+@theme {
+  --color-marca: #0f766e;
+  --color-marca-oscura: #115e59;
+  --color-marca-suave: #ccfbf1;
+  --color-texto: #1f2937;
+  --color-texto-suave: #4b5563;
+  --color-fondo: #f9fafb;
+  --color-superficie: #ffffff;
+  --color-borde: #9ca3af;
+  --color-peligro: #b91c1c;
+  --color-peligro-suave: #fee2e2;
+  --color-exito: #15803d;
+  --color-exito-suave: #dcfce7;
+  --color-alerta: #92400e;
+  --color-alerta-suave: #fef3c7;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-fondo text-texto antialiased;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  /* Foco visible para navegación con teclado (NFR-05.3) */
+  :focus-visible {
+    outline: 3px solid var(--color-marca);
+    outline-offset: 2px;
+  }
+}

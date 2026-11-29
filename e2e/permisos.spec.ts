@@ -43,3 +43,18 @@ test.describe('acceso por rol (AUTH-02, AUTH-04)', () => {
     await esperarTitulo(page, 'Abrir turno');
   });
 });
+
+test('la app solo habla con la API; de Supabase solo descarga fotos públicas (NFR-11.1, NFR-11.2)', async ({ page }) => {
+  const aSupabase: string[] = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.port === '54321') aSupabase.push(url.pathname);
+  });
+  await entrar(page, 'admin1', 'clave1234');
+  await esperarTitulo(page, 'Pendientes');
+  for (const ruta of ['/admin/productos', '/admin/tablero', '/admin/turnos', '/admin/auditoria']) {
+    await page.goto(ruta);
+    await page.waitForLoadState('networkidle');
+  }
+  expect(aSupabase.every((p) => p.startsWith('/storage/v1/object/public/productos/'))).toBe(true);
+});

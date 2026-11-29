@@ -12,6 +12,9 @@ describe('POST /auth/cambiar-clave (AUTH-02)', () => {
     });
     expect(r.status).toBe(200);
     expect(r.cuerpo.perfil).toMatchObject({ id: u.id, debe_cambiar_clave: false });
+    // Entrega tokens nuevos que sí se pueden refrescar (los anteriores quedan inválidos)
+    expect(r.cuerpo.access_token).toEqual(expect.any(String));
+    expect((await pedir('POST', '/auth/refrescar', { cuerpo: { refresh_token: r.cuerpo.refresh_token } })).status).toBe(200);
 
     expect((await pedir('POST', '/auth/login', { cuerpo: { usuario: u.usuario, clave: 'nuevaClave9' } })).status).toBe(200);
     expect((await pedir('POST', '/auth/login', { cuerpo: { usuario: u.usuario, clave: 'temporal1' } })).status).toBe(401);

@@ -37,7 +37,9 @@ export function CambiarClavePage() {
 
     setEnviando(true);
     try {
-      const { perfil: actualizado } = await apiAuth.cambiarClave(cliente, actual, nueva);
+      const { perfil: actualizado, ...tokens } = await apiAuth.cambiarClave(cliente, actual, nueva);
+      // Los tokens anteriores dejan de servir al cambiar la clave.
+      if (tokens.refresh_token) cliente.fijarTokens(tokens);
       qc.setQueryData<RespuestaYo>(CLAVE_YO, (previo) => (previo ? { ...previo, perfil: actualizado } : previo));
       mostrar('exito', 'Contraseña actualizada.');
       navegar('/', { replace: true });

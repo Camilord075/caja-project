@@ -317,7 +317,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/reportes/{AuditoriaPage,textosAuditoria}.ts(x)` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: cada `accion` del diseño 2.3 tiene su texto legible; filtros por fecha, usuario y acción.
 
-- [ ] **T5.07 — E2E: día completo y permisos**
+- [x] **T5.07 — E2E: día completo y permisos**
   - Requisitos: NFR-09.6, NFR-11.2, NFR-01
   - Archivos: `e2e/dia-completo.spec.ts`, `e2e/permisos.spec.ts` (se completa)
   - Terminado cuando: pasa el flujo de 9 pasos del diseño 11.4 en Pixel 7 y en escritorio (esperado $52.000, diferencia +$10.000 Sobrante); `permisos.spec` confirma que no hay peticiones a `*.supabase.co` salvo las fotos públicas.

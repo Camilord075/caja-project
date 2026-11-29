@@ -103,5 +103,15 @@ auth.post('/auth/cambiar-clave', autenticacion, async (c) => {
     p_accion: 'clave_cambiada',
   });
   if (errorMarca) throw desdePostgrest(errorMarca);
-  return c.json({ perfil: actualizado });
+
+  // 5. Supabase invalida los refresh tokens anteriores al cambiar la clave: se entregan tokens nuevos.
+  const nueva_sesion = await clienteAnon(c.env).auth.signInWithPassword({ email, password: nueva });
+  if (nueva_sesion.error || !nueva_sesion.data.session) throw new ErrorApi('SESION_EXPIRADA');
+  const s = nueva_sesion.data.session;
+  return c.json({
+    perfil: actualizado,
+    access_token: s.access_token,
+    refresh_token: s.refresh_token,
+    expira_en: s.expires_at ?? Math.floor(Date.now() / 1000) + s.expires_in,
+  });
 });

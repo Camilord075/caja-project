@@ -627,7 +627,7 @@ Los esquemas zod de cada cuerpo están en `shared/src/esquemas.ts`. Son los mism
 2. Validación zod: `nueva.length ≥ 8` → `CLAVE_CORTA`; `nueva ≠ actual` → `CLAVE_IGUAL`.
 3. Verifica `actual` con `clienteAnon().auth.signInWithPassword` → si falla, `400 CLAVE_ACTUAL_INCORRECTA`.
 4. `clienteServicio().auth.admin.updateUserById(id, { password: nueva })` → `rpc('admin_marcar_clave', { p_actor: id, p_id: id, p_debe_cambiar: false, p_accion: 'clave_cambiada' })`.
-5. Responde `{ perfil }` actualizado.
+5. Inicia sesión con la clave nueva (`signInWithPassword`) y responde `{ perfil, access_token, refresh_token, expira_en }`: Supabase invalida los refresh tokens anteriores al cambiar la clave, así que la web debe guardar los nuevos o la sesión no sobreviviría a una recarga (detectado en T5.07).
 
 ### 7.4 Rutas de usuarios — [USR-01..04, AUTH-03.4]
 Pasos comunes: `getUser(token)` → el perfil del llamador (leído con `clienteServicio`) es `superadmin`, `activo` y `not debe_cambiar_clave` → si no, `403 SIN_PERMISO`. **`clienteServicio` no se usa para nada más antes de esta verificación.**

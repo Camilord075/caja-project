@@ -24,7 +24,7 @@ const turno: Turno = {
 /** Monta la app completa con sesión guardada (o sin ella) y un perfil dado. */
 function montar(ruta: string, perfil: Perfil | null, opciones: { turno?: Turno | null; extra?: Parameters<typeof servidorFalso>[0] } = {}) {
   let perfilActual = perfil;
-  const { cliente, fetch } = servidorFalso(
+  const { cliente, fetch, almacen } = servidorFalso(
     {
       'POST /auth/refrescar': () => json(tokensDePrueba()),
       'GET /yo': () => json({ perfil: perfilActual, turno_actual: opciones.turno ?? null }),
@@ -45,6 +45,7 @@ function montar(ruta: string, perfil: Perfil | null, opciones: { turno?: Turno |
   return {
     router,
     fetch,
+    almacen,
     cambiarPerfil: (p: Perfil) => {
       perfilActual = p;
     },
@@ -151,13 +152,13 @@ describe('menú por rol', () => {
 describe('CambiarClavePage (AUTH-02)', () => {
   it('valida la confirmación y, al guardar, entra a la app', async () => {
     const pendiente = perfilDePrueba({ debe_cambiar_clave: true });
-    const { router, cambiarPerfil } = montar('/cambiar-clave', pendiente, {
+    const { router, cambiarPerfil, almacen } = montar('/cambiar-clave', pendiente, {
       extra: {
         'POST /auth/cambiar-clave': (cuerpo) => {
           expect(cuerpo).toEqual({ actual: 'temporal1', nueva: 'nuevaClave9' });
           const listo = { ...pendiente, debe_cambiar_clave: false };
           cambiarPerfil(listo);
-          return json({ perfil: listo });
+          return json({ perfil: listo, ...tokensDePrueba(), refresh_token: 'R-nuevo' });
         },
       },
     });
@@ -173,6 +174,7 @@ describe('CambiarClavePage (AUTH-02)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
     await titulo('Abrir turno');
     expect(router.state.location.pathname).toBe('/turno/abrir');
+    expect(almacen.datos.get('caja:refresh')).toBe('R-nuevo');
   });
 
   it('muestra el error del servidor junto al campo', async () => {

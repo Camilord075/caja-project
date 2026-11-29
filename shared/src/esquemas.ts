@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { esCodigoError, mensajeDe, type CodigoError } from './errores';
+import { esRebajaValida } from './rebajas';
 import { METODOS_PAGO, MAX_PAGOS, MAX_REFERENCIA, SUBTIPOS_TRANSFERENCIA } from './pagos';
 import { USUARIO_REGEX, normalizarUsuario } from './usuario';
 
@@ -40,11 +41,18 @@ export const esquemaAbrirTurno = z.object({ base: montoNoNegativo });
 export const esquemaCerrarTurno = z.object({ contado: montoNoNegativo });
 
 // ---------- Ventas ----------
-export const esquemaItemVenta = z.object({
-  producto_id: uuid,
-  cantidad: z.number(e('ITEMS_INVALIDOS')).int(e('ITEMS_INVALIDOS')).min(1, e('ITEMS_INVALIDOS')).max(999, e('ITEMS_INVALIDOS')),
-  precio: montoPositivo,
-});
+/** Línea del carrito: `precio` es el precio establecido que vio el cliente; `rebaja`, el precio cobrado si lleva rebaja (VENTA-08). */
+export const esquemaItemVenta = z
+  .object({
+    producto_id: uuid,
+    cantidad: z.number(e('ITEMS_INVALIDOS')).int(e('ITEMS_INVALIDOS')).min(1, e('ITEMS_INVALIDOS')).max(999, e('ITEMS_INVALIDOS')),
+    precio: montoPositivo,
+    rebaja: z.number(e('REBAJA_INVALIDA')).int(e('REBAJA_INVALIDA')).nullish(),
+  })
+  .refine((i) => i.rebaja == null || esRebajaValida(i.precio, i.rebaja), { error: 'REBAJA_INVALIDA', path: ['rebaja'] });
+
+/** Clave de una línea: producto + precio cobrado (VENTA-08.4). */
+export const claveLineaVenta = (i: { producto_id: string; rebaja?: number | null }) => `${i.producto_id}:${i.rebaja ?? 'fijo'}`;
 
 export const esquemaPago = z
   .object({
@@ -61,7 +69,7 @@ export const esquemaRegistrarVenta = z
     items: z.array(esquemaItemVenta).min(1, e('ITEMS_INVALIDOS')).max(100, e('ITEMS_INVALIDOS')),
     pagos: z.array(esquemaPago).min(1, e('PAGO_INVALIDO')).max(MAX_PAGOS, e('PAGO_INVALIDO')),
   })
-  .refine((v) => new Set(v.items.map((i) => i.producto_id)).size === v.items.length, {
+  .refine((v) => new Set(v.items.map(claveLineaVenta)).size === v.items.length, {
     error: 'ITEMS_INVALIDOS',
     path: ['items'],
   })

@@ -77,13 +77,49 @@ describe('POST /ventas (VENTA-03..06)', () => {
   });
 });
 
+describe('POST /ventas con rebajas (VENTA-08)', () => {
+  it('registra líneas a precio establecido y rebajadas del mismo producto', async () => {
+    const r = await pedir('POST', '/ventas', {
+      token,
+      cuerpo: venta({
+        items: [
+          { producto_id: producto.id, cantidad: 2, precio: 3500 },
+          { producto_id: producto.id, cantidad: 1, precio: 3500, rebaja: 2100 },
+        ],
+        pagos: [{ metodo: 'efectivo', monto: 9100 }],
+      }),
+    });
+    expect(r.status).toBe(201);
+    expect(r.cuerpo.total).toBe(9100);
+    const detalle = await pedir('GET', `/ventas/${r.cuerpo.venta_id}`, { token });
+    expect(detalle.cuerpo.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ cantidad: 2, precio_lista: 3500, precio_unitario: 3500, subtotal: 7000 }),
+        expect.objectContaining({ cantidad: 1, precio_lista: 3500, precio_unitario: 2100, subtotal: 2100 }),
+      ]),
+    );
+  });
+
+  it('una rebaja de más del 40 % responde 400 con el código REBAJA_INVALIDA sin llamar a la base de datos', async () => {
+    const espia = vi.spyOn(globalThis, 'fetch');
+    const r = await pedir('POST', '/ventas', {
+      token,
+      cuerpo: venta({ items: [{ producto_id: producto.id, cantidad: 1, precio: 3500, rebaja: 2099 }], pagos: [{ metodo: 'efectivo', monto: 2099 }] }),
+    });
+    expect(r.status).toBe(400);
+    expect(r.cuerpo.codigo).toBe('VALIDACION');
+    expect(r.cuerpo.detalle.codigos['items.0.rebaja']).toBe('REBAJA_INVALIDA');
+    expect(espia.mock.calls.some(([u]) => String(u).includes('/rpc/registrar_venta'))).toBe(false);
+  });
+});
+
 describe('GET /ventas/:id', () => {
   it('el cajero ve su venta con los ítems, pero no los pagos (TURNO-03.1)', async () => {
     const { venta_id } = (await pedir('POST', '/ventas', { token, cuerpo: venta() })).cuerpo;
     const r = await pedir('GET', `/ventas/${venta_id}`, { token });
     expect(r.status).toBe(200);
     expect(r.cuerpo).toMatchObject({ id: venta_id, total: 7000, estado: 'activa' });
-    expect(r.cuerpo.items).toEqual([expect.objectContaining({ nombre_producto: producto.nombre, cantidad: 2, precio_unitario: 3500, subtotal: 7000 })]);
+    expect(r.cuerpo.items).toEqual([expect.objectContaining({ nombre_producto: producto.nombre, cantidad: 2, precio_lista: 3500, precio_unitario: 3500, subtotal: 7000 })]);
     expect(r.cuerpo.pagos).toBeUndefined();
   });
 

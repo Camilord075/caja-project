@@ -71,7 +71,7 @@ const EXPORTADORES: Record<string, (db: ClienteDb, q: Consulta) => Promise<{ fil
   async items(db, q) {
     const { data, error, count } = await db
       .from('venta_items')
-      .select('nombre_producto, cantidad, precio_unitario, subtotal, venta:ventas!inner(numero, creada_en, estado)', { count: 'exact' })
+      .select('nombre_producto, cantidad, precio_lista, precio_unitario, subtotal, venta:ventas!inner(numero, creada_en, estado)', { count: 'exact' })
       .gte('venta.creada_en', q.desde).lt('venta.creada_en', q.hasta).order('venta_id').range(q.inicio, q.fin);
     if (error) {
       if (esFueraDeRango(error)) return { filas: [], total: null };
@@ -82,7 +82,7 @@ const EXPORTADORES: Record<string, (db: ClienteDb, q: Consulta) => Promise<{ fil
       filas: data.map((i) => {
         const v = uno(i.venta);
         return { venta_numero: v?.numero, fecha: fechaTexto(v?.creada_en), producto: i.nombre_producto, cantidad: i.cantidad,
-                 precio_unitario: i.precio_unitario, subtotal: i.subtotal, estado_venta: v?.estado };
+                 precio_lista: i.precio_lista, precio_unitario: i.precio_unitario, subtotal: i.subtotal, estado_venta: v?.estado };
       }),
     };
   },

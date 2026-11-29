@@ -83,6 +83,32 @@ describe('registrar venta', () => {
     expect(codigo(esquemaRegistrarVenta, { ...base, items: [{ producto_id: U2, cantidad: 1000, precio: 1 }] })).toBe('ITEMS_INVALIDOS');
     expect(codigo(esquemaRegistrarVenta, { ...base, items: [base.items[0], base.items[0]] })).toBe('ITEMS_INVALIDOS');
   });
+  it('acepta rebajas por línea y el mismo producto con precios distintos (VENTA-08.4)', () => {
+    const items = [
+      { producto_id: U2, cantidad: 2, precio: 5000 },
+      { producto_id: U2, cantidad: 1, precio: 5000, rebaja: 4000 },
+      { producto_id: U2, cantidad: 1, precio: 5000, rebaja: 3000 },
+      { producto_id: U2, cantidad: 1, precio: 5000, rebaja: null },
+    ];
+    expect(codigo(esquemaRegistrarVenta, { ...base, items: items.slice(0, 3) })).toBe('OK');
+    expect(codigo(esquemaRegistrarVenta, { ...base, items: [items[3]] })).toBe('OK');
+  });
+  it('rechaza rebajas fuera de rango con REBAJA_INVALIDA (VENTA-08.5)', () => {
+    const conRebaja = (rebaja: unknown) => ({ ...base, items: [{ producto_id: U2, cantidad: 1, precio: 5000, rebaja }] });
+    expect(codigo(esquemaRegistrarVenta, conRebaja(2999))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja(5000))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja(6000))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja(0))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja(3500.5))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja('4000'))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja(3000))).toBe('OK');
+  });
+  it('rechaza dos líneas con el mismo producto y el mismo precio cobrado', () => {
+    const r = { producto_id: U2, cantidad: 1, precio: 5000, rebaja: 4000 };
+    expect(codigo(esquemaRegistrarVenta, { ...base, items: [r, { ...r, cantidad: 2 }] })).toBe('ITEMS_INVALIDOS');
+    const f = { producto_id: U2, cantidad: 1, precio: 5000 };
+    expect(codigo(esquemaRegistrarVenta, { ...base, items: [f, { ...f, rebaja: null }] })).toBe('ITEMS_INVALIDOS');
+  });
   it('rechaza pagos inválidos o duplicados', () => {
     expect(codigo(esquemaRegistrarVenta, { ...base, pagos: [] })).toBe('PAGO_INVALIDO');
     expect(codigo(esquemaRegistrarVenta, { ...base, pagos: [{ metodo: 'transferencia', monto: 7000 }] })).toBe('PAGO_INVALIDO');

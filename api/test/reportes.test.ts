@@ -49,7 +49,7 @@ describe('GET /exportar/:tabla (REP-04)', () => {
 
   it('ítems y pagos traen el número de la venta', async () => {
     const items = (await exportar('items')).cuerpo;
-    expect(items).toEqual(expect.arrayContaining([expect.objectContaining({ cantidad: 2, precio_unitario: 2500, subtotal: 5000, venta_numero: expect.any(Number) })]));
+    expect(items).toEqual(expect.arrayContaining([expect.objectContaining({ cantidad: 2, precio_lista: 2500, precio_unitario: 2500, subtotal: 5000, venta_numero: expect.any(Number) })]));
     const pagos = (await exportar('pagos')).cuerpo;
     expect(pagos).toEqual(expect.arrayContaining([expect.objectContaining({ metodo: 'transferencia', subtipo: 'daviplata', monto: 4000, referencia: 'D-9' })]));
   });

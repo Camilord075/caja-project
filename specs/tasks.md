@@ -430,7 +430,7 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
 
     Las pruebas pgTAP anteriores siguen pasando y los tipos están regenerados.
 
-- [ ] **T9.03 — Microservicio: esquema de venta, detalle y exportación**
+- [x] **T9.03 — Microservicio: esquema de venta, detalle y exportación**
   - Requisitos: VENTA-08.5, VENTA-08.9, REP-04.5
   - Archivos: `shared/src/esquemas.ts`, `shared/src/esquemas.test.ts`, `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `api/test/*.test.ts`
   - Terminado cuando: hay pruebas que pasan para:

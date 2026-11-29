@@ -63,7 +63,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000300_triggers.sql`, `supabase/tests/08_superadmin.test.sql`, `supabase/tests/09_auditoria.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: crear un usuario en `auth.users` con `app_metadata` crea el perfil, y sin metadata falla; `ULTIMO_SUPERADMIN` (degradar y desactivar); con dos superadmins sí se puede quitar uno; `TURNO_ABIERTO` (con un turno insertado directamente); `USUARIO_INMUTABLE`; cambio de precio auditado con antes y después; `AUDITORIA_INMUTABLE`.
 
-- [ ] **T1.09 — Migración: grants y políticas RLS**
+- [x] **T1.09 — Migración: grants y políticas RLS**
   - Requisitos: NFR-01.1, NFR-01.2 (lecturas y escrituras directas), NFR-01.3, NFR-01.4, PROD-02.1, AUD-02.2, TURNO-03.1
   - Archivos: `supabase/migrations/20261201000400_rls.sql`, `supabase/tests/02_permisos_cajero.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: el cajero no lee turnos, ventas ni movimientos ajenos; no lee `pagos` ni `auditoria`; `update productos` afecta 0 filas e `insert` → 42501; `update perfiles set rol` → 42501; no hay `delete` en ninguna tabla; `anon` no lee nada; un usuario inactivo ve 0 filas; RLS está activado en todas las tablas. Los casos negativos de RPC (`revisar_movimiento`, `anular_venta`) se agregan en T4.01 y T4.02.

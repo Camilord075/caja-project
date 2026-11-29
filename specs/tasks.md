@@ -405,6 +405,87 @@ Resultado de la corrida final, con la base reiniciada (`supabase db reset`):
 
 ---
 
+## Fase 9 — Precio de rebaja (pedido después del despliegue)
+
+Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y commit con su ID.
+
+- [ ] **T9.01 — Regla compartida del límite de rebaja**
+  - Requisitos: VENTA-08.5
+  - Archivos: `shared/src/rebajas.ts`, `shared/src/rebajas.test.ts`, `shared/src/errores.ts`
+  - Terminado cuando: hay pruebas que pasan para `precioMinimoRebaja`, `esRebajaValida` y `porcentajeRebaja` con la tabla de casos de §14.1 (borde exacto del 40 %, un peso menos, rebaja igual al precio, precio $1); `REBAJA_INVALIDA` está en el catálogo con HTTP 400.
+
+- [ ] **T9.02 — Migración: rebajas en ventas, auditoría y tablero**
+  - Requisitos: VENTA-04.2, VENTA-04.3, VENTA-08.3..5, VENTA-08.9, VENTA-08.11, REP-02.5, AUD-01
+  - Archivos: `supabase/migrations/20261201000900_rebajas.sql`, `supabase/tests/13_rebajas.test.sql`, `shared/src/database.ts`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - el borde del 40 % aceptado y un peso menos rechazado con `REBAJA_INVALIDA`;
+    - una rebaja igual al precio rechazada;
+    - líneas fija y rebajada del mismo producto, y dos rebajas distintas, en una venta, con el total correcto;
+    - una línea duplicada → `ITEMS_INVALIDOS`;
+    - `PRECIO_CAMBIO` antes que `REBAJA_INVALIDA`;
+    - una fila `venta_con_rebaja` con su detalle, y ninguna en una venta sin rebaja ni en un reintento idempotente;
+    - el `check` de la tabla rechaza un insert inválido;
+    - `reporte_tablero` devuelve `rebajas`;
+    - una prueba compara `interno.precio_minimo_rebaja` con la tabla de casos de T9.01.
+
+    Las pruebas pgTAP anteriores siguen pasando y los tipos están regenerados.
+
+- [ ] **T9.03 — Microservicio: esquema de venta, detalle y exportación**
+  - Requisitos: VENTA-08.5, VENTA-08.9, REP-04.5
+  - Archivos: `shared/src/esquemas.ts`, `shared/src/esquemas.test.ts`, `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `api/test/*.test.ts`
+  - Terminado cuando: hay pruebas que pasan para:
+    - zod acepta `rebaja` opcional, rechaza una rebaja fuera de rango con `REBAJA_INVALIDA` y una línea repetida (mismo producto y precio) con `ITEMS_INVALIDOS`, y acepta el mismo producto con precios distintos;
+    - `GET /ventas/:id` y la exportación de ítems incluyen `precio_lista`.
+
+- [ ] **T9.04 — Web: carrito por líneas**
+  - Requisitos: VENTA-01.2, VENTA-08.1, VENTA-08.3, VENTA-08.4, VENTA-08.7, VENTA-08.10
+  - Archivos: `web/src/features/ventas/carrito.ts`, `CarritoProvider.tsx`, `carrito.test.tsx`
+  - Terminado cuando: hay pruebas que pasan para:
+    - agregar a precio establecido suma en su línea;
+    - la misma rebaja se suma y rebajas distintas o el precio establecido van en líneas separadas;
+    - `fijarCantidad` y `quitar` actúan por clave de línea;
+    - total y unidades;
+    - `actualizarPrecios` conserva la rebaja y `lineaInvalida` detecta la que quedó fuera de rango;
+    - un carrito guardado con el formato anterior se descarta.
+
+- [ ] **T9.05 — Web: botón y diálogo de rebaja**
+  - Requisitos: VENTA-08.2, VENTA-08.5, VENTA-08.6, VENTA-01.4
+  - Archivos: `web/src/features/ventas/CuadriculaProductos.tsx`, `DialogoRebaja.tsx`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - la tarjeta conserva `Agregar {nombre}, {precio}` y tiene el botón `Agregar {nombre} con rebaja`;
+    - el contador suma todas las líneas del producto;
+    - el diálogo muestra el rango y "Rebaja de $X (N %)";
+    - "Agregar" queda deshabilitado fuera de rango y agrega una unidad con rebaja al confirmar (clic o Enter);
+    - los botones miden al menos 44 px.
+
+- [ ] **T9.06 — Web: rebaja en carrito, cobro y detalle de venta**
+  - Requisitos: VENTA-08.8, VENTA-08.10, VENTA-04.5
+  - Archivos: `PanelCarrito.tsx`, `VentaPage.tsx`, `CobrarModal.tsx`, `DetalleVenta.tsx`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - la línea "Nombre (rebaja $X)" con insignia y precio tachado, y `aria-label` únicos por línea;
+    - una línea inválida muestra el error y deshabilita Cobrar;
+    - el cobro muestra el precio establecido tachado y las rebajas, y envía `{precio, rebaja}`;
+    - la firma de idempotencia cambia si cambia una rebaja;
+    - `PRECIO_CAMBIO` conserva las rebajas válidas y `REBAJA_INVALIDA` marca la línea;
+    - el detalle de la venta marca las líneas rebajadas.
+
+- [ ] **T9.07 — Web: tablero, exportación y auditoría**
+  - Requisitos: REP-02.5, REP-04.5, VENTA-08.11
+  - Archivos: `TableroPage.tsx`, `exportar.ts`, `textosAuditoria.ts`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - el indicador "Rebajas" con valor y unidades;
+    - las columnas "Precio establecido", "Precio cobrado" y "Rebaja" en la hoja Ítems;
+    - la acción "Venta con rebaja" en el filtro y el texto "Venta #N · Arepa ×2 a $4.000 (antes $5.000, −20 %)".
+
+- [ ] **T9.08 — E2E y cierre de calidad**
+  - Requisitos: VENTA-08, REP-02.5, AUD-01
+  - Archivos: `e2e/rebajas.spec.ts`
+  - Terminado cuando: en móvil y escritorio, una venta con 2 unidades a precio establecido y dos rebajas distintas crea tres líneas, se cobra y se ve en el detalle, la auditoría y el tablero; una rebaja de más del 40 % no se puede agregar. Además pasan `npm run verificar`, `supabase test db`, `npm run build` y toda la suite de Playwright.
+
+**⏸ Alto de fase 9.**
+
+---
+
 ## Fase 7 — Opcional (solo si se pide)
 
 No se ejecuta sin una solicitud explícita. Si se pide, primero se especifica en `requirements.md` y `design.md`.

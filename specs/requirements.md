@@ -36,6 +36,9 @@ Un emprendimiento en Colombia registra ventas, controla egresos y cuadra la caja
 | Cierre ciego | Cierre en el que el usuario digita el contado sin ver el esperado. |
 | Movimiento | Egreso (salida de dinero) o ingreso extra (entrada que no es venta). |
 | Solicitud | Egreso pendiente o anulación solicitada que espera revisión de un admin. |
+| Precio establecido | El precio del producto definido por el admin (PROD-01). |
+| Precio de rebaja | Precio unitario menor que el establecido, con rebaja máxima del 40 %, que el usuario digita al agregar una unidad a la venta (VENTA-08). |
+| Línea | Grupo de unidades de un mismo producto con el mismo precio cobrado dentro de una venta. |
 
 ### 1.3 Roles
 
@@ -61,7 +64,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 - Respaldo nocturno automático (fase 7 opcional).
 - Facturación electrónica DIAN, impresión de tiquetes y cajón monedero.
 - Inventario y control de existencias.
-- Descuentos, propinas, impuestos discriminados y precios editables en el momento de la venta.
+- Descuentos por porcentaje o por total de la venta, propinas e impuestos discriminados. (El precio de rebaja por producto sí está en alcance: VENTA-08.)
 - Varias sedes o varias cajas físicas compartidas por usuarios distintos.
 
 ---
@@ -254,7 +257,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### VENTA-01 — Pantalla de venta
 1. EL SISTEMA DEBE mostrar una cuadrícula de productos activos con foto, nombre y precio, con buscador por nombre (sin distinguir mayúsculas ni tildes) y filtro por categoría.
-2. CUANDO el usuario toca un producto, EL SISTEMA DEBE agregarlo al carrito o sumar 1 a su cantidad.
+2. CUANDO el usuario toca un producto, EL SISTEMA DEBE agregarlo al carrito con el precio establecido o sumar 1 a esa línea; la rebaja se maneja según VENTA-08.
 3. EL SISTEMA DEBE permitir editar la cantidad (entero de 1 a 999), quitar ítems y vaciar el carrito, y mostrar el total en todo momento.
 4. EL SISTEMA DEBE mostrar los botones con un área táctil de al menos 44 × 44 px.
 5. SI el carrito está vacío, ENTONCES EL SISTEMA DEBE deshabilitar el botón "Cobrar".
@@ -275,8 +278,8 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### VENTA-04 — Transacción única
 1. CUANDO el usuario confirma el cobro, EL SISTEMA DEBE guardar la venta, sus ítems y sus pagos en una sola transacción mediante la función SQL `registrar_venta`.
-2. EL SISTEMA DEBE copiar en `venta_items` el nombre y el precio del producto vigentes en ese momento, leídos de la base de datos (no del cliente).
-3. EL SISTEMA DEBE calcular el total en el servidor como la suma de `cantidad × precio_unitario` `[NUEVO: el precio del cliente no se usa]`.
+2. EL SISTEMA DEBE copiar en `venta_items` el nombre y el precio establecido del producto vigentes en ese momento, leídos de la base de datos (no del cliente) `[CAMBIO: VENTA-08]`.
+3. EL SISTEMA DEBE calcular el total en el servidor como la suma de `cantidad × precio_unitario`, donde `precio_unitario` es el precio establecido leído de la base o, si el ítem lleva rebaja, el precio de rebaja validado según VENTA-08 `[CAMBIO: VENTA-08]`.
 4. SI cualquier validación falla, ENTONCES EL SISTEMA DEBE revertir todo, sin dejar ventas, ítems ni pagos a medias.
 5. SI el precio de un producto cambió desde que se cargó la pantalla, ENTONCES EL SISTEMA DEBE rechazar con `PRECIO_CAMBIO`, refrescar los precios y pedir al usuario confirmar el nuevo total `[NUEVO]`.
 
@@ -291,6 +294,22 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### VENTA-07 — Número de venta legible `[NUEVO]`
 1. EL SISTEMA DEBE asignar a cada venta un número consecutivo (`numero`) para referirse a ella en solicitudes, devoluciones y reportes (por ejemplo, "Venta #152").
+
+### VENTA-08 — Precio de rebaja `[NUEVO]`
+1. CUANDO el usuario toca un producto, EL SISTEMA DEBE agregar una unidad con el precio establecido (o sumarla a la línea de ese producto con precio establecido), sin pasos extra (VENTA-05).
+2. EL SISTEMA DEBE ofrecer siempre, en cada tarjeta de producto, la opción de agregar una unidad con precio de rebaja; al elegirla, EL SISTEMA DEBE pedir el precio unitario de rebaja, indicando el mínimo permitido, y agregar esa unidad.
+3. EL SISTEMA DEBE aplicar el precio de rebaja solo a la unidad que se agrega; NO DEBE cambiar el precio de otras unidades del mismo producto ni de otros productos.
+4. EL SISTEMA DEBE agrupar las unidades en líneas por producto y precio cobrado:
+   - unidades del mismo producto con el mismo precio (establecido, o la misma rebaja) se suman en una sola línea;
+   - unidades con precios de rebaja distintos van en líneas separadas, por ejemplo "Arepa (rebaja $4.000)" y "Arepa (rebaja $3.500)";
+   - las unidades con precio establecido van en una línea aparte de las rebajadas, por ejemplo "Arepa" y "Arepa (rebaja $4.000)".
+5. SI el precio de rebaja no es un entero menor que el precio establecido y mayor o igual al 60 % de él (rebaja máxima del 40 %, mínimo `⌈precio × 0,6⌉`), ENTONCES EL SISTEMA DEBE impedir agregarlo mostrando el rango permitido, y el servidor DEBE rechazar la venta con `REBAJA_INVALIDA`.
+6. EL SISTEMA DEBE permitir la rebaja a cualquier usuario con turno abierto (cajero, admin o superadmin), sin aprobación ni motivo, dentro del límite de VENTA-08.5.
+7. EL SISTEMA DEBE permitir cambiar la cantidad y quitar cada línea del carrito por separado (VENTA-01.3).
+8. EL SISTEMA DEBE mostrar en el carrito y en el detalle de la venta las líneas con rebaja marcadas como tales, con el precio establecido tachado junto al de rebaja; en el cobro, DEBE mostrar el total a precio establecido tachado y el valor total rebajado.
+9. EL SISTEMA DEBE guardar en `venta_items` una fila por línea, con el precio establecido (`precio_lista`) y el precio cobrado (`precio_unitario`).
+10. SI el precio establecido de un producto cambió desde que se cargó la pantalla, ENTONCES EL SISTEMA DEBE responder con `PRECIO_CAMBIO` (VENTA-04.5); las líneas con rebaja se conservan si su precio sigue dentro del rango nuevo y, si no, EL SISTEMA DEBE marcarlas para que el usuario las corrija antes de cobrar.
+11. CUANDO se registra una venta con al menos una línea con rebaja, EL SISTEMA DEBE escribir en `auditoria` la acción `venta_con_rebaja` con el número de venta, el usuario, el turno y, por cada línea rebajada, producto, cantidad, precio establecido, precio cobrado y porcentaje de rebaja (AUD-01).
 
 ---
 
@@ -366,6 +385,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 2. EL SISTEMA DEBE excluir las ventas `anuladas` de los totales y mostrarlas aparte como conteo y valor.
 3. EL SISTEMA DEBE agrupar las ventas por la fecha de `creada_en` en hora Bogotá (ver pregunta abierta P10).
 4. EL SISTEMA DEBE ofrecer atajos de rango: hoy, ayer, últimos 7 días, este mes `[NUEVO]`.
+5. EL SISTEMA DEBE mostrar en el tablero el valor total rebajado en el rango (suma de `(precio_lista − precio_unitario) × cantidad` de ventas no anuladas) y cuántos ítems llevaron rebaja `[NUEVO: VENTA-08]`.
 
 ### REP-03 — Historial de turnos
 1. EL SISTEMA DEBE listar los turnos con usuario, apertura, cierre, base, esperado, contado, diferencia y estado, filtrables por fecha, usuario y estado.
@@ -377,6 +397,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 2. EL SISTEMA DEBE escribir los montos como números enteros con formato de pesos y las fechas en hora Bogotá.
 3. EL SISTEMA DEBE nombrar el archivo `caja_<desde>_<hasta>.xlsx`.
 4. SI el rango no tiene datos, ENTONCES EL SISTEMA DEBE avisar en lugar de descargar un archivo vacío.
+5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (`precio_lista − precio_unitario` por unidad) `[NUEVO: VENTA-08]`.
 
 ### REP-05 — Vista del cajero
 1. EL SISTEMA DEBE mostrar al cajero, en "Mi turno", sus ventas con el total general, sus egresos y sus solicitudes del turno actual con su estado, sin el esperado ni totales por método (TURNO-03.1).
@@ -388,7 +409,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ## 10. AUD — Auditoría
 
 ### AUD-01 — Qué se registra
-1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
+1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
 2. EL SISTEMA DEBE escribir la auditoría desde triggers o funciones del servidor, no desde el cliente.
 
 ### AUD-02 — Auditoría inmutable `[NUEVO]`
@@ -511,6 +532,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | --- | --- | --- | --- |
 | P1 | ¿Puede un admin cerrar el turno que dejó abierto otro usuario? | **No.** Solo el dueño del turno lo cierra; no hay cierres forzados. Tampoco se puede desactivar a un usuario con turno abierto. | TURNO-07, TURNO-08, USR-02.7 |
 | P2 | ¿Qué ve el cajero durante el turno? | Solo sus ventas y el total general. Ni efectivo esperado ni totales por método. | TURNO-03.1, REP-05.1 |
+| P9 | ¿Se necesitan descuentos o precio editable en caja? | **Sí, precio de rebaja por unidad:** sin aprobación, cualquier usuario con turno abierto, rebaja máxima del 40 %; queda en auditoría. Propinas y descuentos sobre el total siguen fuera de alcance. | VENTA-01.2, VENTA-04, VENTA-08, REP-02.5, REP-04.5, AUD-01 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
 
 ### 13.2 Pendientes
@@ -524,7 +546,6 @@ Para cada una indico la **suposición por defecto** que usaré en el diseño si 
 | P6 | ¿Hay más de una caja física en el mismo turno de tiempo (varios cajeros a la vez)? | Sí, puede haber varios turnos abiertos a la vez, uno por usuario. Cada uno cuadra su propio efectivo. |
 | P7 | ¿El subtipo "otro" de transferencia requiere escribir cuál es? | No es obligatorio; la referencia puede usarse para eso. |
 | P8 | ¿Las categorías son una lista fija o texto libre? | Texto libre con autocompletado de las existentes (PROD-04). |
-| P9 | ¿Se necesitan descuentos, propinas o precio editable en caja? | No en la versión 1 (fuera de alcance). |
 | P10 | Un turno que pasa la medianoche: ¿los reportes por día cuentan la venta por la hora de la venta o por el día del turno? | Por la hora de la venta (`creada_en`) en el tablero; por `abierto_en` en el historial de turnos. |
 | P11 | ¿Basta con la exportación manual a Excel como respaldo durante el mes, o quieres el respaldo automático de la fase 7? | Basta la exportación manual; la fase 7 queda opcional. |
 | P12 | ¿Un admin puede aprobar sus propias solicitudes de anulación? | No aplica: el admin anula directamente. Las anulaciones directas quedan en auditoría. |

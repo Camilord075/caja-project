@@ -219,6 +219,7 @@ create table public.venta_items (
   subtotal        bigint not null,
   constraint venta_items_subtotal check (subtotal = cantidad * precio_unitario),
   constraint venta_items_producto_unico unique (venta_id, producto_id)
+  -- Cambiado por 20261201000900_rebajas.sql (§14): + precio_lista, unique (venta_id, producto_id, precio_unitario)
 );
 create index venta_items_producto_idx on public.venta_items (producto_id);
 
@@ -294,6 +295,7 @@ create index auditoria_entidad_idx   on public.auditoria (entidad, entidad_id);
 | `egreso_autoaprobado`, `ingreso_registrado` | movimiento | monto, concepto, método | `registrar_movimiento` |
 | `egreso_aprobado`, `egreso_rechazado` | movimiento | monto, motivo | `revisar_movimiento` |
 | `anulacion_solicitada`, `anulacion_aprobada`, `anulacion_rechazada`, `venta_anulada` | venta | número, total, motivo | funciones de anulación |
+| `venta_con_rebaja` | venta | `{numero, turno_id, lineas:[{producto_id, nombre, cantidad, precio_lista, precio_unitario, porcentaje}]}` | `registrar_venta` (§14) |
 | `turno_recalculado` | turno | `{esperado_antes, esperado_despues, diferencia_antes, diferencia_despues, estado}` | `interno.recalcular_turno` |
 
 ---
@@ -373,7 +375,8 @@ Devuelve el turno `abierto` del llamador o `null`. No exige `usuario_operativo` 
 
 Entrada:
 ```jsonc
-p_items: [{ "producto_id": "uuid", "cantidad": 2, "precio": 3500 }]   // precio = el que vio el cliente
+p_items: [{ "producto_id": "uuid", "cantidad": 2, "precio": 3500 },                  // precio = precio establecido que vio el cliente
+          { "producto_id": "uuid", "cantidad": 1, "precio": 3500, "rebaja": 3000 }]  // rebaja = precio unitario cobrado (§14)
 p_pagos: [{ "metodo": "efectivo", "monto": 5000 },
           { "metodo": "transferencia", "subtipo": "nequi", "monto": 2000, "referencia": "M123" }]
 ```
@@ -383,12 +386,13 @@ Validaciones, en orden:
 1. `usuario_operativo()`.
 2. **Idempotencia:** si existe una venta con `clave_idempotencia = p_clave` y `usuario_id = yo`, la devuelve con `repetida: true`. Si existe pero es de otro usuario → `CLAVE_INVALIDA`.
 3. Turno abierto propio, bloqueado `for share` (el cierre usa `for update` y espera a que termine la venta) → si no hay, `SIN_TURNO`.
-4. `p_items`: arreglo de 1 a 100 elementos, sin `producto_id` repetido, `cantidad` entera de 1 a 999 → `ITEMS_INVALIDOS`.
+4. `p_items`: arreglo de 1 a 100 elementos, sin línea repetida (misma pareja `producto_id` + precio cobrado, §14), `cantidad` entera de 1 a 999 → `ITEMS_INVALIDOS`.
 5. Por cada ítem: el producto existe y está `activo` → `PRODUCTO_INACTIVO` (detail `{producto_id, nombre}`); `precio` del cliente = `productos.precio` → `PRECIO_CAMBIO` (detail con la lista `{producto_id, precio_actual}`).
-6. `total = Σ cantidad × productos.precio`, calculado en el servidor.
+6. Rebajas: cada `rebaja` debe cumplir `interno.precio_minimo_rebaja(productos.precio) ≤ rebaja < productos.precio` → `REBAJA_INVALIDA` (§14). Se valida después de `PRECIO_CAMBIO`.
+6b. `total = Σ cantidad × (rebaja ?? productos.precio)`, calculado en el servidor.
 7. `p_pagos`: de 1 a 4 elementos; `monto` entero > 0; `subtipo` obligatorio solo para transferencia; `referencia` de hasta 50 caracteres → `PAGO_INVALIDO`. Método/subtipo repetido → `PAGO_DUPLICADO`.
 8. `Σ montos = total` → si no, `PAGOS_NO_CUADRAN` (detail `{total, suma}`).
-9. Inserta `ventas` → `venta_items` (nombre y precio copiados) → `pagos`.
+9. Inserta `ventas` → `venta_items` (nombre, `precio_lista` y `precio_unitario` copiados) → `pagos` → si hay líneas rebajadas, `interno.auditar('venta_con_rebaja', …)`.
 10. Si un `unique_violation` en `clave_idempotencia` ocurre por un doble envío simultáneo, el bloque `exception` revierte la subtransacción y devuelve la venta existente.
 
 Cualquier excepción revierte toda la llamada: no quedan datos a medias **[VENTA-04.4]**.
@@ -753,7 +757,7 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 `QueryCache` y `MutationCache` tienen un `onError` global: `USUARIO_INACTIVO` → cierra sesión **[AUTH-03.3]**; `CLAVE_PENDIENTE` → `/cambiar-clave`; `SIN_PERMISO` → invalida `['yo']` y muestra el mensaje.
 
 ### 8.5 Venta y cobro — [VENTA-01..07]
-- **Carrito:** reducer puro (`agregar`, `fijarCantidad`, `quitar`, `vaciar`) en `carrito.ts`, persistido en `localStorage` bajo `carrito:<uid>` **[AUTH-06.2]**. Cada ítem guarda `{ producto_id, nombre, precio, cantidad }`.
+- **Carrito:** reducer puro (`agregar`, `fijarCantidad`, `quitar`, `vaciar`) en `carrito.ts`, persistido en `localStorage` bajo `carrito:<uid>` **[AUTH-06.2]**. Cada línea guarda `{ producto_id, nombre, precio_lista, rebaja, cantidad }`; ver §14.
 - **Cuadrícula:** 2 columnas a 360 px, 3 a 600 px, 4 o más en tablet; zonas táctiles de al menos 44 px; buscador con `sinTildes()` y chips de categoría.
 - **Cobrar (modal a pantalla completa en móvil):**
   - Por defecto, un pago en efectivo por el total, con el foco en "Recibido" y los atajos de billetes. Cobro típico: Cobrar → tocar billete → Confirmar = 3 toques **[VENTA-05.1]**.
@@ -1055,3 +1059,98 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | NFR-01..10 | 1.1, 6, 8.9, 8.10, 9, 10, 11, 12 |
 | NFR-11 | 1, 7, 8.3, 9, 10, 11.2, 11.4, 12 |
 | NFR-12 | 12.1 |
+
+---
+
+## 14. Precio de rebaja — [VENTA-08, VENTA-04, REP-02.5, REP-04.5, AUD-01]
+
+Cambio pedido después del despliegue. Las migraciones ya aplicadas en producción no se editan: todo va en una migración nueva.
+
+### 14.1 Regla del límite
+- Rebaja máxima del 40 %: `minimo = ⌈precio × 0,6⌉`. Una rebaja válida cumple `minimo ≤ rebaja < precio`.
+- En enteros, sin decimales: `minimo = (precio × 6 + 9) div 10`. La misma fórmula vive en dos sitios, con pruebas que comparan ambos:
+  - SQL: `interno.precio_minimo_rebaja(p bigint) returns bigint` (`immutable`).
+  - TypeScript: `precioMinimoRebaja(precio)` y `esRebajaValida(precio, rebaja)` en `shared/src/rebajas.ts`, junto a `REBAJA_MAXIMA_PCT = 40` y `porcentajeRebaja(precio, rebaja)` (un decimal).
+- Ejemplos: $5.000 → mínimo $3.000; $3.500 → $2.100; $1.500 → $900; $1 → $1 (y como debe ser < $1, no admite rebaja).
+
+### 14.2 Migración `20261201000900_rebajas.sql`
+```sql
+alter table public.venta_items add column precio_lista bigint;
+update public.venta_items set precio_lista = precio_unitario;           -- ventas anteriores: sin rebaja
+alter table public.venta_items alter column precio_lista set not null,
+  add constraint venta_items_rebaja_valida
+    check (precio_unitario <= precio_lista and precio_unitario * 10 >= precio_lista * 6),
+  drop constraint venta_items_producto_unico,
+  add constraint venta_items_linea_unica unique (venta_id, producto_id, precio_unitario);
+```
+- El `check` es la última defensa: aunque una función tuviera un error, no puede quedar guardada una rebaja de más del 40 %.
+- `create or replace function public.registrar_venta(...)`, con la misma firma, así que la API no cambia de RPC:
+  - cada ítem acepta `rebaja bigint` opcional; la clave de línea es `(producto_id, coalesce(rebaja, precio))`;
+  - si hay dos líneas con la misma clave → `ITEMS_INVALIDOS`;
+  - un `precio` distinto del vigente se acumula en `PRECIO_CAMBIO`, igual que antes; después, cada `rebaja` fuera de rango → `REBAJA_INVALIDA` con detail `{producto_id, nombre, precio, minimo}`;
+  - al final, una sola fila de auditoría `venta_con_rebaja` por venta, solo si hay líneas rebajadas. `porcentaje = round((precio_lista − precio_unitario) × 100 / precio_lista, 1)`;
+  - una venta repetida (idempotencia) no vuelve a auditar.
+- `create or replace function public.reporte_tablero(...)`: agrega `rebajas: {unidades, valor}`, donde `valor = Σ (precio_lista − precio_unitario) × cantidad` y `unidades = Σ cantidad` de las líneas con `precio_unitario < precio_lista`, sin contar ventas anuladas. `por_producto` sigue agrupando por producto: suma las líneas rebajadas y las de precio establecido.
+- `resumen_turno`, el cierre y las anulaciones no cambian: trabajan con `ventas.total`, que ya trae la rebaja.
+- `shared/src/database.ts` se regenera (`npm run gen:types`).
+
+### 14.3 Errores
+| Código | HTTP | Mensaje |
+| --- | --- | --- |
+| `REBAJA_INVALIDA` | 400 | El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %. |
+
+Se agrega al catálogo de `shared/errores.ts`, y la prueba de cobertura de errores lo exige en SQL y en el catálogo.
+
+### 14.4 API (`caja-api`)
+- `esquemaItemVenta` (zod) suma `rebaja: montoPositivo.nullish()`, con un `refine` → `REBAJA_INVALIDA` usando `esRebajaValida(precio, rebaja)` contra el precio que envía el cliente. Así se responde rápido; el servidor SQL vuelve a validar contra el precio real.
+- La unicidad de `esquemaRegistrarVenta` pasa a ser por `producto_id + (rebaja ?? 'fijo')`.
+- `GET /ventas/:id` devuelve `precio_lista` en cada ítem. `GET /exportar` devuelve `precio_lista` en la hoja Ítems.
+
+### 14.5 Web
+- **`carrito.ts` (reducer puro):**
+  - `ItemCarrito = { producto_id, nombre, precio_lista, rebaja: number | null, cantidad }`;
+  - `claveLinea(i) = producto_id + ':' + (rebaja ?? 'fijo')`;
+  - `precioCobrado(i) = rebaja ?? precio_lista`.
+  - Acciones:
+    - `agregar(producto, rebaja?)` suma 1 a la línea con esa clave o crea una nueva;
+    - `fijarCantidad(clave, n)` y `quitar(clave)`;
+    - `actualizarPrecios(cambios)` cambia `precio_lista` y conserva `rebaja`. Las líneas que quedan fuera de rango se detectan con `lineaInvalida(i)` (derivado, no se guarda).
+  - `esCarritoValido` rechaza el formato anterior (`precio`), así que un carrito viejo guardado en el dispositivo se descarta una sola vez.
+- **`CuadriculaProductos`:**
+  - La tarjeta deja de ser un único `<button>`: es un contenedor con el botón principal (`Agregar {nombre}, {precio}`, igual que hoy) y un botón secundario "Rebaja" (`aria-label="Agregar {nombre} con rebaja"`, 44 px de alto) al pie.
+  - El contador de la tarjeta suma las unidades de todas las líneas del producto.
+- **`DialogoRebaja` (nuevo):** `Modal` (hoja en celular).
+  - Muestra el nombre y el precio establecido, y un `CampoMonto` "Precio de rebaja" con `data-autofocus` y la ayuda "Entre $mínimo y $precio−1 · rebaja máxima 40 %".
+  - En vivo: "Rebaja de $X (N %)".
+  - "Agregar" queda deshabilitado mientras `!esRebajaValida`; con Enter se confirma.
+- **`PanelCarrito`:**
+  - La línea rebajada se titula "Arepa (rebaja $4.000)", nombre que también usan sus `aria-label` (únicos por línea).
+  - Lleva la insignia "Rebaja", el precio establecido tachado (`<s>`, con texto oculto "antes") y el precio cobrado.
+  - Si la línea es inválida, muestra el error en la línea y deshabilita "Cobrar" (VENTA-08.10).
+- **`CobrarModal`:**
+  - Bajo el total, si hay rebajas: "Precio establecido ~~$Y~~ · Rebajas −$X".
+  - Envía `{producto_id, cantidad, precio: precio_lista, rebaja}`. La firma de idempotencia incluye `rebaja`.
+  - `409 PRECIO_CAMBIO` → `actualizarPrecios`. `400 REBAJA_INVALIDA` → cierra el cobro y deja la línea marcada.
+- **`DetalleVenta`:** las líneas con `precio_unitario < precio_lista` muestran la insignia "Rebaja" y el precio tachado.
+- **Tablero:** nuevo indicador "Rebajas" con el valor `$X` y el detalle "N unidades".
+- **Exportar:** la hoja Ítems agrega las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (por unidad).
+- **Auditoría:** `ACCIONES.venta_con_rebaja = 'Venta con rebaja'`. `describirAuditoria` arma "Venta #N · Arepa ×2 a $4.000 (antes $5.000, −20 %)".
+
+### 14.6 Pruebas
+- **pgTAP `13_rebajas.test.sql`:**
+  - borde exacto del 40 % aceptado y un peso menos rechazado;
+  - rebaja igual al precio rechazada;
+  - líneas fija y rebajada del mismo producto en una venta;
+  - dos rebajas distintas en una venta;
+  - línea duplicada rechazada;
+  - total correcto;
+  - fila de auditoría con su detalle, y ninguna en una venta sin rebaja ni en un reintento idempotente;
+  - el `check` de la tabla impide un insert directo inválido;
+  - tablero `rebajas`.
+- **Unitarias:**
+  - `rebajas.ts`: tabla de casos que también corre contra SQL;
+  - reducer (agrupar o separar líneas, cantidades por clave, actualizar precios conservando la rebaja);
+  - zod;
+  - `DialogoRebaja`, `PanelCarrito`, `CobrarModal`, `DetalleVenta`, tablero, exportación y textos de auditoría.
+- **API:** el esquema y la traducción de `REBAJA_INVALIDA`.
+- **E2E `rebajas.spec.ts`** (móvil y escritorio): agregar 2 a precio establecido, 1 con rebaja válida y 1 con otra rebaja → tres líneas → cobrar → el detalle muestra las rebajas → el admin ve la fila en Auditoría y el indicador en el tablero. Además, el intento de una rebaja de más del 40 % mantiene deshabilitado "Agregar".

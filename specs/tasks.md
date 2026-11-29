@@ -261,7 +261,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/movimientos.ts`, `api/test/movimientos.test.ts`, `api/test/archivos.test.ts` (se amplía)
   - Terminado cuando: hay pruebas que pasan para: subir un recibo → `soporte_path` en la carpeta del usuario; registrar un egreso de cajero → `pendiente`; URL firmada para el dueño y para el admin, y otro cajero → `403`; revisar → `200` o `409 YA_REVISADO`; mis solicitudes incluye las rechazadas con su motivo.
 
-- [ ] **T4.05 — Microservicio: anulaciones y pendientes**
+- [x] **T4.05 — Microservicio: anulaciones y pendientes**
   - Requisitos: ANUL-02, REP-01
   - Archivos: `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `api/test/anulaciones.test.ts`
   - Terminado cuando: hay pruebas que pasan para: solicitar, resolver y anular con sus códigos HTTP; un cajero en `resolver` o `anular` → `403`; `GET /pendientes` y `/contador`.

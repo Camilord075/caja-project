@@ -149,7 +149,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000700_storage.sql`, `supabase/tests/10_storage.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: los buckets existen con su límite y sus tipos; un cajero no escribe en `productos`; un cajero no lee la carpeta de recibos de otro usuario; un admin sí la lee; nadie borra recibos.
 
-- [ ] **T2.05 — Microservicio: productos (listar, categorías, crear, editar)**
+- [x] **T2.05 — Microservicio: productos (listar, categorías, crear, editar)**
   - Requisitos: PROD-01, PROD-02, PROD-04, PROD-05, VENTA-01.1
   - Archivos: `api/src/rutas/productos.ts`, `api/test/productos.test.ts`
   - Terminado cuando: hay pruebas que pasan para: un cajero ve solo los activos y `todos=1` no le devuelve inactivos; un admin ve todos; un cajero no puede crear ni editar (`403`); precio 0 → `400`; `foto_url` se construye con la URL pública; cambio de precio auditado.

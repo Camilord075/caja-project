@@ -6,6 +6,7 @@ import { ErrorApi } from './lib/errores';
 import { cors } from './middleware/cors';
 import { registro } from './middleware/registro';
 import { auth } from './rutas/auth';
+import { productos } from './rutas/productos';
 import { salud } from './rutas/salud';
 import { usuarios } from './rutas/usuarios';
 
@@ -30,6 +31,7 @@ export function crearApp(extender?: (app: Hono<Entorno>) => void) {
   app.route('/', salud);
   app.route('/', auth);
   app.route('/', usuarios);
+  app.route('/', productos);
 
   extender?.(app);
 

@@ -278,12 +278,58 @@ isOneToOne: false
 "cerrar_turno":
 { Args: { "p_contado": number,"p_turno_id": string }; Returns: Json
                            },
+"registrar_movimiento":
+{ Args: { "p_concepto": string,"p_metodo": Database["public"]['Enums']["metodo_pago"],"p_monto": number,"p_soporte_path"?: string,"p_tipo": Database["public"]['Enums']["tipo_movimiento"],"p_venta_devuelta_id"?: string }; Returns: {
+              "concepto": string,
+"creado_en": string,
+"estado": Database["public"]['Enums']["estado_movimiento"],
+"id": string,
+"metodo": Database["public"]['Enums']["metodo_pago"],
+"monto": number,
+"motivo_rechazo": string | null,
+"registrado_por": string,
+"revisado_en": string | null,
+"revisado_por": string | null,
+"soporte_path": string | null,
+"tipo": Database["public"]['Enums']["tipo_movimiento"],
+"turno_id": string,
+"venta_devuelta_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "movimientos"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "registrar_venta":
 { Args: { "p_clave": string,"p_items": Json,"p_pagos": Json }; Returns: Json
                            },
 "resumen_turno":
 { Args: { "p_turno_id": string }; Returns: Json
                            },
+"revisar_movimiento":
+{ Args: { "p_aprobar": boolean,"p_motivo"?: string,"p_movimiento_id": string }; Returns: {
+              "concepto": string,
+"creado_en": string,
+"estado": Database["public"]['Enums']["estado_movimiento"],
+"id": string,
+"metodo": Database["public"]['Enums']["metodo_pago"],
+"monto": number,
+"motivo_rechazo": string | null,
+"registrado_por": string,
+"revisado_en": string | null,
+"revisado_por": string | null,
+"soporte_path": string | null,
+"tipo": Database["public"]['Enums']["tipo_movimiento"],
+"turno_id": string,
+"venta_devuelta_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "movimientos"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "turno_actual":
 { Args: Record<PropertyKey, never>; Returns: {
               "abierto_en": string,

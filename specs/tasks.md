@@ -241,7 +241,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
 
 ## Fase 4 — Aprobaciones
 
-- [ ] **T4.01 — Migración: registrar y revisar movimientos**
+- [x] **T4.01 — Migración: registrar y revisar movimientos**
   - Requisitos: MOV-01..04, ANUL-03.2, TURNO-05.3, NFR-01.2
   - Archivos: `supabase/migrations/20261201000540_movimientos.sql`, `supabase/tests/07_movimientos.test.sql`, `supabase/tests/02_permisos_cajero.test.sql` (se amplía), `supabase/tests/05_cierre_turno.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para: estado según el rol; ingreso de un cajero → `SIN_PERMISO`; sin turno propio → `SIN_TURNO`; `SOPORTE_INVALIDO`; devoluciones (`DEVOLUCION_NO_APLICA`, `DEVOLUCION_EXCEDE`); `YA_REVISADO`; rechazo sin motivo; **un cajero no puede aprobar egresos**; aprobar el último pendiente recalcula el turno y lo pasa a `cerrado`.

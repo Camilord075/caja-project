@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+.wrangler/
+*.tsbuildinfo
+
+# Secretos: nunca se versionan
+.env
+.env.*
+!.env.example
+.dev.vars
+!.dev.vars.example
+
+# Supabase
+supabase/.temp/
+supabase/.branches/
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+.DS_Store

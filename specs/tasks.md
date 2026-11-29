@@ -1,0 +1,373 @@
+# Tareas — App de Ventas y Cuadre de Caja (PWA)
+
+> Fase 3 de Spec-Driven Development. Estado: **borrador para revisión**.
+> Fuentes: `requirements.md` y `design.md` (aprobados).
+
+## Reglas de ejecución
+
+- Cada tarea dura de 30 a 90 minutos y se hace en orden; una tarea depende de las anteriores salvo que se diga otra cosa.
+- Por cada tarea: **primero las pruebas**, luego el código, correr las pruebas, marcar `- [x]` y hacer un commit `T<fase>.<nn>: <resumen>`.
+- No se marca una tarea si alguna prueba falla.
+- Si una especificación está mal o incompleta, se actualiza primero el spec y se avisa.
+- Al final de cada fase: **alto**, resumen, cómo probarlo y espera de visto bueno.
+- Comandos de verificación usados abajo:
+  - `npm test`: Vitest de `shared`, `web` y `api`
+  - `npm run test:db`: pgTAP
+  - `npm run test:e2e`: Playwright
+  - `npm run build`
+- Contexto de uso: por ahora habrá **un solo cajero**. El diseño soporta varios sin cambios.
+
+---
+
+## Fase 1 — Base
+
+Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contraseña obligatorio y guardas por rol.
+
+- [x] **T1.01 — Inicializar el repositorio y los workspaces**
+  - Requisitos: NFR-06.3, NFR-09.7
+  - Archivos: `package.json` (workspaces `shared`, `api`, `web`), `tsconfig.base.json`, `.gitignore` (`node_modules`, `.env*`, `.dev.vars`, `dist`, `.wrangler`, `supabase/.temp`), `eslint.config.js`, `.editorconfig`, `README.md` (esqueleto)
+  - Terminado cuando: existe `git init` con el primer commit; `npm install` y `npm run lint` terminan sin errores; `.gitignore` excluye los archivos de secretos (se verifica con `git check-ignore api/.dev.vars web/.env.local`).
+
+- [ ] **T1.02 — `shared`: formato COP y usuario → correo**
+  - Requisitos: AUTH-01.1, USR-01.2, NFR-09.5
+  - Archivos: `shared/package.json`, `shared/tsconfig.json`, `shared/vitest.config.ts`, `shared/src/cop.ts`, `shared/src/usuario.ts`, `shared/src/normalizar.ts` y sus `*.test.ts`
+  - Terminado cuando: hay pruebas que pasan para `formatoCOP` (0, 1.500, 1.234.567 y negativos), `parseMonto`, `normalizarUsuario`, `usuarioACorreo(' Maria ')` → `maria@negocio.local`, `USUARIO_REGEX` (casos válidos e inválidos) y `sinTildes`.
+
+- [ ] **T1.03 — `shared`: validación de pagos y cambio**
+  - Requisitos: VENTA-02.2, VENTA-02.3, VENTA-03, NFR-09.5
+  - Archivos: `shared/src/pagos.ts`, `shared/src/pagos.test.ts`
+  - Terminado cuando: hay pruebas que pasan para `calcularCambio` (exacto, con cambio, insuficiente → `null`), `validarPagos` (cuadra, falta, sobra, método duplicado, monto 0, mixto efectivo + Nequi, transferencia sin subtipo) y `saldoPendiente`.
+
+- [ ] **T1.04 — `shared`: catálogo de errores, esquemas zod y tipos del contrato**
+  - Requisitos: NFR-04, NFR-11.6, NFR-11.7
+  - Archivos: `shared/src/errores.ts`, `shared/src/esquemas.ts` (login, cambiar clave, abrir y cerrar turno, venta, movimiento, motivo, producto, usuario), `shared/src/tipos.ts` y sus `*.test.ts`
+  - Terminado cuando: el catálogo contiene todos los códigos de la sección 9 del diseño con su HTTP y su mensaje, y las pruebas de los esquemas (casos válidos e inválidos de cada uno) pasan.
+
+- [ ] **T1.05 — Supabase local y configuración de Auth**
+  - Requisitos: AUTH-01.4, NFR-10
+  - Archivos: `supabase/config.toml`, `scripts/probar-dominio.mjs` (temporal; se borra al cerrar la tarea)
+  - Terminado cuando: `supabase start` levanta los servicios; `config.toml` tiene `enable_signup = false`, `enable_confirmations = false`, `minimum_password_length = 8` y `max_rows = 1000`; el script confirma que `auth.admin.createUser` acepta `x@negocio.local`. Si no lo acepta, se actualizan `design.md` y `shared/usuario.ts` a `negocio.invalid` y se avisa.
+
+- [ ] **T1.06 — Migración: tipos, tablas e índices**
+  - Requisitos: modelo de datos, TURNO-01.3, VENTA-03.1, VENTA-06, VENTA-07
+  - Archivos: `supabase/migrations/20261201000100_esquema.sql`, `supabase/tests/_ayudas.psql`, `supabase/tests/01_esquema.test.sql`
+  - Terminado cuando: `npm run test:db` pasa con pruebas de: existencia de tablas y enums; el índice único impide dos turnos abiertos del mismo usuario; los checks rechazan precio 0, subtotal incoherente, transferencia sin subtipo e ingreso pendiente.
+
+- [ ] **T1.07 — Migración: esquema `interno` y funciones auxiliares**
+  - Requisitos: AUTH-02.4, AUTH-03.2, TURNO-04, AUD-01.2, REP-02.3
+  - Archivos: `supabase/migrations/20261201000200_interno.sql`, `supabase/tests/01_esquema.test.sql` (se amplía)
+  - Terminado cuando: hay pgTAP que pasa para `usuario_operativo` (lanza `NO_AUTENTICADO`, `USUARIO_INACTIVO` y `CLAVE_PENDIENTE`), `es_admin`, `perfil_activo`, `calcular_esperado` (un caso simple con inserción directa), `rango_bogota` (límites a la medianoche de Bogotá y `RANGO_INVALIDO`) y `auditar`.
+
+- [ ] **T1.08 — Migración: triggers de perfiles, productos, `auth.users` y auditoría**
+  - Requisitos: USR-01.1, USR-01.5, USR-02.5, USR-02.7, USR-03, PROD-01.3, PROD-01.4, AUD-01, AUD-02.1
+  - Archivos: `supabase/migrations/20261201000300_triggers.sql`, `supabase/tests/08_superadmin.test.sql`, `supabase/tests/09_auditoria.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: crear un usuario en `auth.users` con `app_metadata` crea el perfil, y sin metadata falla; `ULTIMO_SUPERADMIN` (degradar y desactivar); con dos superadmins sí se puede quitar uno; `TURNO_ABIERTO` (con un turno insertado directamente); `USUARIO_INMUTABLE`; cambio de precio auditado con antes y después; `AUDITORIA_INMUTABLE`.
+
+- [ ] **T1.09 — Migración: grants y políticas RLS**
+  - Requisitos: NFR-01.1, NFR-01.2 (lecturas y escrituras directas), NFR-01.3, NFR-01.4, PROD-02.1, AUD-02.2, TURNO-03.1
+  - Archivos: `supabase/migrations/20261201000400_rls.sql`, `supabase/tests/02_permisos_cajero.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: el cajero no lee turnos, ventas ni movimientos ajenos; no lee `pagos` ni `auditoria`; `update productos` afecta 0 filas e `insert` → 42501; `update perfiles set rol` → 42501; no hay `delete` en ninguna tabla; `anon` no lee nada; un usuario inactivo ve 0 filas; RLS está activado en todas las tablas. Los casos negativos de RPC (`revisar_movimiento`, `anular_venta`) se agregan en T4.01 y T4.02.
+
+- [ ] **T1.10 — Migración: funciones solo para `service_role`**
+  - Requisitos: USR-02, AUD-01
+  - Archivos: `supabase/migrations/20261201000800_admin_usuarios.sql`, `supabase/tests/08_superadmin.test.sql` (se amplía)
+  - Terminado cuando: hay pgTAP que pasa para: `admin_actualizar_perfil` y `admin_marcar_clave` funcionan como `service_role`, auditan con `p_actor`, y `authenticated` recibe "permission denied" al llamarlas.
+
+- [ ] **T1.11 — Semilla local, `turno_actual` y tipos generados**
+  - Requisitos: USR-05.1, TURNO-01.4
+  - Archivos: `supabase/seed.sql`, `supabase/migrations/20261201000510_turno_actual.sql`, `shared/src/database.ts` (generado), script `gen:types`
+  - Terminado cuando: `supabase db reset` carga sin errores los 4 usuarios y los 8 productos; un pgTAP de `turno_actual` devuelve `null` sin turno y el turno cuando existe; `npm run gen:types` genera el archivo y `npm run build -w shared` pasa.
+
+- [ ] **T1.12 — Microservicio: esqueleto Hono, CORS, logs y errores**
+  - Requisitos: NFR-11.1, NFR-11.5, NFR-11.6, NFR-11.8
+  - Archivos: `api/package.json`, `api/tsconfig.json`, `api/wrangler.toml`, `api/.dev.vars.example`, `api/vitest.config.ts`, `api/src/index.ts`, `api/src/env.ts`, `api/src/middleware/{cors,registro}.ts`, `api/src/lib/{supabase,errores,validar}.ts`, `api/src/rutas/salud.ts`, `api/test/{cors,errores}.test.ts`
+  - Terminado cuando: las pruebas pasan (origen permitido y bloqueado, preflight, `desdePostgrest` y `desdeAuth` para cada familia de errores, desconocido → `500 INTERNO`, ruta inexistente → `404 NO_ENCONTRADO`); `npm run dev:api` responde `GET /v1/salud`; `wrangler deploy --dry-run` pasa.
+
+- [ ] **T1.13 — Microservicio: login, refrescar, salir y `/yo`**
+  - Requisitos: AUTH-01, AUTH-03.1, AUTH-05.1, AUTH-06.1, NFR-11.3
+  - Archivos: `api/src/middleware/autenticacion.ts`, `api/src/rutas/auth.ts`, `api/test/auth.test.ts`, `api/test/ayudas.ts` (crea usuarios de prueba con la llave de servicio local)
+  - Terminado cuando: hay pruebas que pasan para: login correcto → tokens + perfil; clave mala → `401 CREDENCIALES_INVALIDAS`; usuario inactivo → `403`; `refrescar` correcto, y con token inválido → `401 SESION_EXPIRADA`; `/yo` con token alterado → `401`; `salir` revoca el refresh token (un refresh posterior falla).
+
+- [ ] **T1.14 — Microservicio: `requiereRol` y cambiar contraseña**
+  - Requisitos: AUTH-02, AUTH-04.4, NFR-11.4
+  - Archivos: `api/src/middleware/rol.ts`, `api/src/rutas/auth.ts`, `api/test/auth.test.ts`, `api/test/permisos.test.ts`, `api/test/registro.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: `cambiar-clave` (actual incorrecta, igual, corta, éxito → `debe_cambiar_clave=false` y login con la nueva); `requiereRol` responde 403 a cajero, inactivo y clave pendiente (con una ruta de prueba); los logs no contienen la clave ni el token.
+
+- [ ] **T1.15 — Web: esqueleto Vite, Tailwind, PWA e iconos**
+  - Requisitos: NFR-02.1, NFR-02.2, NFR-08
+  - Archivos: `web/package.json`, `web/vite.config.ts`, `web/tsconfig.json`, `web/index.html`, `web/src/{main,App}.tsx`, `web/src/index.css`, `web/public/{icono.svg,_redirects,_headers}`, `web/pwa-assets.config.ts`, `web/.env.example`, `web/vitest.config.ts`
+  - Terminado cuando: `npm run build -w web` termina sin advertencias; `dist/` contiene `manifest.webmanifest` (con `standalone`, `es-CO` y los iconos 192, 512 y maskable) y `sw.js`; `_headers` incluye CSP y `no-cache` para `sw.js` e `index.html`.
+
+- [ ] **T1.16 — Web: cliente HTTP con refresco de token**
+  - Requisitos: AUTH-06, NFR-04.2, NFR-11.1
+  - Archivos: `web/src/lib/api.ts`, `web/src/lib/api.test.ts`, `web/src/lib/almacenamiento.ts`
+  - Terminado cuando: hay pruebas que pasan (con `fetch` simulado) para: agrega el Bearer; un 401 `TOKEN_EXPIRADO` en 3 peticiones concurrentes genera un solo refresh y luego los reintentos; refresh fallido → `SESION_EXPIRADA`; red caída → `SIN_CONEXION`; error JSON → `ErrorApi` con el mensaje.
+
+- [ ] **T1.17 — Web: componentes base accesibles**
+  - Requisitos: NFR-05, VENTA-01.4, NFR-04
+  - Archivos: `web/src/components/{Boton,Campo,CampoMonto,Selector,Modal,Confirmar,Avisos,Cargando,Vacio,ErrorCarga,Insignia,Paginacion}.tsx` y sus pruebas; `web/src/index.css` (tokens)
+  - Terminado cuando: hay pruebas que pasan para: `Campo` asocia la etiqueta y el error (`aria-describedby`); `CampoMonto` usa `inputmode="numeric"` y entrega un entero; `Modal` atrapa el foco y cierra con `Esc`; `Avisos` usa `aria-live`; los pares de color de los tokens tienen contraste ≥ 4,5:1.
+
+- [ ] **T1.18 — Web: sesión, login y cerrar sesión**
+  - Requisitos: AUTH-01, AUTH-03.3, AUTH-05, AUTH-06.2
+  - Archivos: `web/src/features/auth/{SesionProvider,useSesion,LoginPage,api}.ts(x)` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: el login muestra "Usuario o contraseña incorrectos" ante un 401; un `USUARIO_INACTIVO` global cierra la sesión; al arrancar con un refresh token guardado se restaura la sesión; cerrar sesión limpia los tokens y la caché.
+
+- [ ] **T1.19 — Web: cambio de contraseña, guardas, rutas y menú por rol**
+  - Requisitos: AUTH-02, AUTH-04, TURNO-01.4
+  - Archivos: `web/src/features/auth/{CambiarClavePage,guardas}.tsx`, `web/src/router.tsx`, `web/src/components/AppShell.tsx`, páginas provisionales para las rutas de fases futuras, `web/src/features/auth/guardas.test.tsx`
+  - Terminado cuando: hay pruebas que pasan para: con clave pendiente, solo se permite `/cambiar-clave`; un cajero en `/admin/*` va a su inicio; un admin en `/superadmin/*` va a su inicio; sin sesión → `/login` y vuelta a `state.desde`; el menú muestra las opciones según el rol.
+
+- [ ] **T1.20 — E2E: configuración de Playwright y prueba de humo**
+  - Requisitos: NFR-09.6, AUTH-02, AUTH-04
+  - Archivos: `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/ayudas.ts`, `e2e/permisos.spec.ts` (primera parte)
+  - Terminado cuando: `npm run test:e2e` levanta la API y la web y pasa: login de `cajero1` → pantalla de inicio; `cajero1` en `/admin/tablero` → redirigido; un usuario con clave pendiente es llevado a cambiarla; en Pixel 7 y en escritorio.
+
+**⏸ Alto de fase 1:** resumen y cómo probar el login con los usuarios de la semilla.
+
+---
+
+## Fase 2 — Usuarios y productos
+
+- [ ] **T2.01 — Microservicio: listar y crear usuarios**
+  - Requisitos: USR-01, USR-04, USR-06, NFR-11.4
+  - Archivos: `api/src/rutas/usuarios.ts`, `api/test/usuarios.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: un admin → `403`; un superadmin crea un usuario → el login con la clave temporal funciona y `debe_cambiar_clave = true`; usuario duplicado → `409 USUARIO_EXISTE`; usuario inválido o clave corta → `400`; filtros de la lista por rol y estado; auditoría `usuario_creado` sin la clave.
+
+- [ ] **T2.02 — Microservicio: editar, activar/desactivar y restablecer clave**
+  - Requisitos: USR-02, USR-03, AUTH-03.1, AUTH-03.4
+  - Archivos: `api/src/rutas/usuarios.ts`, `api/test/usuarios.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: cambio de rol aplicado en la siguiente petición; desactivar → el login falla y el refresh falla; reactivar → el login funciona; último superadmin → `409` **sin ban aplicado**; restablecer → `debe_cambiar_clave = true` y funciona la clave nueva. El caso `TURNO_ABIERTO` por la API se cubre en T3.04.
+
+- [ ] **T2.03 — Web: pantalla de usuarios**
+  - Requisitos: USR-01, USR-02, USR-06, NFR-04
+  - Archivos: `web/src/features/usuarios/{UsuariosPage,UsuarioDialog,api}.ts(x)` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: la lista con filtros; el formulario de creación valida con el esquema compartido; los errores `ULTIMO_SUPERADMIN` y `TURNO_ABIERTO` muestran su mensaje; restablecer pide confirmación. Además se verifica a mano con `super` en el navegador.
+
+- [ ] **T2.04 — Migración: buckets y políticas de Storage**
+  - Requisitos: PROD-03.2, MOV-01.3, MOV-05.2, NFR-03
+  - Archivos: `supabase/migrations/20261201000700_storage.sql`, `supabase/tests/10_storage.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: los buckets existen con su límite y sus tipos; un cajero no escribe en `productos`; un cajero no lee la carpeta de recibos de otro usuario; un admin sí la lee; nadie borra recibos.
+
+- [ ] **T2.05 — Microservicio: productos (listar, categorías, crear, editar)**
+  - Requisitos: PROD-01, PROD-02, PROD-04, PROD-05, VENTA-01.1
+  - Archivos: `api/src/rutas/productos.ts`, `api/test/productos.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: un cajero ve solo los activos y `todos=1` no le devuelve inactivos; un admin ve todos; un cajero no puede crear ni editar (`403`); precio 0 → `400`; `foto_url` se construye con la URL pública; cambio de precio auditado.
+
+- [ ] **T2.06 — Microservicio: subir y quitar foto de producto**
+  - Requisitos: PROD-03.2, PROD-03.3, PROD-03.4
+  - Archivos: `api/src/rutas/productos.ts`, `api/src/lib/imagenes.ts`, `api/test/archivos.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: un tipo no permitido o más de 1 MiB → `400 IMAGEN_INVALIDA`; subir guarda `foto_path`; reemplazar borra el archivo anterior; `DELETE` deja `foto_path = null` y borra el archivo.
+
+- [ ] **T2.07 — Web: compresión de imágenes**
+  - Requisitos: PROD-03.1, PROD-03.4, NFR-03.2
+  - Archivos: `web/src/lib/imagenes.ts`, `web/src/lib/imagenes.test.ts`
+  - Terminado cuando: hay pruebas que pasan (con `canvas` y `createImageBitmap` simulados) para: escala a un lado máximo de 800 px; baja la calidad hasta quedar por debajo de 150 KB; usa JPEG si `toBlob` no produce WebP; rechaza los archivos que no son imagen y los de más de 10 MB.
+
+- [ ] **T2.08 — Web: lista y formulario de productos**
+  - Requisitos: PROD-01, PROD-02, PROD-03, PROD-04, PROD-05
+  - Archivos: `web/src/features/productos/{ProductosPage,ProductoFormPage,api}.ts(x)` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: buscador y filtros por categoría y estado; categoría con sugerencias; aviso de nombre duplicado; activar y desactivar; marcador con la inicial si no hay foto; si la foto falla, el producto queda guardado y se avisa. Además se verifica a mano subiendo una foto desde el celular (tamaño resultante cercano a 100 KB).
+
+**⏸ Alto de fase 2.**
+
+---
+
+## Fase 3 — Caja
+
+- [ ] **T3.01 — Migración: abrir, cerrar y resumir turnos**
+  - Requisitos: TURNO-01..06, TURNO-08
+  - Archivos: `supabase/migrations/20261201000520_turnos.sql`, `supabase/tests/05_cierre_turno.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: `abrir_turno` (base negativa, `TURNO_YA_ABIERTO`); `cerrar_turno` (`cerrado` frente a `cerrado_pendiente` con un egreso pendiente insertado directamente; un admin no cierra el turno ajeno → `TURNO_NO_PERMITIDO`; contado negativo); `resumen_turno` en vista limitada (cajero, turno abierto: sin esperado ni métodos) y completa; `recalcular_turno` pasa a `cerrado` cuando no quedan pendientes.
+
+- [ ] **T3.02 — Migración: `registrar_venta`**
+  - Requisitos: VENTA-03, VENTA-04, VENTA-06, VENTA-07, PROD-02.3
+  - Archivos: `supabase/migrations/20261201000530_ventas.sql`, `supabase/tests/03_registrar_venta.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: `PAGOS_NO_CUADRAN` sin filas nuevas en ventas, ítems ni pagos; idempotencia (2 llamadas → 1 venta, `repetida`); `PRECIO_CAMBIO`; `PRODUCTO_INACTIVO`; `SIN_TURNO`; `ITEMS_INVALIDOS` (vacío, repetido, cantidad 0 o 1000); `PAGO_DUPLICADO`; nombre y precio copiados; total del servidor; `numero` consecutivo.
+
+- [ ] **T3.03 — pgTAP: escenarios del cálculo del esperado**
+  - Requisitos: TURNO-04, NFR-09.1
+  - Archivos: `supabase/tests/04_calculo_esperado.test.sql`
+  - Terminado cuando: pasan los 8 escenarios del diseño 11.1 (los movimientos y anulaciones se insertan directamente hasta la fase 4).
+
+- [ ] **T3.04 — Microservicio: rutas de turnos**
+  - Requisitos: TURNO-01..08, REP-05.1, USR-02.7
+  - Archivos: `api/src/rutas/turnos.ts`, `api/test/turnos.test.ts`, `api/test/usuarios.test.ts` (se amplía)
+  - Terminado cuando: hay pruebas que pasan para: abrir → `201`; abrir otro → `409`; cerrar → resumen completo; resumen de un cajero con turno abierto → vista limitada; listas paginadas con `X-Total-Count`; `GET /turnos` de un cajero → `403`; desactivar por la API a un usuario con turno abierto → `409 TURNO_ABIERTO` y el usuario no queda baneado.
+
+- [ ] **T3.05 — Microservicio: registrar y consultar ventas**
+  - Requisitos: VENTA-03..06, REP-01.4
+  - Archivos: `api/src/rutas/ventas.ts`, `api/test/ventas.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: `201` nueva; `200` repetida; `400 PAGOS_NO_CUADRAN`; cuerpo inválido → `400 VALIDACION` sin llamar a la base de datos (con un cliente espía); `409 PRECIO_CAMBIO` con detalle; `GET /ventas/:id` del cajero sin pagos y del admin con pagos.
+
+- [ ] **T3.06 — Web: abrir turno y redirección de inicio**
+  - Requisitos: TURNO-01, TURNO-02, TURNO-07.1
+  - Archivos: `web/src/features/turnos/{AbrirTurnoPage,RequiereTurno,api}.ts(x)`, `web/src/router.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: sin turno → `/turno/abrir`; con turno → `/venta`; aviso de turno de un día anterior; validación de la base.
+
+- [ ] **T3.07 — Web: carrito**
+  - Requisitos: VENTA-01.2, VENTA-01.3, AUTH-06.2
+  - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx}` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para el reducer (agregar suma 1, cantidad de 1 a 999, quitar, vaciar, total) y la persistencia por usuario en `localStorage`, tolerante a fallos.
+
+- [ ] **T3.08 — Web: pantalla de venta**
+  - Requisitos: VENTA-01, PROD-02.2, NFR-02.2
+  - Archivos: `web/src/features/ventas/{VentaPage,CuadriculaProductos,PanelCarrito}.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: buscador sin tildes; filtro por categoría; "Cobrar" deshabilitado con el carrito vacío. Además se revisa a mano a 360 px (2 columnas, sin scroll horizontal, zonas táctiles de al menos 44 px).
+
+- [ ] **T3.09 — Web: modal de cobro con pago mixto**
+  - Requisitos: VENTA-02, VENTA-03, VENTA-05, VENTA-06, VENTA-04.5
+  - Archivos: `web/src/features/ventas/CobrarModal.tsx`, `web/src/features/ventas/CobrarModal.test.tsx`
+  - Terminado cuando: hay pruebas que pasan para: atajos de billetes y cambio; "Exacto"; agregar un método propone el saldo; transferencia exige subtipo; no se puede confirmar si no cuadra; botón deshabilitado mientras envía; la misma clave en el reintento; `PRECIO_CAMBIO` actualiza el carrito; éxito → aviso "Venta #N" y carrito vacío.
+
+- [ ] **T3.10 — Web: Mi turno**
+  - Requisitos: REP-05.1, TURNO-03.1
+  - Archivos: `web/src/features/turnos/MiTurnoPage.tsx`, `web/src/features/ventas/DetalleVenta.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: lista de ventas con el total general; **no** aparecen el esperado ni los totales por método; detalle de una venta con sus ítems.
+
+- [ ] **T3.11 — Web: cierre ciego y resumen**
+  - Requisitos: TURNO-03, TURNO-06, TURNO-08
+  - Archivos: `web/src/features/turnos/{CerrarTurnoPage,ResumenTurno}.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: la pantalla de cierre solo pide el contado; la confirmación muestra el monto digitado; el resumen muestra los métodos, el desglose de transferencias, el esperado, el contado y la etiqueta Sobrante, Faltante o Cuadrado con texto.
+
+- [ ] **T3.12 — E2E: turno del cajero**
+  - Requisitos: VENTA-05, TURNO-03, NFR-09.6 (parcial)
+  - Archivos: `e2e/caja.spec.ts`
+  - Terminado cuando: pasa en Pixel 7: `cajero1` abre turno, vende en efectivo, por transferencia y mixto, y cierra a ciegas; el resumen muestra la diferencia esperada.
+
+**⏸ Alto de fase 3.**
+
+---
+
+## Fase 4 — Aprobaciones
+
+- [ ] **T4.01 — Migración: registrar y revisar movimientos**
+  - Requisitos: MOV-01..04, ANUL-03.2, TURNO-05.3, NFR-01.2
+  - Archivos: `supabase/migrations/20261201000540_movimientos.sql`, `supabase/tests/07_movimientos.test.sql`, `supabase/tests/02_permisos_cajero.test.sql` (se amplía), `supabase/tests/05_cierre_turno.test.sql` (se amplía)
+  - Terminado cuando: hay pgTAP que pasa para: estado según el rol; ingreso de un cajero → `SIN_PERMISO`; sin turno propio → `SIN_TURNO`; `SOPORTE_INVALIDO`; devoluciones (`DEVOLUCION_NO_APLICA`, `DEVOLUCION_EXCEDE`); `YA_REVISADO`; rechazo sin motivo; **un cajero no puede aprobar egresos**; aprobar el último pendiente recalcula el turno y lo pasa a `cerrado`.
+
+- [ ] **T4.02 — Migración: anulaciones**
+  - Requisitos: ANUL-01..04, TURNO-05.3, NFR-01.2
+  - Archivos: `supabase/migrations/20261201000550_anulaciones.sql`, `supabase/tests/06_anulaciones.test.sql`, `supabase/tests/02_permisos_cajero.test.sql` (se amplía)
+  - Terminado cuando: hay pgTAP que pasa para: transiciones válidas e inválidas; `TURNO_CERRADO`; un cajero sobre una venta ajena → `SIN_PERMISO`; **un cajero no puede anular**; `YA_REVISADO`; el rechazo conserva los motivos; anular en un turno `cerrado_pendiente` recalcula; auditoría escrita. `04_calculo_esperado` sigue pasando usando ahora las funciones reales.
+
+- [ ] **T4.03 — Migración: bandeja y contador de pendientes**
+  - Requisitos: REP-01.1, REP-01.2
+  - Archivos: `supabase/migrations/20261201000600_pendientes.sql`, `supabase/tests/11_pendientes.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: la unión de los dos tipos ordenada del más antiguo al más reciente; un cajero → `SIN_PERMISO`; el contador cuadra con la lista.
+
+- [ ] **T4.04 — Microservicio: movimientos, recibos y mis solicitudes**
+  - Requisitos: MOV-01..05, REP-05.2
+  - Archivos: `api/src/rutas/movimientos.ts`, `api/test/movimientos.test.ts`, `api/test/archivos.test.ts` (se amplía)
+  - Terminado cuando: hay pruebas que pasan para: subir un recibo → `soporte_path` en la carpeta del usuario; registrar un egreso de cajero → `pendiente`; URL firmada para el dueño y para el admin, y otro cajero → `403`; revisar → `200` o `409 YA_REVISADO`; mis solicitudes incluye las rechazadas con su motivo.
+
+- [ ] **T4.05 — Microservicio: anulaciones y pendientes**
+  - Requisitos: ANUL-02, REP-01
+  - Archivos: `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `api/test/anulaciones.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: solicitar, resolver y anular con sus códigos HTTP; un cajero en `resolver` o `anular` → `403`; `GET /pendientes` y `/contador`.
+
+- [ ] **T4.06 — Web: registrar egreso, ingreso y devolución**
+  - Requisitos: MOV-01, MOV-02, MOV-04, ANUL-03.2, MOV-05
+  - Archivos: `web/src/features/movimientos/{RegistrarMovimientoDialog,VerRecibo,api}.tsx` y sus pruebas; botón visible en `MiTurnoPage`
+  - Terminado cuando: hay pruebas que pasan para: la opción de ingreso solo aparece para admin; la foto del recibo es opcional y, si falla la subida, se ofrece guardar sin foto; la devolución exige la venta y limita el monto; el recibo se abre con la URL firmada.
+
+- [ ] **T4.07 — Web: solicitar anulación y mis solicitudes**
+  - Requisitos: ANUL-02.1, ANUL-03.1, REP-05.2
+  - Archivos: `web/src/features/ventas/SolicitarAnulacionDialog.tsx`, `web/src/features/turnos/MisSolicitudesPage.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: el motivo es obligatorio; se muestra el estado de cada solicitud (pendiente, aprobada, rechazada con su motivo); una venta de turno cerrado sugiere la devolución.
+
+- [ ] **T4.08 — Web: bandeja de pendientes y contador**
+  - Requisitos: REP-01, MOV-03, ANUL-02.3, ANUL-02.4
+  - Archivos: `web/src/features/reportes/{PendientesPage,api}.tsx`, `web/src/components/AppShell.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: orden y tipos; aprobar o rechazar quita el elemento sin recargar; el rechazo exige motivo; `YA_REVISADO` refresca la lista; el contador del menú se actualiza; se ve el detalle de la venta y el recibo.
+
+**⏸ Alto de fase 4.**
+
+---
+
+## Fase 5 — Reportes
+
+- [ ] **T5.01 — Migración: tablero**
+  - Requisitos: REP-02
+  - Archivos: `supabase/migrations/20261201000610_tablero.sql`, `supabase/tests/12_tablero.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para: totales por método, por usuario y por producto con datos conocidos; anuladas excluidas y contadas aparte; ticket promedio; límites del rango en Bogotá; `RANGO_INVALIDO`; un cajero → `SIN_PERMISO`.
+
+- [ ] **T5.02 — Microservicio: tablero, historial de turnos, exportación y auditoría**
+  - Requisitos: REP-02, REP-03, REP-04, AUD-03
+  - Archivos: `api/src/rutas/reportes.ts`, `api/test/reportes.test.ts`
+  - Terminado cuando: hay pruebas que pasan para: `GET /tablero`; `GET /turnos` con filtros; `GET /exportar/:tabla` para las 5 tablas, paginado de 1000 en 1000, con fechas en Bogotá y nombres resueltos (tabla inválida → `400`); `GET /auditoria` con filtros; un cajero → `403` en todas.
+
+- [ ] **T5.03 — Web: selector de rango y tablero**
+  - Requisitos: REP-02, REP-02.4
+  - Archivos: `web/src/components/RangoFechas.tsx`, `web/src/lib/fechas.ts`, `web/src/features/reportes/TableroPage.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: atajos hoy, ayer, 7 días y este mes calculados en Bogotá; el tablero muestra todas las secciones de REP-02.1.
+
+- [ ] **T5.04 — Web: historial y detalle de turnos**
+  - Requisitos: REP-03, TURNO-07.2, ANUL-02.3
+  - Archivos: `web/src/features/reportes/{TurnosPage,TurnoDetallePage}.tsx` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: filtros y paginación; diferencia con texto y color; los turnos abiertos muestran su antigüedad; el detalle incluye el resumen completo, las ventas con sus pagos, los movimientos y la acción "Anular venta" con motivo.
+
+- [ ] **T5.05 — Web: exportar a Excel**
+  - Requisitos: REP-04, NFR-08.2
+  - Archivos: `web/src/features/reportes/{ExportarPage,exportar}.ts(x)` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: el libro tiene 5 hojas con sus encabezados; los montos son numéricos con formato de pesos; el nombre del archivo es correcto; aviso si no hay datos; `exceljs` queda en un chunk aparte (se verifica en el reporte de build).
+
+- [ ] **T5.06 — Web: auditoría**
+  - Requisitos: AUD-03
+  - Archivos: `web/src/features/reportes/{AuditoriaPage,textosAuditoria}.ts(x)` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para: cada `accion` del diseño 2.3 tiene su texto legible; filtros por fecha, usuario y acción.
+
+- [ ] **T5.07 — E2E: día completo y permisos**
+  - Requisitos: NFR-09.6, NFR-11.2, NFR-01
+  - Archivos: `e2e/dia-completo.spec.ts`, `e2e/permisos.spec.ts` (se completa)
+  - Terminado cuando: pasa el flujo de 9 pasos del diseño 11.4 en Pixel 7 y en escritorio (esperado $52.000, diferencia +$10.000 Sobrante); `permisos.spec` confirma que no hay peticiones a `*.supabase.co` salvo las fotos públicas.
+
+- [ ] **T5.08 — Cierre de calidad**
+  - Requisitos: NFR-04, NFR-05, NFR-08, NFR-09.7
+  - Archivos: `shared/src/errores.test.ts` (cobertura frente a las migraciones y la API); ajustes donde haga falta
+  - Terminado cuando: la prueba de cobertura del catálogo pasa; se revisa a mano la navegación por teclado en escritorio de todas las pantallas; el bundle inicial pesa menos de 300 KB gzip; `npm run build`, `npm test`, `npm run test:db` y `npm run test:e2e` pasan sin advertencias.
+
+**⏸ Alto de fase 5.**
+
+---
+
+## Fase 6 — Despliegue
+
+- [ ] **T6.01 — Script para crear el superadmin**
+  - Requisitos: USR-05.2, NFR-06.2
+  - Archivos: `scripts/crear-superadmin.mjs`
+  - Terminado cuando: ejecutado contra el Supabase local con las variables de la terminal, crea un superadmin que puede entrar y queda obligado a cambiar la clave; sin las variables, falla con un mensaje claro; no escribe secretos en disco.
+
+- [ ] **T6.02 — README: desarrollo local**
+  - Requisitos: definición de terminado
+  - Archivos: `README.md`
+  - Terminado cuando: el README explica, desde un clon limpio, los requisitos previos (Node, Docker, Supabase CLI), `supabase start`, cómo llenar `.dev.vars` y `.env.local`, `npm run dev:api` y `dev:web`, los usuarios de la semilla y cómo correr cada tipo de prueba. Se verifica siguiéndolo paso a paso en una carpeta nueva.
+
+- [ ] **T6.03 — README: despliegue en planes gratuitos**
+  - Requisitos: NFR-03, NFR-06, NFR-10, NFR-11, riesgos 12
+  - Archivos: `README.md`, `api/wrangler.toml` (orígenes de producción)
+  - Terminado cuando: el README cubre paso a paso:
+    1. Crear el proyecto en Supabase Free: región, desactivar registro y confirmación de correo, subir el límite de inicios de sesión.
+    2. `supabase link` y `supabase db push`.
+    3. Worker: `wrangler login`, los 3 secretos y `npm run deploy:api`.
+    4. Cloudflare Pages: directorio `web`, comando de build y `VITE_API_URL`.
+    5. Agregar el dominio de Pages a `ORIGENES_PERMITIDOS` y volver a desplegar.
+    6. Crear el superadmin.
+    7. Lista de verificación de instalación en Android e iOS.
+    8. Reactivar el proyecto si se pausa, y respaldo manual con Exportar.
+
+- [ ] **T6.04 — Verificación final de la definición de terminado**
+  - Requisitos: todos
+  - Archivos: `specs/tasks.md`
+  - Terminado cuando: todas las tareas están marcadas; todas las suites pasan; `npm run build` sin advertencias de TypeScript; `wrangler deploy --dry-run` pasa. Queda una lista de verificación manual para el dueño: instalar desde Chrome Android, Lighthouse PWA, y un cobro típico en menos de 15 s cronometrado en el celular.
+
+**⏸ Alto de fase 6.**
+
+---
+
+## Fase 7 — Opcional (solo si se pide)
+
+No se ejecuta sin una solicitud explícita. Si se pide, primero se especifica en `requirements.md` y `design.md`.
+
+- [ ] T7.01 — Cola de ventas sin conexión en IndexedDB, con reenvío idempotente (ya soportado por `clave_idempotencia`).
+- [ ] T7.02 — Respaldo nocturno automático (Cron Trigger del Worker que exporta a Storage o a un correo).

@@ -23,8 +23,8 @@ begin
           case when p_estado = 'anulada' then 'Prueba' end, case when p_estado = 'anulada' then u end, case when p_estado = 'anulada' then p_cuando end,
           case when p_estado = 'anulada' then u end, case when p_estado = 'anulada' then p_cuando end)
   returning id into v;
-  insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal)
-  select v, (e->>0)::uuid, p.nombre, (e->>1)::int, (e->>2)::bigint, (e->>1)::int * (e->>2)::bigint
+  insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal)
+  select v, (e->>0)::uuid, p.nombre, (e->>1)::int, (e->>2)::bigint, (e->>2)::bigint, (e->>1)::int * (e->>2)::bigint
     from jsonb_array_elements(p_items) e join public.productos p on p.id = (e->>0)::uuid;
   insert into public.pagos (venta_id, metodo, subtipo, monto)
   select v, (e->>0)::public.metodo_pago, (e->>2)::public.subtipo_transferencia, (e->>1)::bigint from jsonb_array_elements(p_pagos) e;

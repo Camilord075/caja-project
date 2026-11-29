@@ -26,8 +26,8 @@ insert into public.ventas (clave_idempotencia, turno_id, usuario_id, total) valu
   (gen_random_uuid(), :'ta', :'a', 1000) returning id as va \gset
 insert into public.ventas (clave_idempotencia, turno_id, usuario_id, total) values
   (gen_random_uuid(), :'tb', :'b', 1000) returning id as vb \gset
-insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal) values
-  (:'va', :'p1', 'Activo', 1, 1000, 1000), (:'vb', :'p1', 'Activo', 1, 1000, 1000);
+insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal) values
+  (:'va', :'p1', 'Activo', 1, 1000, 1000, 1000), (:'vb', :'p1', 'Activo', 1, 1000, 1000, 1000);
 insert into public.pagos (venta_id, metodo, monto) values (:'va', 'efectivo', 1000), (:'vb', 'efectivo', 1000);
 insert into public.movimientos (turno_id, tipo, concepto, monto, metodo, estado, registrado_por) values
   (:'ta', 'egreso', 'Hielo A', 500, 'efectivo', 'pendiente', :'a'),

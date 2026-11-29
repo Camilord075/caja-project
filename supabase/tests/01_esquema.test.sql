@@ -33,8 +33,8 @@ select id as t from public.turnos where usuario_id = :'u' \gset
 insert into public.ventas (clave_idempotencia, turno_id, usuario_id, total)
 values (gen_random_uuid(), :'t', :'u', 7000) returning id as v \gset
 
-select throws_ok(format($$ insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_unitario, subtotal)
-  values (%L, %L, 'Empanada', 2, 3500, 6000) $$, :'v', :'p'), '23514', null, 'subtotal incoherente rechazado');
+select throws_ok(format($$ insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal)
+  values (%L, %L, 'Empanada', 2, 3500, 3500, 6000) $$, :'v', :'p'), '23514', null, 'subtotal incoherente rechazado');
 
 select throws_ok(format($$ insert into public.pagos (venta_id, metodo, monto) values (%L, 'transferencia', 7000) $$, :'v'),
   '23514', null, 'transferencia sin subtipo rechazada');

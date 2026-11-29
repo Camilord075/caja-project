@@ -414,7 +414,7 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
   - Archivos: `shared/src/rebajas.ts`, `shared/src/rebajas.test.ts`, `shared/src/errores.ts`
   - Terminado cuando: hay pruebas que pasan para `precioMinimoRebaja`, `esRebajaValida` y `porcentajeRebaja` con la tabla de casos de §14.1 (borde exacto del 40 %, un peso menos, rebaja igual al precio, precio $1); `REBAJA_INVALIDA` está en el catálogo con HTTP 400.
 
-- [ ] **T9.02 — Migración: rebajas en ventas, auditoría y tablero**
+- [x] **T9.02 — Migración: rebajas en ventas, auditoría y tablero**
   - Requisitos: VENTA-04.2, VENTA-04.3, VENTA-08.3..5, VENTA-08.9, VENTA-08.11, REP-02.5, AUD-01
   - Archivos: `supabase/migrations/20261201000900_rebajas.sql`, `supabase/tests/13_rebajas.test.sql`, `shared/src/database.ts`
   - Terminado cuando: hay pgTAP que pasa para:

@@ -322,7 +322,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `e2e/dia-completo.spec.ts`, `e2e/permisos.spec.ts` (se completa)
   - Terminado cuando: pasa el flujo de 9 pasos del diseño 11.4 en Pixel 7 y en escritorio (esperado $52.000, diferencia +$10.000 Sobrante); `permisos.spec` confirma que no hay peticiones a `*.supabase.co` salvo las fotos públicas.
 
-- [ ] **T5.08 — Cierre de calidad**
+- [x] **T5.08 — Cierre de calidad**
   - Requisitos: NFR-04, NFR-05, NFR-08, NFR-09.7
   - Archivos: `shared/src/errores.test.ts` (cobertura frente a las migraciones y la API); ajustes donde haga falta
   - Terminado cuando: la prueba de cobertura del catálogo pasa; se revisa a mano la navegación por teclado en escritorio de todas las pantallas; el bundle inicial pesa menos de 300 KB gzip; `npm run build`, `npm test`, `npm run test:db` y `npm run test:e2e` pasan sin advertencias.

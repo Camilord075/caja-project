@@ -19,6 +19,7 @@ import { CampoMonto } from '../../components/CampoMonto';
 import { Modal } from '../../components/Modal';
 import { Selector } from '../../components/Selector';
 import { ErrorApi, mensajeDeError } from '../../lib/api';
+import { marcarCobro } from '../../lib/cobroEnCurso';
 import { useSesion } from '../auth/useSesion';
 import { claves as clavesProductos } from '../productos/api';
 import { useCarrito } from './CarritoProvider';
@@ -48,6 +49,12 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
   const { mostrar } = useAvisos();
   const total = carrito.total;
   const siguiente = useRef(2);
+
+  // NFR-02.3: mientras se cobra, la app no se recarga por una actualización.
+  useEffect(() => {
+    marcarCobro(true);
+    return () => marcarCobro(false);
+  }, []);
 
   const [filas, setFilas] = useState<Fila[]>([{ clave: 1, metodo: 'efectivo', monto: total }]);
   const [recibido, setRecibido] = useState<number | null>(null);

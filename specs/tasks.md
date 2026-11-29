@@ -53,7 +53,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/migrations/20261201000100_esquema.sql`, `supabase/tests/_ayudas.psql`, `supabase/tests/01_esquema.test.sql`
   - Terminado cuando: `npm run test:db` pasa con pruebas de: existencia de tablas y enums; el índice único impide dos turnos abiertos del mismo usuario; los checks rechazan precio 0, subtotal incoherente, transferencia sin subtipo e ingreso pendiente.
 
-- [ ] **T1.07 — Migración: esquema `interno` y funciones auxiliares**
+- [x] **T1.07 — Migración: esquema `interno` y funciones auxiliares**
   - Requisitos: AUTH-02.4, AUTH-03.2, TURNO-04, AUD-01.2, REP-02.3
   - Archivos: `supabase/migrations/20261201000200_interno.sql`, `supabase/tests/01_esquema.test.sql` (se amplía)
   - Terminado cuando: hay pgTAP que pasa para `usuario_operativo` (lanza `NO_AUTENTICADO`, `USUARIO_INACTIVO` y `CLAVE_PENDIENTE`), `es_admin`, `perfil_activo`, `calcular_esperado` (un caso simple con inserción directa), `rango_bogota` (límites a la medianoche de Bogotá y `RANGO_INVALIDO`) y `auditar`.

@@ -1,0 +1,43 @@
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import type { Entorno } from './env';
+import { ErrorApi } from './lib/errores';
+import { cors } from './middleware/cors';
+import { registro } from './middleware/registro';
+import { salud } from './rutas/salud';
+
+/** Convierte cualquier error en { codigo, mensaje } sin filtrar detalles técnicos (NFR-04). */
+function aErrorApi(err: unknown): ErrorApi {
+  if (err instanceof ErrorApi) return err;
+  if (err instanceof SyntaxError) return new ErrorApi('DATOS_INVALIDOS');
+  if (err instanceof HTTPException && err.status === 400) return new ErrorApi('DATOS_INVALIDOS');
+  return new ErrorApi('INTERNO');
+}
+
+/**
+ * Crea la app del microservicio caja-api.
+ * `extender` permite a las pruebas agregar rutas sobre el mismo middleware.
+ */
+export function crearApp(extender?: (app: Hono<Entorno>) => void) {
+  const app = new Hono<Entorno>().basePath('/v1');
+
+  app.use('*', registro);
+  app.use('*', cors);
+
+  app.route('/', salud);
+
+  extender?.(app);
+
+  app.notFound((c) => c.json(new ErrorApi('NO_ENCONTRADO').cuerpo(), 404));
+  app.onError((err, c) => {
+    const e = aErrorApi(err);
+    if (e.codigo === 'INTERNO') {
+      // Solo el nombre y el mensaje técnico; nunca el cuerpo de la petición.
+      console.error(JSON.stringify({ error: err instanceof Error ? `${err.name}: ${err.message}` : 'desconocido', ruta: c.req.path }));
+    }
+    return c.json(e.cuerpo(), e.http as ContentfulStatusCode);
+  });
+
+  return app;
+}

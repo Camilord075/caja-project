@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "shared"
+    "shared",
+    "api"
   ],
   "scripts": {
     "lint": "eslint .",
@@ -11,7 +12,9 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:db": "supabase test db",
-    "gen:types": "supabase gen types typescript --local > shared/src/database.ts"
+    "gen:types": "supabase gen types typescript --local > shared/src/database.ts",
+    "dev:api": "npm run dev -w api",
+    "deploy:api": "npm run deploy -w api"
   },
   "engines": {
     "node": ">=22"

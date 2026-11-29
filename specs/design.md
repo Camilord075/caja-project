@@ -803,7 +803,8 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 Traducciones que hace la API, además de los códigos propios:
 - PostgREST `42501` → `SIN_PERMISO`; `23505`, `23514`, `22P02` → `DATOS_INVALIDOS`; `PGRST301`, `PGRST303` o `401` → `TOKEN_EXPIRADO`.
 - Auth `invalid_credentials` → `CREDENCIALES_INVALIDAS`; `user_banned` → `USUARIO_INACTIVO`; `email_exists` → `USUARIO_EXISTE`; `refresh_token_not_found` o refresh inválido → `SESION_EXPIRADA`.
-- Errores de zod → `VALIDACION`, con `detalle.campos = { campo: mensaje }`.
+- Errores de zod → `400 VALIDACION`. `mensaje` = el mensaje en español del primer campo con error; `detalle = { campos: { campo: mensaje }, codigos: { campo: CODIGO } }`. Por ejemplo, una clave corta al crear un usuario da `codigo: 'VALIDACION'` y `detalle.codigos.clave = 'CLAVE_CORTA'`.
+- Orígenes no permitidos (cabecera `Origin` fuera de `ORIGENES_PERMITIDOS`) → `403 SIN_PERMISO`, sin cabeceras CORS **[NFR-11.5]**.
 - Cualquier otro → `500 INTERNO`, con el detalle solo en el log del Worker (sin datos sensibles).
 
 El catálogo vive en `shared/src/errores.ts`:

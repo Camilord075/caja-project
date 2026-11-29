@@ -78,7 +78,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `supabase/seed.sql`, `supabase/migrations/20261201000510_turno_actual.sql`, `shared/src/database.ts` (generado), script `gen:types`
   - Terminado cuando: `supabase db reset` carga sin errores los 4 usuarios y los 8 productos; un pgTAP de `turno_actual` devuelve `null` sin turno y el turno cuando existe; `npm run gen:types` genera el archivo y `npm run build -w shared` pasa.
 
-- [ ] **T1.12 — Microservicio: esqueleto Hono, CORS, logs y errores**
+- [x] **T1.12 — Microservicio: esqueleto Hono, CORS, logs y errores**
   - Requisitos: NFR-11.1, NFR-11.5, NFR-11.6, NFR-11.8
   - Archivos: `api/package.json`, `api/tsconfig.json`, `api/wrangler.toml`, `api/.dev.vars.example`, `api/vitest.config.ts`, `api/src/index.ts`, `api/src/env.ts`, `api/src/middleware/{cors,registro}.ts`, `api/src/lib/{supabase,errores,validar}.ts`, `api/src/rutas/salud.ts`, `api/test/{cors,errores}.test.ts`
   - Terminado cuando: las pruebas pasan (origen permitido y bloqueado, preflight, `desdePostgrest` y `desdeAuth` para cada familia de errores, desconocido → `500 INTERNO`, ruta inexistente → `404 NO_ENCONTRADO`); `npm run dev:api` responde `GET /v1/salud`; `wrangler deploy --dry-run` pasa.

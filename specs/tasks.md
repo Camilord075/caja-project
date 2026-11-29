@@ -399,7 +399,7 @@ Resultado de la corrida final, con la base reiniciada (`supabase db reset`):
   - Archivos: `README.md`
   - Terminado cuando: el README explica cómo crear los tokens, qué secretos y variables cargar en GitHub, cómo desactivar las compilaciones automáticas de Pages y cómo lanzar un despliegue a mano.
 
-- [ ] **T8.03 — Primera corrida en GitHub (con el dueño)**
+- [x] **T8.03 — Primera corrida en GitHub (con el dueño)**
   - Requisitos: NFR-12.1..4
   - Terminado cuando: con los secretos cargados, un push a `main` pasa las pruebas y despliega lo que cambió.
 

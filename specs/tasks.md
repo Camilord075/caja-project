@@ -448,11 +448,11 @@ Diseño: `design.md` §14. Cada tarea: pruebas primero, luego código, `- [x]` y
     - `actualizarPrecios` conserva la rebaja y `lineaInvalida` detecta la que quedó fuera de rango;
     - un carrito guardado con el formato anterior se descarta.
 
-- [ ] **T9.05 — Web: botón y diálogo de rebaja**
+- [x] **T9.05 — Web: botón y diálogo de rebaja**
   - Requisitos: VENTA-08.2, VENTA-08.5, VENTA-08.6, VENTA-01.4
   - Archivos: `web/src/features/ventas/CuadriculaProductos.tsx`, `DialogoRebaja.tsx`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:
-    - la tarjeta conserva `Agregar {nombre}, {precio}` y tiene el botón `Agregar {nombre} con rebaja`;
+    - la tarjeta conserva `Agregar {nombre}, {precio}` y tiene el botón `Rebaja para {nombre}`;
     - el contador suma todas las líneas del producto;
     - el diálogo muestra el rango y "Rebaja de $X (N %)";
     - "Agregar" queda deshabilitado fuera de rango y agrega una unidad con rebaja al confirmar (clic o Enter);

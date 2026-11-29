@@ -22,7 +22,51 @@ function montar() {
   );
 }
 
-const tarjetas = () => within(screen.getByRole('region', { name: 'Productos' })).getAllByRole('button').map((b) => b.getAttribute('aria-label')?.replace(/\u00a0/g, ' '));
+const tarjetas = () =>
+  within(screen.getByRole('region', { name: 'Productos' }))
+    .getAllByRole('button', { name: /^Agregar / })
+    .map((b) => b.getAttribute('aria-label')?.replace(/\u00a0/g, ' '));
+const n = (t: string | null) => (t ?? '').replace(/\u00a0/g, ' ');
+
+describe('VentaPage: precio de rebaja (VENTA-08)', () => {
+  it('cada tarjeta ofrece la rebaja con un botón táctil', async () => {
+    montar();
+    const rebaja = await screen.findByRole('button', { name: 'Rebaja para Empanada de carne' });
+    expect(rebaja.className).toMatch(/min-h-11/);
+    expect(within(screen.getByRole('region', { name: 'Productos' })).getAllByRole('button', { name: /^Rebaja para / })).toHaveLength(3);
+  });
+
+  it('agrega una unidad con rebaja en su propia línea y la tarjeta cuenta todas las unidades', async () => {
+    montar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rebaja para Empanada de carne' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Rebaja' });
+    await userEvent.type(within(dialogo).getByLabelText('Precio de rebaja'), '3000{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    const carrito = screen.getByRole('region', { name: 'Carrito' });
+    expect(within(carrito).getByLabelText('Cantidad de Empanada de carne (rebaja $ 3.000)')).toHaveValue('1');
+    expect(screen.getByTestId('total-venta')).toHaveTextContent('3.000');
+
+    const tarjeta = screen.getByRole('button', { name: /^Agregar Empanada de carne/ });
+    await userEvent.click(tarjeta);
+    expect(within(carrito).getByLabelText('Cantidad de Empanada de carne')).toHaveValue('1');
+    expect(n(screen.getByTestId('total-venta').textContent)).toMatch('6.500');
+    expect(within(tarjeta).getByText('2')).toBeInTheDocument();
+
+    // La misma rebaja otra vez se suma a su línea
+    await userEvent.click(screen.getByRole('button', { name: 'Rebaja para Empanada de carne' }));
+    await userEvent.type(screen.getByLabelText('Precio de rebaja'), '3000{Enter}');
+    expect(within(carrito).getByLabelText('Cantidad de Empanada de carne (rebaja $ 3.000)')).toHaveValue('2');
+    expect(within(tarjeta).getByText('3')).toBeInTheDocument();
+  });
+
+  it('cancelar la rebaja no agrega nada', async () => {
+    montar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Rebaja para Tinto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('region', { name: 'Carrito' })).toHaveTextContent('El carrito está vacío.');
+  });
+});
 
 describe('VentaPage (VENTA-01)', () => {
   it('muestra solo productos activos pidiéndolos sin todos=1', async () => {

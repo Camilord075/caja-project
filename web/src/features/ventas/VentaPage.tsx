@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { formatoCOP } from '@caja/shared/cop';
 import { sinTildes } from '@caja/shared/normalizar';
+import type { Producto } from '@caja/shared/tipos';
 import { Boton } from '../../components/Boton';
 import { ErrorCarga } from '../../components/ErrorCarga';
 import { Cargando, Vacio } from '../../components/Estados';
@@ -14,6 +15,7 @@ import { AvisoTurnoAntiguo } from '../turnos/AvisoTurnoAntiguo';
 import { useCarrito } from './CarritoProvider';
 import { CobrarModal } from './CobrarModal';
 import { CuadriculaProductos } from './CuadriculaProductos';
+import { DialogoRebaja } from './DialogoRebaja';
 import { BotonVaciar, PanelCarrito } from './PanelCarrito';
 
 /**
@@ -36,7 +38,13 @@ export function VentaPage() {
     const texto = sinTildes(busqueda.trim());
     return (consulta.data ?? []).filter((p) => (!categoria || p.categoria === categoria) && (!texto || sinTildes(p.nombre).includes(texto)));
   }, [consulta.data, busqueda, categoria]);
-  const cantidades = useMemo(() => new Map(carrito.items.map((i) => [i.producto_id, i.cantidad])), [carrito.items]);
+  // Unidades por producto sumando sus líneas (precio establecido y rebajas).
+  const cantidades = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const i of carrito.items) m.set(i.producto_id, (m.get(i.producto_id) ?? 0) + i.cantidad);
+    return m;
+  }, [carrito.items]);
+  const [rebajando, setRebajando] = useState<Producto | null>(null);
   const vacio = carrito.items.length === 0;
 
   function cobrar() {
@@ -95,7 +103,7 @@ export function VentaPage() {
           ) : visibles.length === 0 ? (
             <Vacio>No hay productos que coincidan.</Vacio>
           ) : (
-            <CuadriculaProductos productos={visibles} cantidades={cantidades} alAgregar={carrito.agregar} />
+            <CuadriculaProductos productos={visibles} cantidades={cantidades} alAgregar={carrito.agregar} alRebajar={setRebajando} />
           )}
         </div>
       </div>
@@ -159,6 +167,14 @@ export function VentaPage() {
         </>
       )}
 
+      <DialogoRebaja
+        producto={rebajando}
+        alCerrar={() => setRebajando(null)}
+        alAgregar={(rebaja) => {
+          if (rebajando) carrito.agregar(rebajando, rebaja);
+          setRebajando(null);
+        }}
+      />
       <CobrarModal abierto={cobrando} alCerrar={() => setCobrando(false)} />
     </div>
   );

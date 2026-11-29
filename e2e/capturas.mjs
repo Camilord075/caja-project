@@ -23,7 +23,7 @@ async function entrarYAbrirTurno(page) {
 }
 
 async function agregarAlgunos(page) {
-  const tarjetas = page.getByRole('region', { name: 'Productos' }).getByRole('button');
+  const tarjetas = page.getByRole('region', { name: 'Productos' }).getByRole('button', { name: /^Agregar / });
   await tarjetas.nth(0).click();
   await tarjetas.nth(0).click();
   await tarjetas.nth(2).click();

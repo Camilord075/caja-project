@@ -103,7 +103,7 @@ test.describe('pantallas de caja a 360 px (NFR-02.2, VENTA-01.4)', () => {
     expect(await sinScrollHorizontal()).toBe(true);
 
     // Dos columnas de productos a 360 px
-    const tarjetas = page.getByRole('region', { name: 'Productos' }).getByRole('button');
+    const tarjetas = page.getByRole('region', { name: 'Productos' }).getByRole('button', { name: /^Agregar / });
     const [a, b] = [await tarjetas.nth(0).boundingBox(), await tarjetas.nth(1).boundingBox()];
     expect(a!.y).toBe(b!.y);
     expect(a!.height).toBeGreaterThanOrEqual(44);

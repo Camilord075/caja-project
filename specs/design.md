@@ -1117,9 +1117,9 @@ Se agrega al catálogo de `shared/errores.ts`, y la prueba de cobertura de error
     - `actualizarPrecios(cambios)` cambia `precio_lista` y conserva `rebaja`. Las líneas que quedan fuera de rango se detectan con `lineaInvalida(i)` (derivado, no se guarda).
   - `esCarritoValido` rechaza el formato anterior (`precio`), así que un carrito viejo guardado en el dispositivo se descarta una sola vez.
 - **`CuadriculaProductos`:**
-  - La tarjeta deja de ser un único `<button>`: es un contenedor con el botón principal (`Agregar {nombre}, {precio}`, igual que hoy) y un botón secundario "Rebaja" (`aria-label="Agregar {nombre} con rebaja"`, 44 px de alto) al pie.
+  - La tarjeta deja de ser un único `<button>`: es un contenedor con el botón principal (`Agregar {nombre}, {precio}`, igual que hoy) y un botón secundario "Rebaja" (`aria-label="Rebaja para {nombre}"`, 44 px de alto) en la esquina inferior.
   - El contador de la tarjeta suma las unidades de todas las líneas del producto.
-- **`DialogoRebaja` (nuevo):** `Modal` (hoja en celular).
+- **`DialogoRebaja` (nuevo):** `Modal` titulado "Rebaja" (hoja en celular).
   - Muestra el nombre y el precio establecido, y un `CampoMonto` "Precio de rebaja" con `data-autofocus` y la ayuda "Entre $mínimo y $precio−1 · rebaja máxima 40 %".
   - En vivo: "Rebaja de $X (N %)".
   - "Agregar" queda deshabilitado mientras `!esRebajaValida`; con Enter se confirma.

@@ -175,7 +175,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
 
 ## Fase 3 — Caja
 
-- [ ] **T3.01 — Migración: abrir, cerrar y resumir turnos**
+- [x] **T3.01 — Migración: abrir, cerrar y resumir turnos**
   - Requisitos: TURNO-01..06, TURNO-08
   - Archivos: `supabase/migrations/20261201000520_turnos.sql`, `supabase/tests/05_cierre_turno.test.sql`
   - Terminado cuando: hay pgTAP que pasa para: `abrir_turno` (base negativa, `TURNO_YA_ABIERTO`); `cerrar_turno` (`cerrado` frente a `cerrado_pendiente` con un egreso pendiente insertado directamente; un admin no cierra el turno ajeno → `TURNO_NO_PERMITIDO`; contado negativo); `resumen_turno` en vista limitada (cajero, turno abierto: sin esperado ni métodos) y completa; `recalcular_turno` pasa a `cerrado` cuando no quedan pendientes.

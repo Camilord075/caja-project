@@ -88,7 +88,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/middleware/autenticacion.ts`, `api/src/rutas/auth.ts`, `api/test/auth.test.ts`, `api/test/ayudas.ts` (crea usuarios de prueba con la llave de servicio local)
   - Terminado cuando: hay pruebas que pasan para: login correcto → tokens + perfil; clave mala → `401 CREDENCIALES_INVALIDAS`; usuario inactivo → `403`; `refrescar` correcto, y con token inválido → `401 SESION_EXPIRADA`; `/yo` con token alterado → `401`; `salir` revoca el refresh token (un refresh posterior falla).
 
-- [ ] **T1.14 — Microservicio: `requiereRol` y cambiar contraseña**
+- [x] **T1.14 — Microservicio: `requiereRol` y cambiar contraseña**
   - Requisitos: AUTH-02, AUTH-04.4, NFR-11.4
   - Archivos: `api/src/middleware/rol.ts`, `api/src/rutas/auth.ts`, `api/test/auth.test.ts`, `api/test/permisos.test.ts`, `api/test/registro.test.ts`
   - Terminado cuando: hay pruebas que pasan para: `cambiar-clave` (actual incorrecta, igual, corta, éxito → `debe_cambiar_clave=false` y login con la nueva); `requiereRol` responde 403 a cajero, inactivo y clave pendiente (con una ruta de prueba); los logs no contienen la clave ni el token.

@@ -1,22 +1,14 @@
 import { Hono } from 'hono';
-import { esquemaLogin, esquemaRefrescar } from '@caja/shared/esquemas';
-import type { Perfil, RespuestaLogin, RespuestaRefrescar, RespuestaYo, Turno } from '@caja/shared/tipos';
+import { esquemaCambiarClave, esquemaLogin, esquemaRefrescar } from '@caja/shared/esquemas';
+import type { RespuestaLogin, RespuestaRefrescar, RespuestaYo, Turno } from '@caja/shared/tipos';
 import { usuarioACorreo } from '@caja/shared/usuario';
-import type { ClienteDb, Entorno } from '../env';
+import type { Entorno } from '../env';
 import { ErrorApi, desdeAuth, desdePostgrest } from '../lib/errores';
 import { subDelToken } from '../lib/jwt';
+import { COLUMNAS_PERFIL, leerPerfil } from '../lib/perfiles';
 import { clienteAnon, clienteServicio, clienteUsuario } from '../lib/supabase';
 import { validar } from '../lib/validar';
 import { autenticacion } from '../middleware/autenticacion';
-
-export const COLUMNAS_PERFIL = 'id, usuario, nombre, rol, activo, debe_cambiar_clave, creado_en';
-
-export async function leerPerfil(db: ClienteDb, id: string): Promise<Perfil> {
-  const { data, error } = await db.from('perfiles').select(COLUMNAS_PERFIL).eq('id', id).maybeSingle();
-  if (error) throw desdePostgrest(error);
-  if (!data) throw new ErrorApi('NO_AUTENTICADO');
-  return data;
-}
 
 export const auth = new Hono<Entorno>();
 
@@ -77,4 +69,39 @@ auth.get('/yo', autenticacion, async (c) => {
   const turnoActual = (turno.data as Turno | null)?.id ? (turno.data as Turno) : null;
   const respuesta: RespuestaYo = { perfil, turno_actual: turnoActual };
   return c.json(respuesta);
+});
+
+// AUTH-02: la clave y la marca debe_cambiar_clave cambian juntas en el servidor (design.md §7.3).
+auth.post('/auth/cambiar-clave', autenticacion, async (c) => {
+  const token = c.get('token');
+  // 1. Identidad verificada por Auth antes de usar la llave de servicio (NFR-11.4).
+  const { data: datosUsuario, error: errorUsuario } = await clienteAnon(c.env).auth.getUser(token);
+  if (errorUsuario || !datosUsuario.user?.email) throw errorUsuario ? desdeAuth(errorUsuario) : new ErrorApi('NO_AUTENTICADO');
+  const { id, email } = datosUsuario.user;
+
+  const servicio = clienteServicio(c.env);
+  const { data: perfil, error: errorPerfil } = await servicio.from('perfiles').select(COLUMNAS_PERFIL).eq('id', id).maybeSingle();
+  if (errorPerfil) throw desdePostgrest(errorPerfil);
+  if (!perfil) throw new ErrorApi('NO_AUTENTICADO');
+  if (!perfil.activo) throw new ErrorApi('USUARIO_INACTIVO');
+
+  // 2. Forma de la petición (CLAVE_CORTA, CLAVE_IGUAL).
+  const { actual, nueva } = validar(esquemaCambiarClave, await c.req.json());
+
+  // 3. Verifica la clave actual con un inicio de sesión aparte, que se cierra enseguida.
+  const verificacion = await clienteAnon(c.env).auth.signInWithPassword({ email, password: actual });
+  if (verificacion.error || !verificacion.data.session) throw new ErrorApi('CLAVE_ACTUAL_INCORRECTA');
+  await servicio.auth.admin.signOut(verificacion.data.session.access_token, 'local');
+
+  // 4. Cambia la clave y quita la marca.
+  const { error: errorClave } = await servicio.auth.admin.updateUserById(id, { password: nueva });
+  if (errorClave) throw desdeAuth(errorClave);
+  const { data: actualizado, error: errorMarca } = await servicio.rpc('admin_marcar_clave', {
+    p_actor: id,
+    p_id: id,
+    p_debe_cambiar: false,
+    p_accion: 'clave_cambiada',
+  });
+  if (errorMarca) throw desdePostgrest(errorMarca);
+  return c.json({ perfil: actualizado });
 });

@@ -1,0 +1,86 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { Producto } from '@caja/shared/tipos';
+import { esperarTitulo, llamadas, montarConSesion, turnoDePrueba } from '../../pruebas/montar';
+import { almacenMemoria, json } from '../../pruebas/servidorFalso';
+import { CarritoProvider } from './CarritoProvider';
+import { VentaPage } from './VentaPage';
+
+const productos: Producto[] = [
+  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: null },
+  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null },
+  { id: 'p3', nombre: 'Tinto', categoria: 'Bebidas', precio: 1500, activo: true, foto_url: null },
+];
+
+function montar() {
+  return montarConSesion(
+    <CarritoProvider usuarioId="u1" almacen={almacenMemoria()}>
+      <VentaPage />
+    </CarritoProvider>,
+    { turno: turnoDePrueba(), rutas: { 'GET /productos': () => json(productos) } },
+  );
+}
+
+const tarjetas = () => within(screen.getByRole('region', { name: 'Productos' })).getAllByRole('button').map((b) => b.getAttribute('aria-label')?.replace(/\u00a0/g, ' '));
+
+describe('VentaPage (VENTA-01)', () => {
+  it('muestra solo productos activos pidiéndolos sin todos=1', async () => {
+    const { fetch } = montar();
+    await esperarTitulo('Venta');
+    await screen.findByRole('button', { name: /Agregar Empanada de carne/ });
+    expect(llamadas(fetch, 'GET /productos')[0]!.url.searchParams.has('todos')).toBe(false);
+    expect(tarjetas()).toHaveLength(3);
+  });
+
+  it('busca sin importar mayúsculas ni tildes', async () => {
+    montar();
+    await screen.findByRole('button', { name: /Agregar Empanada/ });
+    await userEvent.type(screen.getByLabelText('Buscar producto'), 'LIMON');
+    expect(tarjetas()).toEqual(['Agregar Jugo de limón, $ 4.000']);
+  });
+
+  it('filtra por categoría con botones', async () => {
+    montar();
+    await screen.findByRole('button', { name: /Agregar Empanada/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Bebidas' }));
+    expect(screen.getByRole('button', { name: 'Bebidas' })).toHaveAttribute('aria-pressed', 'true');
+    expect(tarjetas()).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Todas' }));
+    expect(tarjetas()).toHaveLength(3);
+  });
+
+  it('tocar un producto lo agrega y tocarlo otra vez suma 1; el total se actualiza', async () => {
+    montar();
+    const empanada = await screen.findByRole('button', { name: /Agregar Empanada de carne/ });
+    await userEvent.click(empanada);
+    await userEvent.click(empanada);
+    await userEvent.click(screen.getByRole('button', { name: /Agregar Tinto/ }));
+    const carrito = screen.getByRole('region', { name: 'Carrito' });
+    expect(within(carrito).getByLabelText('Cantidad de Empanada de carne')).toHaveValue('2');
+    expect(screen.getByTestId('total-venta')).toHaveTextContent('8.500');
+    expect(within(empanada).getByText('2')).toBeInTheDocument();
+  });
+
+  it('edita la cantidad, quita productos y vacía el carrito', async () => {
+    montar();
+    await userEvent.click(await screen.findByRole('button', { name: /Agregar Tinto/ }));
+    const carrito = screen.getByRole('region', { name: 'Carrito' });
+    await userEvent.click(within(carrito).getByRole('button', { name: 'Agregar uno de Tinto' }));
+    expect(within(carrito).getByLabelText('Cantidad de Tinto')).toHaveValue('2');
+    const cantidad = within(carrito).getByLabelText('Cantidad de Tinto');
+    await userEvent.clear(cantidad);
+    await userEvent.type(cantidad, '12');
+    expect(screen.getByTestId('total-venta')).toHaveTextContent('18.000');
+    await userEvent.click(within(carrito).getByRole('button', { name: 'Quitar Tinto' }));
+    expect(within(carrito).getByText('El carrito está vacío.')).toBeInTheDocument();
+  });
+
+  it('Cobrar está deshabilitado con el carrito vacío (VENTA-01.5)', async () => {
+    montar();
+    await screen.findByRole('button', { name: /Agregar Tinto/ });
+    expect(screen.getByRole('button', { name: /Cobrar/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /Agregar Tinto/ }));
+    expect(screen.getByRole('button', { name: /Cobrar/ })).toBeEnabled();
+  });
+});

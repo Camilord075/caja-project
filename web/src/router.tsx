@@ -7,6 +7,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { SesionProvider } from './features/auth/SesionProvider';
 import { AbrirTurnoPage } from './features/turnos/AbrirTurnoPage';
 import { RequiereTurno } from './features/turnos/RequiereTurno';
+import { VentaPage } from './features/ventas/VentaPage';
 import type { ClienteApi } from './lib/api';
 
 /**
@@ -39,7 +40,7 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                     {
                       element: <RequiereTurno />,
                       children: [
-                        { path: '/venta', element: <Provisional titulo="Venta" fase={3} /> },
+                        { path: '/venta', element: <VentaPage /> },
                         { path: '/mi-turno', element: <Provisional titulo="Mi turno" fase={3} /> },
                         { path: '/turno/cerrar', element: <Provisional titulo="Cerrar turno" fase={3} /> },
                       ],

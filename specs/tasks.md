@@ -210,7 +210,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx}` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para el reducer (agregar suma 1, cantidad de 1 a 999, quitar, vaciar, total) y la persistencia por usuario en `localStorage`, tolerante a fallos.
 
-- [ ] **T3.08 — Web: pantalla de venta**
+- [x] **T3.08 — Web: pantalla de venta**
   - Requisitos: VENTA-01, PROD-02.2, NFR-02.2
   - Archivos: `web/src/features/ventas/{VentaPage,CuadriculaProductos,PanelCarrito}.tsx` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para: buscador sin tildes; filtro por categoría; "Cobrar" deshabilitado con el carrito vacío. Además se revisa a mano a 360 px (2 columnas, sin scroll horizontal, zonas táctiles de al menos 44 px).

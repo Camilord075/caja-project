@@ -9,6 +9,7 @@ import { auth } from './rutas/auth';
 import { productos } from './rutas/productos';
 import { salud } from './rutas/salud';
 import { turnos } from './rutas/turnos';
+import { ventas } from './rutas/ventas';
 import { usuarios } from './rutas/usuarios';
 
 /** Convierte cualquier error en { codigo, mensaje } sin filtrar detalles técnicos (NFR-04). */
@@ -34,6 +35,7 @@ export function crearApp(extender?: (app: Hono<Entorno>) => void) {
   app.route('/', usuarios);
   app.route('/', productos);
   app.route('/', turnos);
+  app.route('/', ventas);
 
   extender?.(app);
 

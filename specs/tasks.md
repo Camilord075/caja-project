@@ -195,7 +195,7 @@ Repositorio, Supabase local, esquema, RLS, microservicio, login, cambio de contr
   - Archivos: `api/src/rutas/turnos.ts`, `api/test/turnos.test.ts`, `api/test/usuarios.test.ts` (se amplía)
   - Terminado cuando: hay pruebas que pasan para: abrir → `201`; abrir otro → `409`; cerrar → resumen completo; resumen de un cajero con turno abierto → vista limitada; listas paginadas con `X-Total-Count`; `GET /turnos` de un cajero → `403`; desactivar por la API a un usuario con turno abierto → `409 TURNO_ABIERTO` y el usuario no queda baneado.
 
-- [ ] **T3.05 — Microservicio: registrar y consultar ventas**
+- [x] **T3.05 — Microservicio: registrar y consultar ventas**
   - Requisitos: VENTA-03..06, REP-01.4
   - Archivos: `api/src/rutas/ventas.ts`, `api/test/ventas.test.ts`
   - Terminado cuando: hay pruebas que pasan para: `201` nueva; `200` repetida; `400 PAGOS_NO_CUADRAN`; cuerpo inválido → `400 VALIDACION` sin llamar a la base de datos (con un cliente espía); `409 PRECIO_CAMBIO` con detalle; `GET /ventas/:id` del cajero sin pagos y del admin con pagos.

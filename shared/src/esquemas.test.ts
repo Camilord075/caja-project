@@ -5,6 +5,8 @@ import {
   erroresDeCampos,
   esquemaAbrirTurno,
   esquemaActualizarProducto,
+  esquemaAjuste,
+  esquemaEntrada,
   esquemaActualizarUsuario,
   esquemaCambiarClave,
   esquemaCerrarTurno,
@@ -169,6 +171,41 @@ describe('productos', () => {
   it('actualización parcial requiere al menos un campo', () => {
     expect(codigo(esquemaActualizarProducto, { precio: 4000 })).toBe('OK');
     expect(codigo(esquemaActualizarProducto, {})).toBe('DATOS_INVALIDOS');
+  });
+  it('existencias iniciales opcionales de 0 a 99.999 al crear (INV-01.2)', () => {
+    const base = { nombre: 'A', categoria: 'B', precio: 10 };
+    expect(esquemaProducto.parse({ ...base, existencias_iniciales: 5 }).existencias_iniciales).toBe(5);
+    expect(codigo(esquemaProducto, { ...base, existencias_iniciales: 0 })).toBe('OK');
+    expect(codigo(esquemaProducto, { ...base, existencias_iniciales: 100_000 })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaProducto, { ...base, existencias_iniciales: -1 })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaProducto, { ...base, existencias_iniciales: 1.5 })).toBe('CANTIDAD_INVALIDA');
+  });
+  it('las existencias no se escriben con el producto (INV-01.3)', () => {
+    expect(esquemaProducto.parse({ nombre: 'A', categoria: 'B', precio: 10, existencias: 50 })).not.toHaveProperty('existencias');
+    expect(codigo(esquemaActualizarProducto, { existencias: 50 })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaActualizarProducto, { existencias_iniciales: 5 })).toBe('DATOS_INVALIDOS');
+  });
+});
+
+describe('inventario', () => {
+  it('entrada de 1 a 99.999 con nota opcional (INV-02.1)', () => {
+    expect(esquemaEntrada.parse({ producto_id: U1, cantidad: 10, nota: ' Compra ' })).toEqual({ producto_id: U1, cantidad: 10, nota: 'Compra' });
+    expect(codigo(esquemaEntrada, { producto_id: U1, cantidad: 99_999 })).toBe('OK');
+    expect(codigo(esquemaEntrada, { producto_id: U1, cantidad: 0 })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaEntrada, { producto_id: U1, cantidad: 100_000 })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaEntrada, { producto_id: U1, cantidad: 2.5 })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaEntrada, { producto_id: U1, cantidad: 1, nota: 'x'.repeat(201) })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaEntrada, { producto_id: 'no', cantidad: 1 })).toBe('DATOS_INVALIDOS');
+  });
+  it('nota vacía se descarta', () => {
+    expect(esquemaEntrada.parse({ producto_id: U1, cantidad: 1, nota: '  ' }).nota).toBeUndefined();
+  });
+  it('ajuste con conteo de 0 a 99.999 y motivo obligatorio (INV-02.2)', () => {
+    expect(codigo(esquemaAjuste, { producto_id: U1, conteo: 0, motivo: 'Conteo físico' })).toBe('OK');
+    expect(codigo(esquemaAjuste, { producto_id: U1, conteo: -1, motivo: 'Conteo físico' })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaAjuste, { producto_id: U1, conteo: 100_000, motivo: 'Conteo físico' })).toBe('CANTIDAD_INVALIDA');
+    expect(codigo(esquemaAjuste, { producto_id: U1, conteo: 3 })).toBe('MOTIVO_REQUERIDO');
+    expect(codigo(esquemaAjuste, { producto_id: U1, conteo: 3, motivo: 'no' })).toBe('MOTIVO_REQUERIDO');
   });
 });
 

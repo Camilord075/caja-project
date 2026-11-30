@@ -39,6 +39,10 @@ Un emprendimiento en Colombia registra ventas, controla egresos y cuadra la caja
 | Precio establecido | El precio del producto definido por el admin (PROD-01). |
 | Precio de rebaja | Precio unitario menor que el establecido, con rebaja máxima del 40 %, que el usuario digita al agregar una unidad a la venta (VENTA-08). |
 | Línea | Grupo de unidades de un mismo producto con el mismo precio cobrado dentro de una venta. |
+| Existencias | Unidades disponibles para vender de un producto (INV-01). |
+| Movimiento de inventario | Entrada, ajuste, venta o anulación que cambia las existencias de un producto (INV-03). No confundir con "Movimiento" de caja. |
+| Entrada | Unidades que el admin suma a las existencias (compra o producción). |
+| Ajuste | Conteo físico con el que el admin fija las existencias, con motivo. |
 
 ### 1.3 Roles
 
@@ -55,6 +59,8 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Anular ventas | No | Sí | Sí |
 | Ver reportes y turnos de todos | No | Sí | Sí |
 | Crear y editar productos, precios y fotos | No | Sí | Sí |
+| Ver la pestaña Inventario (existencias por producto) `[NUEVO]` | Sí (solo lectura) | Sí | Sí |
+| Registrar entradas y ajustes de inventario y ver su historial `[NUEVO]` | No | Sí | Sí |
 | Consultar auditoría `[NUEVO]` | No | Sí | Sí |
 | Crear usuarios, cambiar rol, desactivar, restablecer contraseña | No | No | Sí |
 
@@ -63,7 +69,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 - Modo sin conexión y cola de ventas en IndexedDB (fase 7 opcional).
 - Respaldo nocturno automático (fase 7 opcional).
 - Facturación electrónica DIAN, impresión de tiquetes y cajón monedero.
-- Inventario y control de existencias.
+- Compras a proveedores, costo de los productos, valorización del inventario y alertas de reorden. (Las existencias por producto, sus entradas y ajustes y el tope de venta sí están en alcance: INV.)
 - Descuentos por porcentaje o por total de la venta, propinas e impuestos discriminados. (El precio de rebaja por producto sí está en alcance: VENTA-08.)
 - Varias sedes o varias cajas físicas compartidas por usuarios distintos.
 
@@ -174,7 +180,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 **Historia:** Como admin, quiero mantener el catálogo con nombre, categoría, precio y foto.
 
 **Criterios de aceptación:**
-1. CUANDO el admin guarda un producto con nombre (1 a 80 caracteres), categoría, precio entero mayor que 0 y estado, EL SISTEMA DEBE crearlo o actualizarlo y fijar `actualizado_en`.
+1. CUANDO el admin guarda un producto con nombre (1 a 80 caracteres), categoría, precio entero mayor que 0 y estado, EL SISTEMA DEBE crearlo o actualizarlo y fijar `actualizado_en`. Las existencias no se editan en este formulario (INV-01.3) `[CAMBIO: INV]`.
 2. SI el precio es 0, negativo o no es entero, ENTONCES EL SISTEMA DEBE rechazarlo en el formulario y en la base de datos.
 3. CUANDO cambia el precio, EL SISTEMA DEBE registrar en `auditoria` el precio anterior y el nuevo.
 4. CUANDO cambia cualquier otro campo, EL SISTEMA DEBE registrar en `auditoria` los campos modificados.
@@ -199,6 +205,59 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### PROD-05 — Lista de productos `[NUEVO]`
 1. CUANDO el admin abre "Productos", EL SISTEMA DEBE listar todos (activos e inactivos) con buscador y filtro por categoría y estado.
+
+---
+
+## 4A. INV — Inventario `[NUEVO]`
+
+### INV-01 — Existencias por producto
+**Historia:** Como admin, quiero saber cuántas unidades hay de cada producto, para no vender lo que no tengo.
+
+**Criterios de aceptación:**
+1. EL SISTEMA DEBE llevar para cada producto sus existencias como entero mayor o igual a 0 (`productos.existencias`). Todos los productos controlan inventario.
+2. CUANDO el admin crea un producto, EL SISTEMA DEBE permitir indicar existencias iniciales (entero de 0 a 99.999, por defecto 0); si son mayores que 0, DEBE registrarlas como una entrada (INV-02.1).
+3. EL SISTEMA DEBE cambiar las existencias solo mediante movimientos de inventario (INV-02, INV-04, INV-05), nunca editando el producto ni escribiendo la columna desde la API.
+4. CUANDO se despliega esta función, los productos existentes DEBEN quedar con 0 existencias; no se podrán vender hasta que el admin registre una entrada.
+5. SI una operación dejaría existencias negativas, ENTONCES EL SISTEMA DEBE rechazarla; la base de datos lo garantiza con una restricción `check (existencias >= 0)`.
+
+### INV-02 — Entradas y ajustes
+**Historia:** Como admin, quiero cargar las unidades que llegan y corregir el conteo, dejando constancia.
+
+**Criterios de aceptación:**
+1. CUANDO el admin registra una entrada de un producto, con cantidad entera de 1 a 99.999 y nota opcional de hasta 200 caracteres, EL SISTEMA DEBE sumar la cantidad a sus existencias.
+2. CUANDO el admin registra un ajuste con el conteo físico (entero de 0 a 99.999) y un motivo obligatorio (3 a 200 caracteres), EL SISTEMA DEBE fijar las existencias en ese conteo y guardar la diferencia con signo.
+3. SI el conteo del ajuste es igual a las existencias actuales, ENTONCES EL SISTEMA DEBE rechazarlo con `AJUSTE_SIN_CAMBIO`.
+4. SI un cajero intenta registrar una entrada o un ajuste, ENTONCES EL SISTEMA DEBE rechazarlo en el servidor con `SIN_PERMISO`.
+5. EL SISTEMA DEBE permitir entradas y ajustes en productos activos e inactivos.
+6. EL SISTEMA DEBE registrar entradas y ajustes en funciones del servidor que bloqueen la fila del producto (NFR-07), y escribir en `auditoria` las acciones `inventario_entrada` e `inventario_ajuste` con producto, existencias anteriores y nuevas, y nota o motivo (AUD-01).
+
+### INV-03 — Movimientos de inventario
+1. EL SISTEMA DEBE guardar cada cambio de existencias en `inventario_movimientos`: tipo (`entrada`, `ajuste`, `venta`, `anulacion`), producto, cantidad con signo, existencias resultantes, usuario, fecha del servidor, venta relacionada si aplica, y nota o motivo.
+2. EL SISTEMA DEBE mantener que las existencias de cada producto sean iguales a la suma de las cantidades de sus movimientos.
+3. EL SISTEMA NO DEBE permitir a ningún rol, desde la API, modificar ni borrar movimientos de inventario.
+4. CUANDO el admin abre el historial de un producto, EL SISTEMA DEBE listar sus movimientos del más reciente al más antiguo, con tipo, cantidad, existencias resultantes, usuario, fecha y nota o "Venta #N".
+
+### INV-04 — Tope de venta
+1. EL SISTEMA NO DEBE permitir que el carrito tenga, sumando todas las líneas de un producto (precio establecido y rebajas, VENTA-08.4), más unidades que sus existencias.
+2. SI el usuario toca un producto, agrega una rebaja o fija una cantidad que supera las existencias, ENTONCES EL SISTEMA DEBE impedirlo y avisar "Solo quedan N unidades de «X»" o, si hay 0, "No quedan unidades de «X»". La pantalla de venta no muestra el número de existencias en las tarjetas; solo aplica el tope.
+3. CUANDO se registra la venta, `registrar_venta` DEBE, en la misma transacción (VENTA-04): bloquear las filas de los productos (`for update`), comprobar que las existencias alcanzan para la suma de unidades por producto, descontarlas y registrar un movimiento `venta` por producto con referencia a la venta.
+4. SI en el servidor las existencias no alcanzan (otra venta o un ajuste las cambió), ENTONCES EL SISTEMA DEBE rechazar la venta con `STOCK_INSUFICIENTE` indicando el producto y las unidades disponibles, refrescar las existencias y conservar el carrito para que el usuario lo corrija.
+5. MIENTRAS una línea del carrito supere las existencias refrescadas, EL SISTEMA DEBE marcarla indicando cuántas quedan y deshabilitar "Cobrar" (igual que VENTA-08.10).
+6. SI llega dos veces el mismo identificador de cobro (VENTA-06.2), ENTONCES EL SISTEMA NO DEBE descontar existencias dos veces.
+
+### INV-05 — Anulaciones y devoluciones
+1. CUANDO una venta pasa a `anulada` (aprobación o anulación directa, ANUL-02.3), EL SISTEMA DEBE devolver a las existencias las unidades de sus ítems y registrar un movimiento `anulacion` por producto, en la misma transacción.
+2. MIENTRAS una venta esté en `anulacion_solicitada`, EL SISTEMA NO DEBE cambiar las existencias; si la solicitud se rechaza, tampoco.
+3. EL SISTEMA NO DEBE cambiar las existencias al registrar una devolución (ANUL-03.2); si el producto regresó, el admin registra una entrada.
+
+### INV-06 — Pestaña Inventario
+**Historia:** Como cajero, quiero consultar cuántas unidades quedan de cada producto; como admin, quiero manejar el inventario en el mismo lugar.
+
+**Criterios de aceptación:**
+1. EL SISTEMA DEBE ofrecer a todos los roles la pestaña "Inventario" con la lista de productos, sus existencias y su categoría, con buscador por nombre (sin distinguir mayúsculas ni tildes), filtro por categoría y filtro "Agotados", y con los productos en 0 marcados "Agotado" con texto, no solo con color.
+2. MIENTRAS el usuario sea cajero, EL SISTEMA DEBE mostrar la pestaña solo en lectura y únicamente con productos activos, sin entradas, ajustes ni historial.
+3. MIENTRAS el usuario sea admin o superadmin, EL SISTEMA DEBE mostrar también los productos inactivos (marcados así) y ofrecer en cada producto "Entrada", "Ajuste" e "Historial" en la misma pestaña.
+4. CUANDO se registra una entrada, un ajuste o una venta, EL SISTEMA DEBE mostrar las existencias actualizadas al volver a la pestaña o al terminar la operación, sin recargar la página.
 
 ---
 
@@ -258,7 +317,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ### VENTA-01 — Pantalla de venta
 1. EL SISTEMA DEBE mostrar una cuadrícula de productos activos con foto, nombre y precio, con buscador por nombre (sin distinguir mayúsculas ni tildes) y filtro por categoría.
 2. CUANDO el usuario toca un producto, EL SISTEMA DEBE agregarlo al carrito con el precio establecido o sumar 1 a esa línea; la rebaja se maneja según VENTA-08.
-3. EL SISTEMA DEBE permitir editar la cantidad (entero de 1 a 999), quitar ítems y vaciar el carrito, y mostrar el total en todo momento.
+3. EL SISTEMA DEBE permitir editar la cantidad (entero de 1 a 999, sin superar las existencias según INV-04), quitar ítems y vaciar el carrito, y mostrar el total en todo momento `[CAMBIO: INV]`.
 4. EL SISTEMA DEBE mostrar los botones con un área táctil de al menos 44 × 44 px.
 5. SI el carrito está vacío, ENTONCES EL SISTEMA DEBE deshabilitar el botón "Cobrar".
 
@@ -277,7 +336,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 5. SI algún pago tiene monto 0 o negativo, ENTONCES EL SISTEMA DEBE rechazarlo.
 
 ### VENTA-04 — Transacción única
-1. CUANDO el usuario confirma el cobro, EL SISTEMA DEBE guardar la venta, sus ítems y sus pagos en una sola transacción mediante la función SQL `registrar_venta`.
+1. CUANDO el usuario confirma el cobro, EL SISTEMA DEBE guardar la venta, sus ítems y sus pagos, y descontar las existencias (INV-04.3), en una sola transacción mediante la función SQL `registrar_venta` `[CAMBIO: INV]`.
 2. EL SISTEMA DEBE copiar en `venta_items` el nombre y el precio establecido del producto vigentes en ese momento, leídos de la base de datos (no del cliente) `[CAMBIO: VENTA-08]`.
 3. EL SISTEMA DEBE calcular el total en el servidor como la suma de `cantidad × precio_unitario`, donde `precio_unitario` es el precio establecido leído de la base o, si el ítem lleva rebaja, el precio de rebaja validado según VENTA-08 `[CAMBIO: VENTA-08]`.
 4. SI cualquier validación falla, ENTONCES EL SISTEMA DEBE revertir todo, sin dejar ventas, ítems ni pagos a medias.
@@ -367,7 +426,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 3. CUANDO se anula una venta de un turno `cerrado_pendiente`, EL SISTEMA DEBE aplicar TURNO-05.3.
 
 ### ANUL-04 — Anulación completa, nada se borra
-1. EL SISTEMA DEBE anular siempre la venta completa (no ítems sueltos).
+1. EL SISTEMA DEBE anular siempre la venta completa (no ítems sueltos), devolviendo sus unidades al inventario (INV-05) `[CAMBIO: INV]`.
 2. EL SISTEMA NO DEBE borrar ventas, ítems, pagos ni movimientos; no existen políticas `DELETE` para esas tablas.
 
 ---
@@ -398,6 +457,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 3. EL SISTEMA DEBE nombrar el archivo `caja_<desde>_<hasta>.xlsx`.
 4. SI el rango no tiene datos, ENTONCES EL SISTEMA DEBE avisar en lugar de descargar un archivo vacío.
 5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (`precio_lista − precio_unitario` por unidad) `[NUEVO: VENTA-08]`.
+6. EL SISTEMA DEBE agregar la hoja "Inventario" con los movimientos de inventario del rango (fecha, producto, tipo, cantidad, existencias resultantes, usuario, nota o venta) y la hoja "Existencias" con las existencias actuales de cada producto `[NUEVO: INV]`.
 
 ### REP-05 — Vista del cajero
 1. EL SISTEMA DEBE mostrar al cajero, en "Mi turno", sus ventas con el total general, sus egresos y sus solicitudes del turno actual con su estado, sin el esperado ni totales por método (TURNO-03.1).
@@ -409,7 +469,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ## 10. AUD — Auditoría
 
 ### AUD-01 — Qué se registra
-1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
+1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, entradas y ajustes de inventario (INV-02.6) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
 2. EL SISTEMA DEBE escribir la auditoría desde triggers o funciones del servidor, no desde el cliente.
 
 ### AUD-02 — Auditoría inmutable `[NUEVO]`
@@ -468,7 +528,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 8. EL SISTEMA NO DEBE registrar en los logs de la API contraseñas, tokens ni cuerpos de petición con datos sensibles.
 
 ### NFR-07 — Concurrencia e integridad `[NUEVO]`
-1. EL SISTEMA DEBE bloquear las filas involucradas (`select … for update`) al cerrar turnos, revisar movimientos y resolver anulaciones, para que dos operaciones simultáneas no dejen estados inconsistentes.
+1. EL SISTEMA DEBE bloquear las filas involucradas (`select … for update`) al cerrar turnos, revisar movimientos, resolver anulaciones, registrar ventas y mover existencias (INV) `[CAMBIO: INV]`, para que dos operaciones simultáneas no dejen estados inconsistentes.
 2. EL SISTEMA DEBE usar la hora del servidor para todas las fechas de negocio, nunca la del dispositivo.
 
 ### NFR-08 — Rendimiento `[NUEVO]`
@@ -510,14 +570,15 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Login | AUTH-01, AUTH-03, AUTH-06 |
 | Cambiar contraseña | AUTH-02 |
 | Abrir turno | TURNO-01, TURNO-02, TURNO-07 |
-| Venta | VENTA-01, PROD-02, VENTA-05 |
+| Venta | VENTA-01, PROD-02, VENTA-05, INV-04 |
 | Cobrar | VENTA-02, VENTA-03, VENTA-04, VENTA-06 |
 | Mi turno | REP-05, MOV-01, ANUL-02, ANUL-03 |
 | Cerrar turno | TURNO-03, TURNO-04, TURNO-05, TURNO-06 |
 | Pendientes (admin) | REP-01, MOV-03, ANUL-02 |
 | Tablero (admin) | REP-02 |
 | Turnos (admin) | REP-03, TURNO-07 |
-| Productos (admin) | PROD-01 a PROD-05 |
+| Productos (admin) | PROD-01 a PROD-05, INV-01.2 |
+| Inventario (todos; edición solo admin) `[NUEVO]` | INV-01 a INV-06 |
 | Exportar (admin) | REP-04 |
 | Auditoría (admin) `[NUEVO]` | AUD-03 |
 | Usuarios (superadmin) | USR-01 a USR-06 |
@@ -533,6 +594,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P1 | ¿Puede un admin cerrar el turno que dejó abierto otro usuario? | **No.** Solo el dueño del turno lo cierra; no hay cierres forzados. Tampoco se puede desactivar a un usuario con turno abierto. | TURNO-07, TURNO-08, USR-02.7 |
 | P2 | ¿Qué ve el cajero durante el turno? | Solo sus ventas y el total general. Ni efectivo esperado ni totales por método. | TURNO-03.1, REP-05.1 |
 | P9 | ¿Se necesitan descuentos o precio editable en caja? | **Sí, precio de rebaja por unidad:** sin aprobación, cualquier usuario con turno abierto, rebaja máxima del 40 %; queda en auditoría. Propinas y descuentos sobre el total siguen fuera de alcance. | VENTA-01.2, VENTA-04, VENTA-08, REP-02.5, REP-04.5, AUD-01 |
+| P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
 
 ### 13.2 Pendientes
@@ -550,4 +612,3 @@ Para cada una indico la **suposición por defecto** que usaré en el diseño si 
 | P11 | ¿Basta con la exportación manual a Excel como respaldo durante el mes, o quieres el respaldo automático de la fase 7? | Basta la exportación manual; la fase 7 queda opcional. |
 | P12 | ¿Un admin puede aprobar sus propias solicitudes de anulación? | No aplica: el admin anula directamente. Las anulaciones directas quedan en auditoría. |
 | P13 | ¿Qué nombre comercial, colores y logo usa la PWA (manifiesto e iconos)? | Nombre "Caja", colores neutros e icono genérico, fáciles de cambiar en un archivo de configuración. |
-| P14 | ¿Debe registrarse el número total de ítems vendidos para inventario aunque no haya control de stock? | No; el reporte por producto (REP-02) da las cantidades vendidas. |

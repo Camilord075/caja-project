@@ -74,7 +74,8 @@ productos.get('/productos/:id', async (c) => {
 
 // PROD-01: escritura directa con RLS de admin; los triggers auditan y fijan actualizado_en.
 productos.post('/productos', requiereRol('admin'), async (c) => {
-  const datos = validar(esquemaProducto, await c.req.json());
+  // existencias_iniciales no es columna: se registra como entrada de inventario (INV-01.2).
+  const { existencias_iniciales: _iniciales, ...datos } = validar(esquemaProducto, await c.req.json());
   const { data, error } = await c.get('db').from('productos').insert(datos).select(COLUMNAS_PRODUCTO).single();
   if (error) throw desdePostgrest(error);
   return c.json(aProducto(c.env, data), 201);

@@ -497,3 +497,98 @@ No se ejecuta sin una solicitud explícita. Si se pide, primero se especifica en
 
 - [ ] T7.01 — Cola de ventas sin conexión en IndexedDB, con reenvío idempotente (ya soportado por `clave_idempotencia`).
 - [ ] T7.02 — Respaldo nocturno automático (Cron Trigger del Worker que exporta a Storage o a un correo).
+
+## Fase 10 — Inventario (pedido después del despliegue)
+
+Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y commit con su ID. Sin capturas de pantalla como prueba: la fase cierra con una guía de verificación manual.
+
+- [x] **T10.01 — Catálogo compartido: errores, esquemas y tipo de producto**
+  - Requisitos: INV-01.2, INV-02.1..3, INV-04.4
+  - Archivos: `shared/src/errores.ts`, `shared/src/esquemas.ts`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - `STOCK_INSUFICIENTE` (409, con `{nombre}` y `{disponible}`), `AJUSTE_SIN_CAMBIO` (409) y `CANTIDAD_INVALIDA` (400) están en el catálogo;
+    - `esquemaEntrada` acepta 1..99.999 y una nota opcional ≤ 200;
+    - `esquemaAjuste` acepta un conteo 0..99.999 y exige un motivo de 3 a 200;
+    - `esquemaProducto` acepta `existencias_iniciales` 0..99.999 y descarta `existencias`; `esquemaActualizarProducto` rechaza ambos.
+
+    (`Producto.existencias` entra en T10.04, junto con la columna en la API, para que cada commit compile.)
+
+- [ ] **T10.02 — Migración: existencias, movimientos, entradas y ajustes**
+  - Requisitos: INV-01.1, INV-01.3..5, INV-02, INV-03, AUD-01, NFR-07
+  - Archivos: `supabase/migrations/20261201001000_inventario.sql`, `supabase/tests/14_inventario.test.sql`, `supabase/tests/_ayudas.psql`, `supabase/seed.sql`, `shared/src/database.ts`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - la columna `existencias` con su `check` y los productos existentes en 0;
+    - el grant por columna: `update existencias` desde `authenticated` falla con `42501`, también como admin;
+    - `registrar_entrada` y `ajustar_existencias`: límites (`CANTIDAD_INVALIDA`), `MOTIVO_REQUERIDO`, `AJUSTE_SIN_CAMBIO`, `SIN_PERMISO` al cajero, productos inactivos permitidos, movimientos con `existencias_despues` y auditoría `inventario_entrada` / `inventario_ajuste`;
+    - los movimientos son inmutables (update y delete rechazados);
+    - el cajero no lee `inventario_movimientos`;
+    - cambiar existencias no toca `actualizado_en` ni audita `producto_actualizado`.
+
+    `pruebas.crear_producto` y `seed.sql` cargan existencias con `mover_existencias`, y las pruebas anteriores siguen pasando.
+
+- [ ] **T10.03 — Migración: venta descuenta y anulación devuelve**
+  - Requisitos: INV-04.3, INV-04.4, INV-04.6, INV-05, VENTA-04.1, ANUL-04.1
+  - Archivos: la misma migración, `supabase/tests/14_inventario.test.sql`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - la venta descuenta y crea un movimiento `venta` por producto, sumando las líneas fija y rebajadas;
+    - `STOCK_INSUFICIENTE` con el detalle `{productos, nombre, disponible}`, y ningún cambio si falla;
+    - `PRECIO_CAMBIO` y `REBAJA_INVALIDA` ganan sobre `STOCK_INSUFICIENTE`;
+    - un reintento idempotente no descuenta;
+    - las anulaciones directa y aprobada devuelven unidades con un movimiento `anulacion`;
+    - la solicitud, el rechazo y la devolución no cambian existencias;
+    - anular una venta sin movimientos (anterior al inventario) no suma;
+    - la invariante Σ movimientos = existencias se cumple al final del archivo;
+    - `reporte_inventario_movimientos` devuelve el rango, solo a admin.
+
+- [ ] **T10.04 — Microservicio: rutas de inventario, productos y exportación**
+  - Requisitos: INV-01.2, INV-02, INV-03.4, INV-06.1, REP-04.6
+  - Archivos: `api/src/rutas/inventario.ts` (nuevo), `api/src/rutas/productos.ts`, `api/src/rutas/reportes.ts`, `api/src/app.ts`, `api/test/*.test.ts`
+  - Terminado cuando: hay pruebas que pasan para:
+    - `POST /inventario/entradas` y `/ajustes`: validación zod, `403` al cajero, llamada a la RPC correcta;
+    - `GET /inventario/movimientos` paginado, con usuario y número de venta;
+    - `GET /productos` incluye `existencias`, y el tipo compartido `Producto` también (`shared/src/tipos.ts`);
+    - `POST /productos` con `existencias_iniciales > 0` registra la entrada, y con 0 no;
+    - `GET /exportar/inventario` y `/exportar/existencias`;
+    - la traducción de `STOCK_INSUFICIENTE`, `AJUSTE_SIN_CAMBIO` y `CANTIDAD_INVALIDA`.
+
+- [ ] **T10.05 — Web: tope de venta en el carrito**
+  - Requisitos: INV-04.1, INV-04.2, INV-04.4, INV-04.5, VENTA-01.3
+  - Archivos: `web/src/features/ventas/carrito.ts`, `CarritoProvider.tsx`, `VentaPage.tsx`, `CuadriculaProductos.tsx`, `PanelCarrito.tsx`, `CobrarModal.tsx`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - `unidadesProducto`, `excedentes` y `mensajeTope` ("Solo quedan N…" y "No quedan unidades…");
+    - tocar la tarjeta, la rebaja (antes de abrir el diálogo), "+" y escribir la cantidad no pasan del tope y muestran el aviso;
+    - las tarjetas no muestran el número;
+    - una línea que excede tras refrescar muestra la alerta y deshabilita Cobrar;
+    - `STOCK_INSUFICIENTE` en el cobro: toast, refresco de productos y carrito conservado;
+    - una venta exitosa refresca los productos.
+
+- [ ] **T10.06 — Web: pestaña Inventario**
+  - Requisitos: INV-06, INV-02.1..3, INV-03.4, AUTH-04
+  - Archivos: `web/src/features/inventario/` (`InventarioPage.tsx`, `DialogoEntrada.tsx`, `DialogoAjuste.tsx`, `DialogoHistorial.tsx`, `api.ts`, pruebas), rutas y menú
+  - Terminado cuando: hay pruebas que pasan para:
+    - la ruta `/inventario` y su entrada en el menú para los tres roles;
+    - el buscador, la categoría y "Solo agotados";
+    - la insignia "Agotado" con texto;
+    - el cajero sin acciones ni inactivos, y el admin con "Entrada", "Ajuste", "Historial" e "Inactivo";
+    - la entrada muestra "15 → 25" y envía `{producto_id, cantidad, nota}`;
+    - el ajuste muestra la diferencia con signo, exige motivo, deshabilita "Guardar" si no hay cambio y muestra `AJUSTE_SIN_CAMBIO`;
+    - el historial lista "Entrada", "Ajuste", "Venta #N" y "Anulación venta #N" con signo;
+    - las existencias se actualizan tras guardar;
+    - los botones miden al menos 44 px.
+
+- [ ] **T10.07 — Web: formulario de producto, auditoría y exportación**
+  - Requisitos: INV-01.2, INV-01.3, INV-02.6, REP-04.6
+  - Archivos: `ProductoFormPage.tsx`, `textosAuditoria.ts`, `exportar.ts`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - "Existencias iniciales" al crear;
+    - "Existencias: N" de solo lectura, con el enlace a Inventario, al editar;
+    - los textos "Entrada de inventario · Arepa: +10 (5 → 15) · nota" y "Ajuste de inventario · Arepa: 15 → 12 (−3) · motivo", y las acciones en el filtro;
+    - las hojas "Inventario" y "Existencias" en el Excel.
+
+- [ ] **T10.08 — E2E, cierre de calidad y guía de verificación manual**
+  - Requisitos: INV-01..06
+  - Archivos: `e2e/inventario.spec.ts`, `e2e/ayudas.ts` (`crearProducto` con `existencias`), `specs/verificacion-inventario.md`
+  - Terminado cuando:
+    - en móvil y escritorio, el flujo de §15.8 pasa: crear con 3 → entrada +2 → ajuste a 4 → historial; el cajero lo ve en solo lectura; venta hasta el tope y la quinta rechazada; "Agotado"; la anulación devuelve 4;
+    - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright, sin capturas;
+    - `specs/verificacion-inventario.md` trae, por cada caso de uso (INV-01 a INV-06), pasos numerados en la app y el resultado esperado, incluido el paso de producción de cargar las existencias tras el despliegue.

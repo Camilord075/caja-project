@@ -1059,6 +1059,8 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | NFR-01..10 | 1.1, 6, 8.9, 8.10, 9, 10, 11, 12 |
 | NFR-11 | 1, 7, 8.3, 9, 10, 11.2, 11.4, 12 |
 | NFR-12 | 12.1 |
+| VENTA-08 | 14 |
+| INV-01..06 (y sus cambios en VENTA, ANUL, REP-04.6, AUD-01, NFR-07) | 15 |
 
 ---
 
@@ -1157,3 +1159,193 @@ Se agrega al catálogo de `shared/errores.ts`, y la prueba de cobertura de error
   - `DialogoRebaja`, `PanelCarrito`, `CobrarModal`, `DetalleVenta`, tablero, exportación y textos de auditoría.
 - **API:** el esquema y la traducción de `REBAJA_INVALIDA`.
 - **E2E `rebajas.spec.ts`** (móvil y escritorio): agregar 2 a precio establecido, 1 con rebaja válida y 1 con otra rebaja → tres líneas → cobrar → el detalle muestra las rebajas → el admin ve la fila en Auditoría y el indicador en el tablero. Además, el intento de una rebaja de más del 40 % mantiene deshabilitado "Agregar".
+
+---
+
+## 15. Inventario — [INV-01..06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07]
+
+Esta función se pidió después del despliegue. Todo va en una migración nueva, `20261201001000_inventario.sql`; las ya aplicadas no se editan.
+
+### 15.1 Modelo de datos
+```sql
+create type public.tipo_mov_inventario as enum ('entrada', 'ajuste', 'venta', 'anulacion');
+
+alter table public.productos
+  add column existencias integer not null default 0 check (existencias >= 0);   -- INV-01.1, INV-01.4, INV-01.5
+
+create table public.inventario_movimientos (
+  id                  bigint generated always as identity primary key,
+  producto_id         uuid not null references public.productos(id),
+  tipo                public.tipo_mov_inventario not null,
+  cantidad            integer not null check (cantidad <> 0),            -- con signo: venta < 0, entrada > 0
+  existencias_despues integer not null check (existencias_despues >= 0),
+  venta_id            uuid references public.ventas(id),
+  nota                text check (nota is null or char_length(nota) between 1 and 200),
+  usuario_id          uuid not null references public.perfiles(id),
+  creado_en           timestamptz not null default now(),
+  check ((tipo in ('venta', 'anulacion')) = (venta_id is not null)),
+  check (tipo <> 'ajuste' or nota is not null)
+);
+create index inventario_mov_producto_idx on public.inventario_movimientos (producto_id, creado_en desc);
+create index inventario_mov_fecha_idx    on public.inventario_movimientos (creado_en);
+create index inventario_mov_venta_idx    on public.inventario_movimientos (venta_id) where venta_id is not null;
+```
+- **Invariante (INV-03.2):** `productos.existencias = Σ inventario_movimientos.cantidad` del producto. Se cumple porque un solo camino escribe las dos tablas, `interno.mover_existencias`. Los productos que ya existen quedan en 0 y sin movimientos, así que también la cumplen.
+- **Inmutabilidad (INV-03.3):** `authenticated` no recibe grants de escritura sobre `inventario_movimientos`. Además, el mismo trigger de inmutabilidad de `auditoria` (`before update or delete` → excepción) protege contra `service_role`.
+
+### 15.2 Nadie escribe `existencias` desde la API (INV-01.3)
+- **Grants por columna en `productos`:**
+  ```sql
+  revoke insert, update on public.productos from authenticated;
+  grant insert (id, nombre, categoria, precio, activo, foto_path) on public.productos to authenticated;
+  grant update (nombre, categoria, precio, activo, foto_path)     on public.productos to authenticated;
+  ```
+  - Las políticas RLS de admin no cambian.
+  - Un `PATCH` con `existencias` falla con `42501`, que el Worker traduce a `SIN_PERMISO`. Antes, zod ya lo descarta porque el campo no está en el esquema.
+  - Las funciones `security definer` (dueño `postgres`) sí escriben la columna.
+- **`interno.productos_actualizado_en`:** ahora solo cambia `actualizado_en` si cambió algún campo del catálogo. Sin este ajuste, cada venta "editaría" el producto.
+- **`interno.productos_auditoria`:** no cambia. Su lista de campos no incluye `existencias`, así que una venta no genera `producto_actualizado`.
+
+### 15.3 Funciones
+- **`interno.mover_existencias(p_producto_id uuid, p_delta integer, p_tipo, p_usuario_id uuid, p_venta_id uuid, p_nota text) returns integer`.**
+  - El llamador ya bloqueó la fila con `for update`.
+  - La función hace `update productos set existencias = existencias + p_delta … returning existencias`, inserta el movimiento con `existencias_despues` y devuelve las existencias nuevas.
+  - Si el resultado fuera negativo, el `check` lo impide. Es la última defensa: las funciones validan antes.
+- **`public.registrar_entrada(p_producto_id uuid, p_cantidad integer, p_nota text default null) returns jsonb`** [INV-02.1, INV-02.4..6]
+  1. `exigir_admin()`.
+  2. Valida `p_cantidad` entre 1 y 99.999 (si no, `CANTIDAD_INVALIDA`) y `p_nota` de hasta 200 caracteres tras `btrim`; una nota vacía se guarda como `null`.
+  3. Bloquea el producto con `for update`; si no existe, `NO_ENCONTRADO`.
+  4. Llama a `mover_existencias(+p_cantidad, 'entrada')`.
+  5. Audita `inventario_entrada` con `{nombre, cantidad, antes, despues, nota}`.
+  6. Devuelve `{producto_id, existencias}`.
+- **`public.ajustar_existencias(p_producto_id uuid, p_conteo integer, p_motivo text) returns jsonb`** [INV-02.2..6]
+  1. `exigir_admin()`.
+  2. Valida `p_conteo` entre 0 y 99.999 (si no, `CANTIDAD_INVALIDA`) y el motivo, de 3 a 200 caracteres (si no, `MOTIVO_REQUERIDO`).
+  3. Bloquea el producto; si `p_conteo = existencias`, responde `AJUSTE_SIN_CAMBIO`.
+  4. Llama a `mover_existencias(p_conteo − existencias, 'ajuste', nota = motivo)`.
+  5. Audita `inventario_ajuste` con `{nombre, antes, despues, diferencia, motivo}`.
+- **`public.registrar_venta`** se reemplaza con `create or replace` y conserva la firma [INV-04.3, INV-04.4, INV-04.6].
+  - **Orden de los errores:** `PRODUCTO_INACTIVO`, después `PRECIO_CAMBIO`, después `REBAJA_INVALIDA`, después `STOCK_INSUFICIENTE`. El stock se revisa al final, con precios ya confirmados.
+  - **Existencias:**
+    - se agrupan las unidades por `producto_id`, sumando las líneas fija y rebajadas;
+    - `select … for update` de esos productos `order by id`, para que dos ventas no se bloqueen en cruz;
+    - cada producto con `existencias < pedido` se acumula en `v_faltantes`;
+    - si alguno falta, `raise exception 'STOCK_INSUFICIENTE' using detail = {productos:[{producto_id, nombre, disponible, pedido}], nombre, disponible}`, donde `nombre` y `disponible` son los del primer faltante y sirven para el mensaje.
+  - **Descuento:** después de insertar la venta y sus ítems, `mover_existencias(−pedido, 'venta', venta_id)` por producto, con `usuario_id` igual al cajero.
+  - **Idempotencia:** la rama `repetida` sale antes de este paso, así que un reintento no descuenta dos veces.
+- **Trigger `ventas_devolver_existencias`** (`after update of estado on ventas`, cuando `old.estado <> 'anulada' and new.estado = 'anulada'`) [INV-05.1, INV-05.2]
+  - Es un solo punto para las dos formas de anular: `resolver_anulacion` con aprobación y `anular_venta`.
+  - Devuelve lo que realmente se descontó: `Σ −cantidad` de los movimientos `venta` de esa venta, agrupado por producto y bloqueado `order by producto_id`. Por eso una venta anterior al inventario, que no tiene movimientos, no infla las existencias.
+  - Llama a `mover_existencias(+n, 'anulacion', venta_id, usuario = new.anulada_por)`.
+  - Las solicitudes y los rechazos no pasan por aquí, y `registrar_movimiento` (devolución) no toca inventario [INV-05.3].
+- **`public.reporte_inventario_movimientos(p_desde date, p_hasta date)`** (admin) y la lectura de existencias sirven a la exportación (§15.5). El historial de un producto se lee con `select` por RLS.
+
+### 15.4 Permisos (RLS)
+| Tabla | Grant a `authenticated` | Política `select` | Escritura |
+| --- | --- | --- | --- |
+| `productos` | `select`; `insert` y `update` solo de columnas del catálogo (§15.2) | sin cambios: `ACT and (activo or ADM)`. El cajero lee `existencias` de los activos [INV-06.2] | RLS de admin sin cambios |
+| `inventario_movimientos` | `select` | `ADM` [INV-06.2] | ninguna; solo `mover_existencias` |
+
+### 15.5 Errores y auditoría
+| Código | HTTP | Mensaje |
+| --- | --- | --- |
+| `STOCK_INSUFICIENTE` | 409 | No hay suficientes unidades de «{nombre}». Quedan {disponible}. |
+| `AJUSTE_SIN_CAMBIO` | 409 | El conteo es igual a las existencias actuales. |
+| `CANTIDAD_INVALIDA` | 400 | Escribe una cantidad entera de unidades válida. |
+
+Acciones nuevas de §2.3:
+
+| `accion` | `entidad` | `detalle` |
+| --- | --- | --- |
+| `inventario_entrada` | producto | `{nombre, cantidad, antes, despues, nota}` |
+| `inventario_ajuste` | producto | `{nombre, antes, despues, diferencia, motivo}` |
+
+Las ventas y anulaciones no se duplican en `auditoria`: ya quedan en `inventario_movimientos` y en sus propias acciones.
+
+### 15.6 Microservicio (`caja-api`)
+| Método y ruta | Rol | Cuerpo / consulta | Hace | Requisitos |
+| --- | --- | --- | --- | --- |
+| `GET /v1/productos` | S | sin cambios | Agrega `existencias` a las columnas | INV-04, INV-06.1 |
+| `POST /v1/productos` | A | se suma `existencias_iniciales?` (0..99.999) | `insert` y, si el valor es mayor que 0, `rpc registrar_entrada(id, n, 'Existencias iniciales')`. Si la entrada falla, el producto queda creado con 0, se responde el error y el admin lo carga desde Inventario | INV-01.2 |
+| `POST /v1/inventario/entradas` | A | `{ producto_id, cantidad, nota? }` | `rpc registrar_entrada` | INV-02.1 |
+| `POST /v1/inventario/ajustes` | A | `{ producto_id, conteo, motivo }` | `rpc ajustar_existencias` | INV-02.2 |
+| `GET /v1/inventario/movimientos` | A | `producto_id`, `pagina` | `select` con RLS + nombre del usuario y `numero` de la venta, del más reciente al más antiguo | INV-03.4 |
+| `GET /v1/exportar/:tabla` | A | `tabla` suma `inventario` (movimientos del rango) y `existencias` (actuales, sin rango) | Filas planas | REP-04.6 |
+
+- Los esquemas zod nuevos van en `shared/src/esquemas.ts`: `esquemaEntrada`, `esquemaAjuste` y `existencias_iniciales` en `esquemaProducto`, todos con los mismos límites que SQL.
+- `Producto` (tipo compartido) suma `existencias: number`.
+
+### 15.7 Web
+- **Tope en el carrito (INV-04.1, INV-04.2):**
+  - **`carrito.ts`:** el reducer sigue sin conocer el stock. Se agregan funciones puras:
+    - `unidadesProducto(items, producto_id)`: suma todas las líneas del producto;
+    - `excedentes(items, existencias: ReadonlyMap<string, number>)`: lista de `{producto_id, nombre, disponible}` cuyas unidades superan las existencias; un producto que no está en el mapa no se revisa;
+    - `mensajeTope(nombre, disponible)`: "Solo quedan N unidades de «X»", o "No quedan unidades de «X»" si hay 0.
+  - **`CarritoProvider`:**
+    - recibe `existencias` (mapa construido en `VentaPage` a partir de `useProductos`);
+    - `agregar(producto, rebaja?)` y `fijarCantidad(clave, n)` devuelven `{ ok: true } | { ok: false, mensaje }` y no cambian el estado si se pasaría del tope;
+    - la pantalla muestra el mensaje en un toast;
+    - `hayInvalidas` también es verdadero si `excedentes` no está vacío.
+  - **`CuadriculaProductos`:** las tarjetas no muestran el número (decisión P14). El botón "Rebaja" revisa el tope antes de abrir el diálogo.
+  - **`PanelCarrito`:** si un producto queda en `excedentes` después de refrescar (INV-04.5), sus líneas muestran `role="alert"` con "Quedan N unidades de «X». Ajusta la cantidad." y "Cobrar" se deshabilita.
+  - **`CobrarModal`:**
+    - con `409 STOCK_INSUFICIENTE`: toast con el mensaje, invalidar `['productos']` y cerrar el cobro; el carrito se conserva y las líneas quedan marcadas;
+    - con éxito: también invalidar `['productos']`, para que el tope siga las existencias reales.
+- **Pestaña Inventario (INV-06):**
+  - Ruta `/inventario`, rol mínimo cajero, sin `RequiereTurno`, en el menú de todos los roles.
+  - Carpeta `web/src/features/inventario/`:
+    - **`InventarioPage`:**
+      - buscador (misma normalización que la venta), filtro por categoría e interruptor "Solo agotados";
+      - en celular, una lista de filas; en escritorio, una tabla con nombre, categoría y existencias (`.cifra`, alineadas a la derecha);
+      - insignias "Agotado" (peligro) e "Inactivo", con texto;
+      - el cajero usa `GET /productos` (solo activos) y no ve acciones; el admin usa `todos=1` y cada fila tiene "Entrada", "Ajuste" e "Historial".
+    - **`DialogoEntrada`:** cantidad (`CampoNumero`, `data-autofocus`), nota opcional y la vista previa en vivo "15 → 25".
+    - **`DialogoAjuste`:** muestra las existencias actuales, pide el conteo físico, muestra la diferencia en vivo ("−3" o "+2", con signo y texto) y pide el motivo obligatorio. "Guardar" queda deshabilitado si no hay cambio.
+    - **`DialogoHistorial`:** lista paginada con tipo ("Entrada", "Ajuste", "Venta #N", "Anulación venta #N"), cantidad con signo, existencias resultantes, usuario, fecha y nota.
+  - Tras una entrada o un ajuste, se invalidan `['productos']` y `['inventario', producto_id]` (INV-06.4).
+- **`ProductoFormPage`:**
+  - al crear: campo "Existencias iniciales" (opcional, 0 por defecto);
+  - al editar: solo lectura "Existencias: N", con un enlace a Inventario.
+- **Auditoría (`textosAuditoria.ts`):**
+  - "Entrada de inventario" → "Arepa: +10 (5 → 15) · nota";
+  - "Ajuste de inventario" → "Arepa: 15 → 12 (−3) · motivo".
+- **Exportar:**
+  - hoja "Inventario": fecha, producto, tipo, cantidad, existencias después, usuario y nota o "Venta #N";
+  - hoja "Existencias": producto, categoría, estado y existencias.
+
+### 15.8 Pruebas
+- **pgTAP `14_inventario.test.sql`:**
+  - el grant por columna: `authenticated`, incluso admin, no puede `update existencias` (`42501`);
+  - entrada y ajuste: validaciones, `SIN_PERMISO` para el cajero, `AJUSTE_SIN_CAMBIO`, producto inactivo permitido, filas de auditoría;
+  - la venta descuenta y crea un movimiento por producto, también con líneas fija y rebajada del mismo producto;
+  - `STOCK_INSUFICIENTE` con su detalle, sumando todas las líneas;
+  - `PRECIO_CAMBIO` gana sobre `STOCK_INSUFICIENTE`;
+  - un reintento idempotente no descuenta;
+  - las anulaciones directa y aprobada devuelven unidades, y la solicitud, el rechazo y la devolución no;
+  - anular una venta sin movimientos (anterior al inventario) no suma;
+  - la invariante Σ movimientos = existencias después de todo lo anterior;
+  - los movimientos son inmutables;
+  - una venta no cambia `actualizado_en` ni genera `producto_actualizado`.
+- **Ajustes a lo existente:**
+  - `pruebas.crear_producto` (en `_ayudas.psql`) recibe `p_existencias default 1000` y las carga con `mover_existencias`, para que las pruebas anteriores sigan vendiendo;
+  - `seed.sql` hace lo mismo con los productos de ejemplo;
+  - `e2e/ayudas.ts`: `crearProducto` acepta `existencias` (por defecto 100).
+- **API:** los esquemas, las rutas nuevas con su rol y la traducción de `STOCK_INSUFICIENTE`, `AJUSTE_SIN_CAMBIO` y `CANTIDAD_INVALIDA`.
+- **Unitarias (web):**
+  - `excedentes` y `mensajeTope`;
+  - el provider rechaza pasar del tope al tocar, en una rebaja y al escribir la cantidad;
+  - `PanelCarrito` marca los excedentes;
+  - `CobrarModal` con `STOCK_INSUFICIENTE`;
+  - `InventarioPage` por rol (el cajero sin acciones ni inactivos);
+  - los diálogos de entrada y ajuste, el historial, el formulario de producto, los textos de auditoría y la exportación.
+- **E2E `inventario.spec.ts`:**
+  1. El admin crea un producto con 3 existencias iniciales, registra una entrada de 2 y un ajuste a 4 con motivo, y revisa el historial.
+  2. El cajero lo ve en solo lectura.
+  3. En la venta, una unidad fija y otra rebajada, más dos fijas, llegan al tope; la quinta se rechaza con "Solo quedan 4…".
+  4. Se cobra; Inventario muestra "Agotado".
+  5. El admin anula la venta y las existencias vuelven a 4.
+- **Cierre (preferencia del usuario):** sin capturas de pantalla como prueba. La última tarea entrega una guía de verificación manual de los casos de uso en `specs/verificacion-inventario.md`.
+
+### 15.9 Despliegue
+- La migración deja todos los productos en 0, así que en producción **ninguno se puede vender hasta que el admin registre sus entradas** (INV-01.4). La guía de verificación incluye ese paso inicial.
+- `npm run gen:types` regenera `shared/src/database.ts`.

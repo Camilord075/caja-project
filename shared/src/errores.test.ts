@@ -30,6 +30,14 @@ describe('catálogo de errores', () => {
     );
   });
 
+  it('códigos de inventario (INV-02, INV-04.4)', () => {
+    expect(httpDe('STOCK_INSUFICIENTE')).toBe(409);
+    expect(httpDe('AJUSTE_SIN_CAMBIO')).toBe(409);
+    expect(httpDe('CANTIDAD_INVALIDA')).toBe(400);
+    expect(mensajeDe('STOCK_INSUFICIENTE', { nombre: 'Arepa', disponible: 2 })).toBe('No hay suficientes unidades de «Arepa». Quedan 2.');
+    expect(mensajeDe('STOCK_INSUFICIENTE', { nombre: 'Arepa', disponible: 0 })).toBe('No hay suficientes unidades de «Arepa». Quedan 0.');
+  });
+
   it('un código desconocido da el mensaje genérico', () => {
     expect(mensajeDe('XYZ')).toBe('Algo salió mal. Intenta de nuevo.');
   });

@@ -22,6 +22,10 @@ const montoPositivo = montoNoNegativo.min(1, e('MONTO_INVALIDO'));
 const textoRecortado = (min: number, max: number, codigo: CodigoError) =>
   z.string(e(codigo)).trim().min(min, e(codigo)).max(max, e(codigo));
 const motivo = textoRecortado(3, 200, 'MOTIVO_REQUERIDO');
+/** Unidades de inventario (INV-02): enteros de 0 a 99.999. */
+export const MAX_UNIDADES_INVENTARIO = 99_999;
+const unidades = (min: number) =>
+  z.number(e('CANTIDAD_INVALIDA')).int(e('CANTIDAD_INVALIDA')).min(min, e('CANTIDAD_INVALIDA')).max(MAX_UNIDADES_INVENTARIO, e('CANTIDAD_INVALIDA'));
 const claveNueva = z.string(e('CLAVE_CORTA')).min(8, e('CLAVE_CORTA')).max(72, e('DATOS_INVALIDOS'));
 
 // ---------- Autenticación ----------
@@ -105,14 +109,34 @@ export const esquemaProducto = z.object({
   categoria: textoRecortado(1, 40, 'CATEGORIA_INVALIDA'),
   precio: z.number(e('PRECIO_INVALIDO')).int(e('PRECIO_INVALIDO')).min(1, e('PRECIO_INVALIDO')).max(Number.MAX_SAFE_INTEGER, e('PRECIO_INVALIDO')),
   activo: z.boolean(e('DATOS_INVALIDOS')).default(true),
+  /** Solo al crear (INV-01.2): se registran como una entrada. Las existencias nunca se escriben con el producto. */
+  existencias_iniciales: unidades(0).optional(),
 });
 
 export const esquemaActualizarProducto = esquemaProducto
-  .omit({ id: true })
+  .omit({ id: true, existencias_iniciales: true })
   .extend({ activo: z.boolean(e('DATOS_INVALIDOS')) })
   .partial()
   .strict()
   .refine((d) => Object.keys(d).length > 0, { error: 'DATOS_INVALIDOS' });
+
+// ---------- Inventario (INV-02) ----------
+export const esquemaEntrada = z.object({
+  producto_id: uuid,
+  cantidad: unidades(1),
+  nota: z
+    .string(e('DATOS_INVALIDOS'))
+    .trim()
+    .max(200, e('DATOS_INVALIDOS'))
+    .optional()
+    .transform((n) => n || undefined),
+});
+
+export const esquemaAjuste = z.object({
+  producto_id: uuid,
+  conteo: unidades(0),
+  motivo,
+});
 
 // ---------- Usuarios ----------
 const usuario = z
@@ -175,5 +199,7 @@ export type DatosCambiarClave = z.infer<typeof esquemaCambiarClave>;
 export type DatosRegistrarVenta = z.infer<typeof esquemaRegistrarVenta>;
 export type DatosMovimiento = z.infer<typeof esquemaMovimiento>;
 export type DatosProducto = z.infer<typeof esquemaProducto>;
+export type DatosEntrada = z.infer<typeof esquemaEntrada>;
+export type DatosAjuste = z.infer<typeof esquemaAjuste>;
 export type DatosCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 export type DatosActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;

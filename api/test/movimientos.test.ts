@@ -88,7 +88,7 @@ describe('GET /mis-solicitudes (REP-05.2)', () => {
     const m = (await pedir('POST', '/movimientos', { token: cajero.token, cuerpo: egreso({ concepto: 'Para rechazar' }) })).cuerpo;
     await pedir('POST', `/movimientos/${m.id}/revisar`, { token: tokenAdmin, cuerpo: { aprobar: false, motivo: 'Sin recibo' } });
 
-    const { data: prod } = await servicio().from('productos').insert({ nombre: usuarioUnico('Sol '), categoria: 'Pruebas', precio: 2000 }).select('id').single();
+    const { data: prod } = await servicio().from('productos').insert({ nombre: usuarioUnico('Sol '), categoria: 'Pruebas', precio: 2000, existencias: 1000 }).select('id').single();
     const { data: venta } = await clienteDe(cajero.token).rpc('registrar_venta', {
       p_clave: crypto.randomUUID(),
       p_items: [{ producto_id: prod!.id, cantidad: 1, precio: 2000 }],

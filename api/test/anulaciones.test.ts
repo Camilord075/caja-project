@@ -10,7 +10,7 @@ beforeAll(async () => {
   tokenCajero = (await entrar(await crearUsuario())).access_token;
   tokenOtro = (await entrar(await crearUsuario())).access_token;
   tokenAdmin = (await entrar(await crearUsuario({ rol: 'admin' }))).access_token;
-  const { data } = await servicio().from('productos').insert({ nombre: usuarioUnico('Anul '), categoria: 'Pruebas', precio: 4000 }).select('id').single();
+  const { data } = await servicio().from('productos').insert({ nombre: usuarioUnico('Anul '), categoria: 'Pruebas', precio: 4000, existencias: 1000 }).select('id').single();
   producto = data!.id;
   expect((await pedir('POST', '/turnos', { token: tokenCajero, cuerpo: { base: 0 } })).status).toBe(201);
 });

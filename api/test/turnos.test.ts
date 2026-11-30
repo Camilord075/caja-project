@@ -71,7 +71,7 @@ describe('listas del turno', () => {
     const u = await crearUsuario();
     const t = (await entrar(u)).access_token;
     const turno = (await pedir('POST', '/turnos', { token: t, cuerpo: { base: 0 } })).cuerpo;
-    const { data: prod } = await servicio().from('productos').insert({ nombre: `Lista ${u.usuario}`, categoria: 'Pruebas', precio: 1000 }).select('id').single();
+    const { data: prod } = await servicio().from('productos').insert({ nombre: `Lista ${u.usuario}`, categoria: 'Pruebas', precio: 1000, existencias: 1000 }).select('id').single();
     for (let i = 0; i < 3; i++) {
       const { error } = await clienteDe(t).rpc('registrar_venta', {
         p_clave: crypto.randomUUID(),

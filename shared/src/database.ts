@@ -376,6 +376,11 @@ isOneToOne: false
 "registrar_venta":
 { Args: { "p_clave": string,"p_items": Json,"p_pagos": Json }; Returns: Json
                            },
+"reporte_inventario_movimientos":
+{ Args: { "p_desde": string,"p_hasta": string }; Returns: {
+              "cantidad": number,"creado_en": string,"existencias_despues": number,"nota": string,"producto": string,"tipo": Database["public"]['Enums']["tipo_mov_inventario"],"usuario": string,"venta_numero": number
+            }[]
+                           },
 "reporte_tablero":
 { Args: { "p_desde": string,"p_hasta": string }; Returns: Json
                            },

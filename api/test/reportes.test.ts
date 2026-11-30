@@ -11,7 +11,7 @@ beforeAll(async () => {
   const c = await crearUsuario();
   nombreCajero = `Prueba ${c.usuario}`;
   tokenCajero = (await entrar(c)).access_token;
-  const { data: prod } = await servicio().from('productos').insert({ nombre: usuarioUnico('Rep '), categoria: 'Pruebas', precio: 2500 }).select('id').single();
+  const { data: prod } = await servicio().from('productos').insert({ nombre: usuarioUnico('Rep '), categoria: 'Pruebas', precio: 2500, existencias: 1000 }).select('id').single();
   await pedir('POST', '/turnos', { token: tokenCajero, cuerpo: { base: 1000 } });
   const { error } = await clienteDe(tokenCajero).rpc('registrar_venta', {
     p_clave: crypto.randomUUID(),

@@ -526,7 +526,7 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
 
     `pruebas.crear_producto` y `seed.sql` cargan existencias con `mover_existencias`, y las pruebas anteriores siguen pasando.
 
-- [ ] **T10.03 — Migración: venta descuenta y anulación devuelve**
+- [x] **T10.03 — Migración: venta descuenta y anulación devuelve**
   - Requisitos: INV-04.3, INV-04.4, INV-04.6, INV-05, VENTA-04.1, ANUL-04.1
   - Archivos: la misma migración, `supabase/tests/14_inventario.test.sql`
   - Terminado cuando: hay pgTAP que pasa para:

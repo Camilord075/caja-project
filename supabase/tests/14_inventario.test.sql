@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 \ir _ayudas.psql
 
-select plan(32);
+select plan(56);
 
 select pruebas.crear_usuario('caj_inv') as caj \gset
 select pruebas.crear_usuario('adm_inv', 'admin') as adm \gset
@@ -88,6 +88,149 @@ select pruebas.reiniciar_rol();
 -- ---------- Inmutables (INV-03.3) ----------
 select throws_ok($$ update public.inventario_movimientos set cantidad = 99 $$, 'P0001', 'INVENTARIO_INMUTABLE', 'no se modifican movimientos');
 select throws_ok($$ delete from public.inventario_movimientos $$, 'P0001', 'INVENTARIO_INMUTABLE', 'no se borran movimientos');
+
+
+-- ======================= T10.03: venta y anulación =======================
+-- 'producto:cantidad:precio[:rebaja]'
+create function pruebas.lineas(variadic v text[]) returns jsonb language sql as $$
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+           'producto_id', x[1], 'cantidad', x[2]::int, 'precio', x[3]::bigint, 'rebaja', nullif(x[4], '')::bigint))), '[]'::jsonb)
+  from (select string_to_array(e, ':') as x from unnest(v) e) s
+$$;
+create function pruebas.efectivo(p_monto bigint) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('metodo', 'efectivo', 'monto', p_monto))
+$$;
+-- Ejecuta una sentencia y devuelve el detalle jsonb del error (o null si no falla).
+create function pruebas.detalle_error(p_sql text) returns jsonb language plpgsql as $$
+declare
+  v_detalle text;
+begin
+  execute p_sql;
+  return null;
+exception when others then
+  get stacked diagnostics v_detalle = pg_exception_detail;
+  return v_detalle::jsonb;
+end $$;
+grant execute on function pruebas.lineas(text[]), pruebas.efectivo(bigint), pruebas.detalle_error(text) to authenticated;
+
+select pruebas.crear_producto('Venta inv A', 5000, true, 4) as pa \gset
+select pruebas.crear_producto('Venta inv B', 3000, true, 2) as pb \gset
+create function pruebas.existencias(p uuid) returns integer language sql security definer as $$
+  select existencias from public.productos where id = p
+$$;
+grant execute on function pruebas.existencias(uuid) to authenticated;
+
+select pruebas.como(:'caj');
+select public.abrir_turno(0);
+select (public.turno_actual()).id as t \gset
+
+-- ---------- La venta descuenta (INV-04.3) ----------
+select public.registrar_venta('33333333-3333-4333-8333-333333333333',
+  pruebas.lineas(:'pa' || ':1:5000', :'pa' || ':1:5000:4000', :'pb' || ':1:3000'), pruebas.efectivo(12000)) as r \gset
+select (:'r'::jsonb ->> 'venta_id') as v1 \gset
+select is(pruebas.existencias(:'pa'), 2, 'la venta descuenta la suma de las líneas fija y rebajada (INV-04.1)');
+select is(pruebas.existencias(:'pb'), 1, 'y las de otro producto');
+
+-- Reintento idempotente (INV-04.6)
+select is((public.registrar_venta('33333333-3333-4333-8333-333333333333',
+  pruebas.lineas(:'pa' || ':1:5000', :'pa' || ':1:5000:4000', :'pb' || ':1:3000'), pruebas.efectivo(12000))) ->> 'repetida', 'true',
+  'el reintento devuelve la misma venta');
+select is(pruebas.existencias(:'pa'), 2, 'y no descuenta dos veces');
+
+-- ---------- STOCK_INSUFICIENTE (INV-04.4) ----------
+select throws_ok(format($$ select public.registrar_venta(gen_random_uuid(), pruebas.lineas(%1$L || ':2:5000', %1$L || ':1:5000:4000'),
+  pruebas.efectivo(14000)) $$, :'pa'), 'P0001', 'STOCK_INSUFICIENTE', 'no se vende más que las existencias, sumando líneas');
+select is(pruebas.detalle_error(format($$ select public.registrar_venta(gen_random_uuid(),
+    pruebas.lineas(%1$L || ':3:5000', %2$L || ':2:3000'), pruebas.efectivo(21000)) $$, :'pa', :'pb')),
+  jsonb_build_object('nombre', 'Venta inv A', 'disponible', 2,
+    'productos', jsonb_build_array(
+      jsonb_build_object('producto_id', :'pa', 'nombre', 'Venta inv A', 'disponible', 2, 'pedido', 3),
+      jsonb_build_object('producto_id', :'pb', 'nombre', 'Venta inv B', 'disponible', 1, 'pedido', 2))),
+  'el detalle lista cada producto que falta, con lo disponible');
+select is(pruebas.existencias(:'pa'), 2, 'una venta rechazada no cambia existencias');
+select throws_ok(format($$ select public.registrar_venta(gen_random_uuid(), pruebas.lineas(%L || ':9:4999'), pruebas.efectivo(44991)) $$, :'pa'),
+  'P0001', 'PRECIO_CAMBIO', 'PRECIO_CAMBIO gana sobre STOCK_INSUFICIENTE');
+select throws_ok(format($$ select public.registrar_venta(gen_random_uuid(), pruebas.lineas(%L || ':9:5000:1000'), pruebas.efectivo(9000)) $$, :'pa'),
+  'P0001', 'REBAJA_INVALIDA', 'REBAJA_INVALIDA gana sobre STOCK_INSUFICIENTE');
+
+-- Justo en el tope sí se vende, hasta 0.
+select (public.registrar_venta(gen_random_uuid(), pruebas.lineas(:'pb' || ':1:3000'), pruebas.efectivo(3000)) ->> 'venta_id') as v2 \gset
+select is(pruebas.existencias(:'pb'), 0, 'se vende hasta llegar a 0');
+select throws_ok(format($$ select public.registrar_venta(gen_random_uuid(), pruebas.lineas(%L || ':1:3000'), pruebas.efectivo(3000)) $$, :'pb'),
+  'P0001', 'STOCK_INSUFICIENTE', 'con 0 existencias no se vende');
+select pruebas.reiniciar_rol();
+
+select results_eq(
+  format($$ select producto_id, tipo::text, cantidad, existencias_despues, usuario_id from public.inventario_movimientos
+             where venta_id = %L order by producto_id = %L desc $$, :'v1', :'pa'),
+  format($$ values (%1$L::uuid, 'venta', -2, 2, %3$L::uuid), (%2$L::uuid, 'venta', -1, 1, %3$L::uuid) $$, :'pa', :'pb', :'caj'),
+  'un movimiento venta por producto, con referencia a la venta y el cajero');
+
+-- ---------- Anulación (INV-05) ----------
+select pruebas.como(:'caj');
+select public.solicitar_anulacion(:'v1', 'Cliente desistió');
+select pruebas.reiniciar_rol();
+select is(pruebas.existencias(:'pa'), 2, 'la solicitud no devuelve unidades (INV-05.2)');
+select pruebas.como(:'adm');
+select public.resolver_anulacion(:'v1', false, 'Sí se entregó');
+select pruebas.reiniciar_rol();
+select is(pruebas.existencias(:'pa'), 2, 'el rechazo tampoco');
+select pruebas.como(:'caj');
+select public.solicitar_anulacion(:'v1', 'Ahora sí desistió');
+select pruebas.reiniciar_rol();
+select pruebas.como(:'adm');
+select public.resolver_anulacion(:'v1', true);
+select pruebas.reiniciar_rol();
+select is(pruebas.existencias(:'pa'), 4, 'la anulación aprobada devuelve las unidades (INV-05.1)');
+select is(pruebas.existencias(:'pb'), 1, 'de todos los productos de la venta');
+select results_eq(
+  format($$ select tipo::text, cantidad, usuario_id from public.inventario_movimientos
+             where venta_id = %L and producto_id = %L order by id $$, :'v1', :'pa'),
+  format($$ values ('venta', -2, %L::uuid), ('anulacion', 2, %L::uuid) $$, :'caj', :'adm'),
+  'la devolución queda como movimiento anulacion de quien anuló');
+
+select pruebas.como(:'adm');
+select public.anular_venta(:'v2', 'Venta duplicada');
+select pruebas.reiniciar_rol();
+select is(pruebas.existencias(:'pb'), 2, 'la anulación directa también devuelve');
+
+-- Venta anterior al inventario: sin movimientos, anularla no suma.
+insert into public.ventas (clave_idempotencia, turno_id, usuario_id, total)
+values (gen_random_uuid(), :'t', :'caj', 5000) returning id as v_vieja \gset
+insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal)
+values (:'v_vieja', :'pa', 'Venta inv A', 1, 5000, 5000, 5000);
+select pruebas.como(:'adm');
+select public.anular_venta(:'v_vieja', 'Venta antigua');
+select pruebas.reiniciar_rol();
+select is(pruebas.existencias(:'pa'), 4, 'anular una venta sin movimientos no infla las existencias');
+
+-- Devolución de un turno cerrado: no cambia existencias (INV-05.3).
+select pruebas.como(:'caj');
+select (public.registrar_venta(gen_random_uuid(), pruebas.lineas(:'pa' || ':1:5000'), pruebas.efectivo(5000)) ->> 'venta_id') as v3 \gset
+select public.cerrar_turno(:'t', 5000);
+select public.abrir_turno(10000);
+select public.registrar_movimiento('egreso', 'Devolución venta', 5000, 'efectivo', null, :'v3');
+select pruebas.reiniciar_rol();
+select is(pruebas.existencias(:'pa'), 3, 'la devolución no devuelve unidades');
+
+-- ---------- Invariante (INV-03.2) ----------
+select is(
+  (select count(*)::int from public.productos p
+    where p.existencias <> coalesce((select sum(m.cantidad) from public.inventario_movimientos m where m.producto_id = p.id), 0)),
+  0, 'existencias = suma de movimientos en todos los productos');
+
+-- ---------- Exportación (REP-04.6) ----------
+select pruebas.como(:'adm');
+select ok((select count(*) from public.reporte_inventario_movimientos(current_date - 1, current_date + 1)) >= 10,
+  'el admin exporta los movimientos del rango');
+select is((select venta_numero from public.reporte_inventario_movimientos(current_date - 1, current_date + 1)
+            where tipo = 'anulacion' and producto = 'Venta inv B' and cantidad = 1 limit 1),
+  (select numero from public.ventas where id = :'v1'), 'con el número de la venta');
+select pruebas.reiniciar_rol();
+select pruebas.como(:'caj');
+select throws_ok($$ select * from public.reporte_inventario_movimientos(current_date, current_date) $$, 'P0001', 'SIN_PERMISO',
+  'el cajero no exporta movimientos');
+select pruebas.reiniciar_rol();
 
 select * from finish();
 rollback;

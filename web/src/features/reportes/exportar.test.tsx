@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { montarConSesion } from '../../pruebas/montar';
 import { json, perfilDePrueba, servidorFalso } from '../../pruebas/servidorFalso';
 import { ExportarPage } from './ExportarPage';
-import { HOJAS, construirLibro, nombreArchivo, obtenerDatos } from './exportar';
+import { HOJAS, construirLibro, hayDatos, nombreArchivo, obtenerDatos } from './exportar';
 
 const venta = (numero: number) => ({ numero, fecha: '01/12/2026 10:30', usuario: 'Carlos', total: 8500, estado: 'activa', motivo_solicitud: '', motivo_anulacion: '', motivo_rechazo: '', anulada_en: '', turno_id: 't1' });
 
@@ -26,7 +26,7 @@ describe('exportar a Excel (REP-04)', () => {
     const datos = await obtenerDatos(cliente, { desde: '2026-12-01', hasta: '2026-12-31' });
     expect(datos.ventas).toHaveLength(1002);
     expect(pedidas.filter((p) => p.startsWith('ventas'))).toEqual(['ventas:1', 'ventas:2']);
-    expect(pedidas).toEqual(expect.arrayContaining(['items:1', 'pagos:1', 'movimientos:1', 'turnos:1']));
+    expect(pedidas).toEqual(expect.arrayContaining(['items:1', 'pagos:1', 'movimientos:1', 'turnos:1', 'inventario:1', 'existencias:1']));
   });
 
   it('arma un libro con una hoja por tabla, encabezados y montos numéricos con formato de pesos', async () => {
@@ -39,8 +39,10 @@ describe('exportar a Excel (REP-04)', () => {
       pagos: [],
       movimientos: [],
       turnos: [],
+      inventario: [],
+      existencias: [],
     });
-    expect(libro.worksheets.map((h) => h.name)).toEqual(['Ventas', 'Ítems', 'Pagos', 'Movimientos', 'Turnos']);
+    expect(libro.worksheets.map((h) => h.name)).toEqual(['Ventas', 'Ítems', 'Pagos', 'Movimientos', 'Turnos', 'Inventario', 'Existencias']);
     const ventas = libro.getWorksheet('Ventas')!;
     expect(ventas.getRow(1).values).toEqual(expect.arrayContaining(['Número', 'Fecha', 'Usuario', 'Total', 'Estado']));
     const columnaTotal = HOJAS.ventas.columnas.findIndex((c) => c.clave === 'total') + 1;
@@ -66,6 +68,8 @@ describe('exportar a Excel (REP-04)', () => {
       pagos: [],
       movimientos: [],
       turnos: [],
+      inventario: [],
+      existencias: [],
     });
     const hoja = libro.getWorksheet('Ítems')!;
     const col = (titulo: string) => (hoja.getRow(1).values as unknown[]).indexOf(titulo);
@@ -77,6 +81,35 @@ describe('exportar a Excel (REP-04)', () => {
     expect(hoja.getRow(3).getCell(col('Precio cobrado')).value).toBe(2800);
     expect(hoja.getRow(3).getCell(col('Rebaja')).value).toBe(700);
     expect(hoja.getRow(3).getCell(col('Rebaja')).numFmt).toBe(hoja.getRow(3).getCell(col('Precio cobrado')).numFmt);
+  });
+
+  it('agrega las hojas Inventario y Existencias (REP-04.6)', () => {
+    const vacias = { ventas: [], items: [], pagos: [], movimientos: [], turnos: [] };
+    const libro = construirLibro({
+      ...vacias,
+      inventario: [
+        { fecha: '01/12/2026 10:30', producto: 'Arepa', tipo: 'venta', cantidad: -2, existencias_despues: 13, usuario: 'Carlos', nota: '', venta_numero: 152 },
+        { fecha: '01/12/2026 09:00', producto: 'Arepa', tipo: 'ajuste', cantidad: -3, existencias_despues: 15, usuario: 'Admin', nota: 'Conteo', venta_numero: '' },
+      ],
+      existencias: [{ producto: 'Arepa', categoria: 'Comida', estado: 'Activo', existencias: 13 }],
+    });
+    const inv = libro.getWorksheet('Inventario')!;
+    expect(inv.getRow(1).values).toEqual(expect.arrayContaining(['Fecha', 'Producto', 'Tipo', 'Cantidad', 'Existencias después', 'Usuario', 'Nota', 'Venta']));
+    const col = (h: ExcelJS.Worksheet, t: string) => (h.getRow(1).values as unknown[]).indexOf(t);
+    expect(inv.getRow(2).getCell(col(inv, 'Tipo')).value).toBe('Venta');
+    expect(inv.getRow(2).getCell(col(inv, 'Cantidad')).value).toBe(-2);
+    expect(inv.getRow(2).getCell(col(inv, 'Venta')).value).toBe(152);
+    expect(inv.getRow(3).getCell(col(inv, 'Tipo')).value).toBe('Ajuste');
+    expect(inv.getRow(3).getCell(col(inv, 'Venta')).value).toBeNull();
+    const ex = libro.getWorksheet('Existencias')!;
+    expect(ex.getRow(1).values).toEqual(expect.arrayContaining(['Producto', 'Categoría', 'Estado', 'Existencias']));
+    expect(ex.getRow(2).getCell(col(ex, 'Existencias')).value).toBe(13);
+  });
+
+  it('las existencias actuales solas no cuentan como datos del rango (REP-04.4)', () => {
+    const vacias = { ventas: [], items: [], pagos: [], movimientos: [], turnos: [], inventario: [] };
+    expect(hayDatos({ ...vacias, existencias: [{ producto: 'Arepa' }] })).toBe(false);
+    expect(hayDatos({ ...vacias, inventario: [{ producto: 'Arepa' }], existencias: [] })).toBe(true);
   });
 
   it('nombra el archivo caja_<desde>_<hasta>.xlsx (REP-04.3)', () => {

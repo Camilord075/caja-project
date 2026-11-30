@@ -18,6 +18,8 @@ export const ACCIONES: Record<string, string> = {
   anulacion_rechazada: 'Anulación rechazada',
   venta_anulada: 'Venta anulada',
   venta_con_rebaja: 'Venta con rebaja',
+  inventario_entrada: 'Entrada de inventario',
+  inventario_ajuste: 'Ajuste de inventario',
   turno_recalculado: 'Turno recalculado',
 };
 
@@ -25,6 +27,9 @@ type Detalle = Record<string, unknown>;
 const pesos = (v: unknown) => (typeof v === 'number' ? formatoCOP(v) : '');
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 const pct = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+/** Unidades con signo tipográfico (INV-02.6): "+10", "−3". */
+const conSigno = (v: unknown) => (typeof v !== 'number' ? '' : v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0');
+const nota = (v: unknown) => (typeof v === 'string' && v ? ` · ${v}` : '');
 
 /** "Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %)" por cada línea rebajada (VENTA-08.11). */
 function lineasRebajadas(d: Detalle): string {
@@ -107,6 +112,10 @@ export function describirAuditoria(accion: string, d: Detalle): string {
       return `Anuló la venta #${String(d.numero)} por ${pesos(d.total)}${motivo(d)}`;
     case 'venta_con_rebaja':
       return `Venta #${String(d.numero)} con rebaja · ${lineasRebajadas(d)}`;
+    case 'inventario_entrada':
+      return `Entrada de inventario · ${texto(d.nombre)}: ${conSigno(d.cantidad)} (${String(d.antes)} → ${String(d.despues)})${nota(d.nota)}`;
+    case 'inventario_ajuste':
+      return `Ajuste de inventario · ${texto(d.nombre)}: ${String(d.antes)} → ${String(d.despues)} (${conSigno(d.diferencia)})${nota(d.motivo)}`;
     case 'turno_recalculado':
       return `Recalculó el turno: esperado de ${pesos(d.esperado_antes)} a ${pesos(d.esperado_despues)}; diferencia de ${pesos(d.diferencia_antes)} a ${pesos(d.diferencia_despues)}`;
     default:

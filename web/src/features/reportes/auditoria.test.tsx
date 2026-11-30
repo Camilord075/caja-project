@@ -32,6 +32,8 @@ const ejemplos: Record<string, Record<string, unknown>> = {
       { producto_id: 'p2', nombre: 'Tinto', cantidad: 1, precio_lista: 3000, precio_unitario: 2900, porcentaje: 3.3 },
     ],
   },
+  inventario_entrada: { nombre: 'Arepa', cantidad: 10, antes: 5, despues: 15, nota: 'Compra' },
+  inventario_ajuste: { nombre: 'Arepa', antes: 15, despues: 12, diferencia: -3, motivo: 'Conteo físico' },
   turno_recalculado: { esperado_antes: 62000, esperado_despues: 65000, diferencia_antes: -1000, diferencia_despues: -4000 },
 };
 
@@ -52,6 +54,8 @@ describe('textos de auditoría (AUD-03)', () => {
     ['venta_anulada', 'Anuló la venta #13 por $ 5.000. Motivo: Duplicada'],
     ['turno_recalculado', 'Recalculó el turno: esperado de $ 62.000 a $ 65.000; diferencia de -$ 1.000 a -$ 4.000'],
     ['producto_actualizado', 'Actualizó un producto: activo: sí → no · categoría: Comida → Postres'],
+    ['inventario_entrada', 'Entrada de inventario · Arepa: +10 (5 → 15) · Compra'],
+    ['inventario_ajuste', 'Ajuste de inventario · Arepa: 15 → 12 (−3) · Conteo físico'],
     ['venta_con_rebaja', 'Venta #31 con rebaja · Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %) · Tinto ×1 a $ 2.900 (antes $ 3.000, −3,3 %)'],
   ])('%s', (accion, texto) => {
     expect(n(describirAuditoria(accion, ejemplos[accion]!))).toBe(texto);
@@ -59,6 +63,15 @@ describe('textos de auditoría (AUD-03)', () => {
 
   it('el filtro nombra la acción de rebaja', () => {
     expect(ACCIONES.venta_con_rebaja).toBe('Venta con rebaja');
+  });
+
+  it('el filtro nombra las acciones de inventario (INV-02.6)', () => {
+    expect(ACCIONES.inventario_entrada).toBe('Entrada de inventario');
+    expect(ACCIONES.inventario_ajuste).toBe('Ajuste de inventario');
+  });
+
+  it('una entrada sin nota no deja separador colgando', () => {
+    expect(describirAuditoria('inventario_entrada', { nombre: 'Tinto', cantidad: 1, antes: 0, despues: 1, nota: null })).toBe('Entrada de inventario · Tinto: +1 (0 → 1)');
   });
 
   it('una acción desconocida se muestra tal cual', () => {

@@ -121,6 +121,20 @@ describe('ProductoFormPage: crear (PROD-01)', () => {
     expect(new Headers(subida[1]!.headers).get('Content-Type')).toBe('image/webp');
   });
 
+  it('envía las existencias iniciales si se indican (INV-01.2)', async () => {
+    const { fetch } = montarFormulario('/admin/productos/nuevo', {
+      'POST /productos': (cuerpo) => json({ ...(cuerpo as object), foto_url: null, existencias: 12 }, 201),
+    });
+    await esperarTitulo('Nuevo producto');
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Pandebono');
+    await userEvent.type(screen.getByLabelText('Categoría'), 'Comida');
+    await userEvent.type(screen.getByLabelText('Precio'), '2500');
+    await userEvent.type(screen.getByLabelText('Existencias iniciales'), '12');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar producto' }));
+    await esperarTitulo('Lista de productos');
+    expect(llamadas(fetch, 'POST /productos')[0]!.cuerpo).toMatchObject({ nombre: 'Pandebono', existencias_iniciales: 12 });
+  });
+
   it('advierte si ya existe un producto activo con el mismo nombre (PROD-01.6)', async () => {
     const { fetch } = montarFormulario('/admin/productos/nuevo', {
       'POST /productos': (cuerpo) => json({ ...(cuerpo as object), foto_url: null }, 201),
@@ -166,6 +180,15 @@ describe('ProductoFormPage: editar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar producto' }));
     await esperarTitulo('Lista de productos');
     expect(llamadas(fetch, 'PATCH /productos/p2')[0]!.cuerpo).toEqual({ precio: 4500 });
+  });
+
+  it('muestra las existencias en solo lectura, con enlace a Inventario (INV-01.3)', async () => {
+    const { fetch } = montarFormulario('/admin/productos/p2', { 'GET /productos/p2': () => json(catalogo[1]) });
+    await esperarTitulo('Editar producto');
+    expect(await screen.findByTestId('existencias-producto')).toHaveTextContent('Existencias: 100');
+    expect(screen.queryByLabelText('Existencias iniciales')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gestionar en Inventario' })).toHaveAttribute('href', '/inventario');
+    expect(llamadas(fetch, 'PATCH /productos/p2')).toHaveLength(0);
   });
 
   it('quita la foto existente', async () => {

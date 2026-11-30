@@ -16,7 +16,7 @@ interface Columna {
   valor?: (fila: Record<string, unknown>) => unknown;
 }
 
-export const TABLAS = ['ventas', 'items', 'pagos', 'movimientos', 'turnos'] as const;
+export const TABLAS = ['ventas', 'items', 'pagos', 'movimientos', 'turnos', 'inventario', 'existencias'] as const;
 export type Tabla = (typeof TABLAS)[number];
 export type Datos = Record<Tabla, Record<string, unknown>[]>;
 
@@ -94,7 +94,33 @@ export const HOJAS: Record<Tabla, { nombre: string; columnas: Columna[] }> = {
       { clave: 'turno_id', titulo: 'Turno', ancho: 38 },
     ],
   },
+  // REP-04.6: movimientos de inventario del rango.
+  inventario: {
+    nombre: 'Inventario',
+    columnas: [
+      { clave: 'fecha', titulo: 'Fecha', ancho: 18 },
+      { clave: 'producto', titulo: 'Producto', ancho: 30 },
+      { clave: 'tipo', titulo: 'Tipo', ancho: 12, valor: (f) => TIPOS_INVENTARIO[String(f.tipo)] ?? f.tipo },
+      { clave: 'cantidad', titulo: 'Cantidad', tipo: 'numero', ancho: 10 },
+      { clave: 'existencias_despues', titulo: 'Existencias después', tipo: 'numero', ancho: 19 },
+      { clave: 'usuario', titulo: 'Usuario', ancho: 22 },
+      { clave: 'nota', titulo: 'Nota', ancho: 30 },
+      { clave: 'venta_numero', titulo: 'Venta', tipo: 'numero', ancho: 10 },
+    ],
+  },
+  // REP-04.6: existencias actuales, sin importar el rango.
+  existencias: {
+    nombre: 'Existencias',
+    columnas: [
+      { clave: 'producto', titulo: 'Producto', ancho: 30 },
+      { clave: 'categoria', titulo: 'Categoría', ancho: 18 },
+      { clave: 'estado', titulo: 'Estado', ancho: 10 },
+      { clave: 'existencias', titulo: 'Existencias', tipo: 'numero', ancho: 12 },
+    ],
+  },
 };
+
+const TIPOS_INVENTARIO: Record<string, string> = { entrada: 'Entrada', ajuste: 'Ajuste', venta: 'Venta', anulacion: 'Anulación' };
 
 const TAMANO = 1000;
 const FORMATO_PESOS = '"$"#,##0';
@@ -114,7 +140,8 @@ export async function obtenerDatos(cliente: ClienteApi, rango: Rango): Promise<D
   return Object.fromEntries(TABLAS.map((t, i) => [t, resultados[i]!])) as Datos;
 }
 
-export const hayDatos = (d: Datos) => TABLAS.some((t) => d[t].length > 0);
+/** ¿Hay algo en el rango? Las existencias actuales no dependen del rango, así que no cuentan (REP-04.4). */
+export const hayDatos = (d: Datos) => TABLAS.some((t) => t !== 'existencias' && d[t].length > 0);
 
 export function construirLibro(datos: Datos): ExcelJS.Workbook {
   const libro = new ExcelJS.Workbook();

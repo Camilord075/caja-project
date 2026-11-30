@@ -576,7 +576,7 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
     - las existencias se actualizan tras guardar;
     - los botones miden al menos 44 px.
 
-- [ ] **T10.07 — Web: formulario de producto, auditoría y exportación**
+- [x] **T10.07 — Web: formulario de producto, auditoría y exportación**
   - Requisitos: INV-01.2, INV-01.3, INV-02.6, REP-04.6
   - Archivos: `ProductoFormPage.tsx`, `textosAuditoria.ts`, `exportar.ts`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

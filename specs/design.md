@@ -1315,7 +1315,8 @@ Las ventas y anulaciones no se duplican en `auditoria`: ya quedan en `inventario
   - "Ajuste de inventario" → "Arepa: 15 → 12 (−3) · motivo".
 - **Exportar:**
   - hoja "Inventario": fecha, producto, tipo, cantidad, existencias después, usuario y nota o "Venta #N";
-  - hoja "Existencias": producto, categoría, estado y existencias.
+  - hoja "Existencias": producto, categoría, estado y existencias;
+  - `hayDatos` no cuenta la hoja "Existencias", porque no depende del rango: un rango sin movimientos sigue avisando que no hay datos (REP-04.4).
 
 ### 15.8 Pruebas
 - **pgTAP `14_inventario.test.sql`:**

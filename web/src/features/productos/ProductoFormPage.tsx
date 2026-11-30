@@ -33,6 +33,8 @@ interface Datos {
   categoria: string;
   precio: number | null;
   activo: boolean;
+  /** Solo al crear (INV-01.2). */
+  existencias_iniciales: number | null;
 }
 
 function Formulario({ producto }: { producto: Producto | null }) {
@@ -51,6 +53,7 @@ function Formulario({ producto }: { producto: Producto | null }) {
     categoria: producto?.categoria ?? '',
     precio: producto?.precio ?? null,
     activo: producto?.activo ?? true,
+    existencias_iniciales: null,
   });
   const [foto, setFoto] = useState<Blob | null>(null);
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
@@ -80,10 +83,16 @@ function Formulario({ producto }: { producto: Producto | null }) {
     }
   }
 
+  // Las existencias iniciales solo se envían al crear y si son mayores que 0.
+  function valoresFormulario() {
+    const { existencias_iniciales, ...resto } = datos;
+    return { ...resto, precio: datos.precio ?? 0, ...(!producto && existencias_iniciales ? { existencias_iniciales } : {}) };
+  }
+
   function enviar(e: FormEvent) {
     e.preventDefault();
     setGeneral(null);
-    const r = validarFormulario(esquemaProducto, { ...datos, precio: datos.precio ?? 0 });
+    const r = validarFormulario(esquemaProducto, valoresFormulario());
     if ('errores' in r) return setErrores(r.errores);
     setErrores({});
     // PROD-01.6: advertir nombre repetido entre los activos
@@ -96,7 +105,7 @@ function Formulario({ producto }: { producto: Producto | null }) {
   async function guardar() {
     setRepetido(null);
     setGuardando(true);
-    const valores = esquemaProducto.parse({ ...datos, precio: datos.precio ?? 0 });
+    const valores = esquemaProducto.parse(valoresFormulario());
     let guardado: Producto;
     try {
       if (producto) {
@@ -159,6 +168,24 @@ function Formulario({ producto }: { producto: Producto | null }) {
           ))}
         </datalist>
         <CampoMonto etiqueta="Precio" valor={datos.precio} alCambiar={(precio) => setDatos({ ...datos, precio })} error={errores.precio} />
+        {producto ? (
+          <p data-testid="existencias-producto" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-texto-suave">
+            <span>
+              Existencias: <span className="cifra font-semibold text-texto">{producto.existencias}</span>
+            </span>
+            <Link to="/inventario" className="inline-flex min-h-11 items-center font-medium text-marca-oscura underline-offset-4 hover:underline">
+              Gestionar en Inventario
+            </Link>
+          </p>
+        ) : (
+          <CampoMonto
+            etiqueta="Existencias iniciales"
+            valor={datos.existencias_iniciales}
+            alCambiar={(existencias_iniciales) => setDatos({ ...datos, existencias_iniciales })}
+            error={errores.existencias_iniciales}
+            ayuda="Opcional. Después se cargan con Entrada en Inventario."
+          />
+        )}
         <label className="flex min-h-11 items-center gap-3 font-medium">
           <input type="checkbox" className="size-5 accent-marca" checked={datos.activo} onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
           Disponible para la venta

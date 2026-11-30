@@ -616,9 +616,9 @@ Diseño: `design.md` §16. Cada tarea: pruebas primero, luego código, `- [x]` y
   - Archivos: `web/src/features/reportes/textosAuditoria.ts`, `auditoria.test.tsx`
   - Terminado cuando: hay pruebas que pasan para: la acción "Reinicio completo de datos" en el filtro, y el texto "Reinicio completo de datos por @usuario · N ventas, N productos, N turnos, … borrados".
 
-- [ ] **T11.03 — Workflow manual de reinicio y guía**
+- [x] **T11.03 — Workflow manual de reinicio y guía**
   - Requisitos: NFR-13.1..5, NFR-13.8, NFR-06
-  - Archivos: `.github/workflows/reiniciar-datos.yml`, `specs/reinicio-datos.md`
+  - Archivos: `.github/workflows/reiniciar-datos.yml`, `shared/src/workflow-reinicio.test.ts`, `specs/reinicio-datos.md`
   - Terminado cuando:
     - el workflow solo tiene `workflow_dispatch`, con las entradas `confirmacion` y `alcance`;
     - el job `confirmar` corre sin secretos y falla si la confirmación no es `REINICIAR`;
@@ -626,7 +626,7 @@ Diseño: `design.md` §16. Cada tarea: pruebas primero, luego código, `- [x]` y
     - el respaldo cifrado se sube antes de borrar, con `retention-days: 7`, y nada se borra si falla;
     - `psql` recibe el actor y la corrida como variables, sin concatenarlos en el SQL;
     - el borrado de archivos se puede reintentar con `alcance = solo_archivos`;
-    - el YAML es válido (se parsea en una prueba de Node con la librería `yaml` que ya está en el árbol de dependencias, o con `python3 -c 'import yaml'` si no lo está);
+    - una prueba de Vitest (`shared/src/workflow-reinicio.test.ts`, que lee el archivo como la prueba de cobertura de errores) revisa la estructura: solo `workflow_dispatch`, el entorno, la concurrencia, la retención, el orden respaldo → tablas → archivos y que el actor no se concatena en el SQL. La sintaxis YAML se comprueba con el parser de Ruby (`ruby -ryaml`), porque el proyecto no tiene uno en Node y no se agregan dependencias;
     - `specs/reinicio-datos.md` explica la preparación de GitHub (§16.3), cómo lanzarlo, el ensayo con una confirmación incorrecta, cómo verificar el resultado y cómo restaurar el respaldo (§16.4).
 
     Además pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright.

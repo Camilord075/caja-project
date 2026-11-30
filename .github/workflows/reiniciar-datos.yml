@@ -1,0 +1,159 @@
+# Reinicio de datos de prueba en producción (design.md §16, NFR-13). Guía: specs/reinicio-datos.md
+# - Solo a mano: Actions → "Reiniciar datos de producción" → Run workflow, escribiendo REINICIAR.
+# - Respalda (cifrado) → vacía las tablas de operación → borra fotos y recibos.
+# - Conserva perfiles, usuarios de Auth y la auditoría (que recibe una constancia "datos_reiniciados").
+name: Reiniciar datos de producción
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: 'Escribe REINICIAR para borrar ventas, turnos, movimientos, productos, inventario, fotos y recibos'
+        required: true
+        type: string
+      alcance:
+        description: "todo = respaldo + tablas + archivos; solo_archivos = reintentar solo el borrado de archivos"
+        required: true
+        type: choice
+        default: todo
+        options:
+          - todo
+          - solo_archivos
+
+permissions:
+  contents: read
+
+# Nunca a la vez que una migración o un despliegue (mismo grupo que ci-cd.yml).
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  confirmar:
+    name: Confirmar
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: La confirmación debe ser exactamente REINICIAR
+        env:
+          CONFIRMACION: ${{ inputs.confirmacion }}
+        run: |
+          if [ "$CONFIRMACION" != 'REINICIAR' ]; then
+            echo "::error::Confirmación incorrecta. No se borró nada."
+            exit 1
+          fi
+          echo "Confirmado. El siguiente paso espera la aprobación del entorno 'reinicio'."
+
+  reiniciar:
+    name: Respaldar y reiniciar
+    needs: confirmar
+    runs-on: ubuntu-latest
+    # El entorno exige la aprobación del dueño antes de empezar (NFR-13.3).
+    environment: reinicio
+    timeout-minutes: 30
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      ARCHIVO: respaldo-${{ github.run_id }}.tar.gz.gpg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Vincular el proyecto
+        run: npx supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
+
+      # ---------- Respaldo cifrado (NFR-13.4, NFR-13.5): si algo falla, el job se detiene y no se borra nada ----------
+      - name: Respaldar datos y archivos
+        if: inputs.alcance == 'todo'
+        run: |
+          set -euo pipefail
+          if [ -z "$RESPALDO_CLAVE" ]; then
+            echo "::error::Falta el secreto RESPALDO_CLAVE en el entorno 'reinicio'. No se borró nada."
+            exit 1
+          fi
+          mkdir -p respaldo
+          npx supabase db dump --linked --data-only --schema public --password "$SUPABASE_DB_PASSWORD" -f respaldo/datos.sql
+          test -s respaldo/datos.sql
+          for bucket in productos recibos; do
+            # Un bucket vacío no tiene nada que copiar; si listar falla, se detiene el respaldo.
+            total="$(npx supabase storage ls -r "ss:///$bucket" --experimental --linked --output-format json | jq -e '.paths | length')"
+            echo "$bucket: $total archivos"
+            if [ "$total" -gt 0 ]; then
+              # Deja respaldo/<bucket>/<carpeta>/<archivo>.
+              npx supabase storage cp -r "ss:///$bucket" respaldo --experimental --linked
+            fi
+          done
+          tar czf respaldo.tar.gz respaldo
+          # La clave entra por la entrada estándar, nunca por la línea de comandos.
+          printf '%s' "$RESPALDO_CLAVE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$ARCHIVO" respaldo.tar.gz
+          rm -rf respaldo respaldo.tar.gz
+          ls -lh "$ARCHIVO"
+
+      - name: Guardar el respaldo cifrado (7 días)
+        if: inputs.alcance == 'todo'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: respaldo-${{ github.run_id }}.tar.gz.gpg
+          retention-days: 7
+          if-no-files-found: error
+
+      # ---------- Tablas (NFR-13.6, NFR-13.7, NFR-13.9, NFR-13.10): una sola transacción ----------
+      - name: Vaciar tablas
+        if: inputs.alcance == 'todo'
+        env:
+          ACTOR: ${{ github.actor }}
+          CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # supabase link deja la URL del pooler (sin contraseña); se usa el modo sesión (5432).
+          URL="$(sed -E 's#:6543/#:5432/#' supabase/.temp/pooler-url)"
+          psql --version
+          psql "$URL" -v ON_ERROR_STOP=1 -At -v actor="$ACTOR" -v corrida="$CORRIDA" > resultado.json <<'SQL'
+          select interno.reiniciar_datos(:'actor', :'corrida');
+          SQL
+          echo "Filas borradas: $(cat resultado.json)"
+          {
+            echo "### Tablas reiniciadas"
+            echo '```json'
+            cat resultado.json
+            echo '```'
+            echo "Respaldo cifrado: artefacto \`respaldo-${{ github.run_id }}\` (7 días)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------- Archivos (NFR-13.8): Storage no es transaccional; si falla, reintentar con alcance solo_archivos ----------
+      # Se borra archivo por archivo: "storage rm -r ss:///<bucket>" borraría el bucket entero con su configuración.
+      - name: Borrar archivos
+        run: |
+          set -euo pipefail
+          for bucket in productos recibos; do
+            # Un bucket vacío deja la lista vacía; si listar falla, jq falla y el paso se detiene.
+            npx supabase storage ls -r "ss:///$bucket" --experimental --linked --output-format json \
+              | jq -r '.paths[] | "ss://" + .' > "archivos-$bucket.txt"
+            echo "$bucket: $(wc -l < "archivos-$bucket.txt") archivos por borrar"
+            xargs -r -n 50 npx supabase storage rm --experimental --linked --yes < "archivos-$bucket.txt"
+          done
+
+      - name: Comprobar que los buckets siguen y quedaron vacíos
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          URL="$(sed -E 's#:6543/#:5432/#' supabase/.temp/pooler-url)"
+          buckets="$(psql "$URL" -At -c "select count(*) from storage.buckets where id in ('productos', 'recibos')")"
+          restantes="$(psql "$URL" -At -c "select count(*) from storage.objects where bucket_id in ('productos', 'recibos')")"
+          echo "Buckets: $buckets de 2 · archivos restantes: $restantes"
+          if [ "$buckets" != 2 ] || [ "$restantes" != 0 ]; then
+            echo "::error::Los buckets no quedaron como se esperaba. Reintenta con alcance solo_archivos."
+            exit 1
+          fi
+          echo "Fotos de productos y recibos borrados; los buckets se conservan." >> "$GITHUB_STEP_SUMMARY"

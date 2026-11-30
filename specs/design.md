@@ -1393,8 +1393,8 @@ Si algo falla, la transacción revierte todo, también la desactivación del tri
 - **Job `reiniciar`** (`needs: confirmar`, `environment: reinicio`): el entorno exige la aprobación del dueño antes de empezar (NFR-13.3). Pasos:
   1. `npm ci`, y `supabase link --project-ref $SUPABASE_PROJECT_REF --password $SUPABASE_DB_PASSWORD`.
   2. **Respaldo** (NFR-13.4, NFR-13.5), con `set -euo pipefail`:
-     - `supabase db dump --linked --data-only --schema public,storage -f respaldo/datos.sql`;
-     - `supabase storage cp -r ss:///productos respaldo/productos --experimental --linked`, y lo mismo para `recibos`;
+     - `supabase db dump --linked --data-only --schema public -f respaldo/datos.sql`. Solo `public`: los archivos y sus filas de `storage.objects` vuelven con `storage cp`, y restaurar ambos duplicaría esas filas;
+     - por cada bucket: si `storage ls -r --output-format json` (leído con `jq`) dice que tiene archivos, `supabase storage cp -r ss:///<bucket> respaldo --experimental --linked`, que deja `respaldo/<bucket>/…`. Si listar falla, el respaldo se detiene;
      - `tar czf - respaldo | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 …`, con la clave tomada de `RESPALDO_CLAVE`, sin pasarla por la línea de comandos;
      - si `RESPALDO_CLAVE` está vacía, el paso falla antes de respaldar;
      - `actions/upload-artifact` sube **solo** el `.gpg`, con `retention-days: 7`; el respaldo sin cifrar se borra del runner.
@@ -1403,7 +1403,10 @@ Si algo falla, la transacción revierte todo, también la desactivación del tri
   3. **Tablas** (solo con `alcance = todo`): `psql "$URL" -v ON_ERROR_STOP=1 -v actor="$ACTOR" -v corrida="$CORRIDA"`, con el SQL por la entrada estándar: `select interno.reiniciar_datos(:'actor', :'corrida');`.
      - `URL` es `supabase/.temp/pooler-url`, que `supabase link` deja en el modo sesión (puerto 5432); la contraseña llega por `PGPASSWORD`.
      - `ACTOR` (`github.actor`) y `CORRIDA` (la URL de la corrida) llegan como variables de entorno y se citan con `:'…'`; nunca se concatenan en el SQL. Por eso el SQL va por la entrada estándar y no con `-c`, donde `psql` no reemplaza variables.
-  4. **Archivos** (NFR-13.8): `supabase storage rm -r ss:///productos ss:///recibos --experimental --linked --yes`. Va después de confirmar las tablas porque Storage no es transaccional. Si falla, se reintenta con `alcance = solo_archivos`.
+  4. **Archivos** (NFR-13.8): **archivo por archivo**, nunca `storage rm -r ss:///<bucket>`. Probado en local: esa orden borra el bucket entero, con su configuración (público, tamaño máximo y tipos permitidos), y la subida de fotos dejaría de funcionar.
+     - Por bucket: `storage ls -r … --output-format json | jq -r '.paths[] | "ss://" + .'` → `xargs -r -n 50 npx supabase storage rm --experimental --linked --yes` (sin `-r`).
+     - Va después de confirmar las tablas porque Storage no es transaccional. Si falla, se reintenta con `alcance = solo_archivos`.
+     - **Comprobación final** con `psql`: los dos buckets existen en `storage.buckets` y no quedan filas en `storage.objects` de esos buckets; si no, el job falla y pide reintentar.
   5. **Resumen:** escribe en `$GITHUB_STEP_SUMMARY` las filas borradas y el nombre del artefacto de respaldo.
 - **Permisos:** `contents: read`. No usa la llave `service_role`: la CLI la obtiene en el momento con `SUPABASE_ACCESS_TOKEN` para las órdenes de Storage, así que no se agrega ningún secreto nuevo con esa llave (NFR-06).
 
@@ -1417,7 +1420,7 @@ Si algo falla, la transacción revierte todo, también la desactivación del tri
 ### 16.4 Restaurar un respaldo (si hiciera falta)
 1. **Descifrar:** `gpg -d respaldo-<corrida>.tar.gz.gpg | tar xz` (pide la clave).
 2. **Restaurar las tablas:** `psql "$URL" -f respaldo/datos.sql`, sobre las tablas vacías.
-3. **Restaurar los archivos:** `supabase storage cp -r respaldo/productos ss:///productos --experimental --linked`, y lo mismo para `recibos`.
+3. **Restaurar los archivos:** `supabase storage cp -r respaldo/productos ss:/// --experimental --linked`, y lo mismo para `recibos`. Con destino `ss:///`, cada archivo vuelve a `/<bucket>/<carpeta>/<archivo>`; el ida y vuelta se probó en local.
 
 Estos pasos quedan en `specs/reinicio-datos.md`, junto con el procedimiento para lanzar el workflow.
 
@@ -1442,4 +1445,4 @@ Estos pasos quedan en `specs/reinicio-datos.md`, junto con el procedimiento para
      - `authenticated` y `service_role` no pueden ejecutarla (`42501`);
      - un argumento vacío → `DATOS_INVALIDOS`, sin borrar nada.
 - **Web:** el texto de auditoría de `datos_reiniciados`.
-- **Workflow:** `actionlint` en `npm run verificar` no aplica, porque no está instalado y no se agregan dependencias. El workflow se revisa a mano y se prueba en el primer uso real con su respaldo. Para un ensayo sin riesgo, la guía incluye correrlo con una confirmación incorrecta y comprobar que el job `confirmar` falla y no se pide aprobación.
+- **Workflow:** una prueba de Vitest revisa la estructura del archivo como texto, y la sintaxis se comprueba con `ruby -ryaml`. No se agrega `actionlint` ni un parser de YAML como dependencia. El workflow se revisa a mano y se prueba en el primer uso real con su respaldo. Para un ensayo sin riesgo, la guía incluye correrlo con una confirmación incorrecta y comprobar que el job `confirmar` falla y no se pide aprobación.

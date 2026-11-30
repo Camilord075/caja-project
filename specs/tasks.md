@@ -592,3 +592,41 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
     - en móvil y escritorio, el flujo de §15.8 pasa: crear con 3 → entrada +2 → ajuste a 4 → historial; el cajero lo ve en solo lectura; venta hasta el tope y la quinta rechazada; "Agotado"; la anulación devuelve 4;
     - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright, sin capturas;
     - `specs/verificacion-inventario.md` trae, por cada caso de uso (INV-01 a INV-06), pasos numerados en la app y el resultado esperado, incluido el paso de producción de cargar las existencias tras el despliegue.
+
+## Fase 11 — Reinicio de datos de prueba (pedido después de la fase 10)
+
+Diseño: `design.md` §16. Cada tarea: pruebas primero, luego código, `- [x]` y commit con su ID. Sin capturas de pantalla como prueba.
+
+- [x] **T11.01 — Función SQL de reinicio**
+  - Requisitos: NFR-13.6, NFR-13.7, NFR-13.9..12
+  - Archivos: `supabase/migrations/20261201001100_reinicio.sql`, `supabase/tests/15_reinicio.test.sql`, `shared/src/database.ts`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - después de preparar datos (productos, ventas con rebaja, pagos, turnos, egresos, una devolución y movimientos de inventario), `interno.reiniciar_datos` deja vacías las 7 tablas;
+    - `perfiles` y `auth.users` conservan sus filas;
+    - la auditoría conserva todos sus registros anteriores y suma uno `datos_reiniciados` con `ejecutado_por`, `corrida` y los conteos exactos;
+    - la siguiente venta es la #1;
+    - después del reinicio, `truncate` y `delete` de `inventario_movimientos` vuelven a fallar con `INVENTARIO_INMUTABLE`;
+    - `authenticated` y `service_role` reciben `42501`;
+    - un argumento vacío → `DATOS_INVALIDOS`, sin borrar nada.
+
+    Las pruebas pgTAP anteriores siguen pasando.
+
+- [ ] **T11.02 — Texto de auditoría del reinicio**
+  - Requisitos: NFR-13.10, AUD-03
+  - Archivos: `web/src/features/reportes/textosAuditoria.ts`, `auditoria.test.tsx`
+  - Terminado cuando: hay pruebas que pasan para: la acción "Reinicio completo de datos" en el filtro, y el texto "Reinicio completo de datos por @usuario · N ventas, N productos, N turnos, … borrados".
+
+- [ ] **T11.03 — Workflow manual de reinicio y guía**
+  - Requisitos: NFR-13.1..5, NFR-13.8, NFR-06
+  - Archivos: `.github/workflows/reiniciar-datos.yml`, `specs/reinicio-datos.md`
+  - Terminado cuando:
+    - el workflow solo tiene `workflow_dispatch`, con las entradas `confirmacion` y `alcance`;
+    - el job `confirmar` corre sin secretos y falla si la confirmación no es `REINICIAR`;
+    - el job `reiniciar` usa `environment: reinicio` y la concurrencia `produccion`;
+    - el respaldo cifrado se sube antes de borrar, con `retention-days: 7`, y nada se borra si falla;
+    - `psql` recibe el actor y la corrida como variables, sin concatenarlos en el SQL;
+    - el borrado de archivos se puede reintentar con `alcance = solo_archivos`;
+    - el YAML es válido (se parsea en una prueba de Node con la librería `yaml` que ya está en el árbol de dependencias, o con `python3 -c 'import yaml'` si no lo está);
+    - `specs/reinicio-datos.md` explica la preparación de GitHub (§16.3), cómo lanzarlo, el ensayo con una confirmación incorrecta, cómo verificar el resultado y cómo restaurar el respaldo (§16.4).
+
+    Además pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright.

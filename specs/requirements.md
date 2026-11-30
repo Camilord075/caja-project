@@ -234,7 +234,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ### INV-03 — Movimientos de inventario
 1. EL SISTEMA DEBE guardar cada cambio de existencias en `inventario_movimientos`: tipo (`entrada`, `ajuste`, `venta`, `anulacion`), producto, cantidad con signo, existencias resultantes, usuario, fecha del servidor, venta relacionada si aplica, y nota o motivo.
 2. EL SISTEMA DEBE mantener que las existencias de cada producto sean iguales a la suma de las cantidades de sus movimientos.
-3. EL SISTEMA NO DEBE permitir a ningún rol, desde la API, modificar ni borrar movimientos de inventario.
+3. EL SISTEMA NO DEBE permitir a ningún rol, desde la API, modificar ni borrar movimientos de inventario. La única excepción es el reinicio manual de datos de prueba (NFR-13) `[CAMBIO: NFR-13]`.
 4. CUANDO el admin abre el historial de un producto, EL SISTEMA DEBE listar sus movimientos del más reciente al más antiguo, con tipo, cantidad, existencias resultantes, usuario, fecha y nota o "Venta #N".
 
 ### INV-04 — Tope de venta
@@ -427,7 +427,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### ANUL-04 — Anulación completa, nada se borra
 1. EL SISTEMA DEBE anular siempre la venta completa (no ítems sueltos), devolviendo sus unidades al inventario (INV-05) `[CAMBIO: INV]`.
-2. EL SISTEMA NO DEBE borrar ventas, ítems, pagos ni movimientos; no existen políticas `DELETE` para esas tablas.
+2. EL SISTEMA NO DEBE borrar ventas, ítems, pagos ni movimientos; no existen políticas `DELETE` para esas tablas. La única excepción es el reinicio manual de datos de prueba (NFR-13) `[CAMBIO: NFR-13]`.
 
 ---
 
@@ -561,6 +561,27 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 7. EL SISTEMA DEBE permitir lanzar un despliegue completo a mano (`workflow_dispatch`).
 8. SI dos despliegues coinciden, ENTONCES EL SISTEMA DEBE ejecutarlos uno después del otro, sin cancelar el que está en curso.
 
+### NFR-13 — Reinicio de datos de prueba `[NUEVO, pedido después de la fase 10]`
+**Historia:** Como dueño, quiero borrar los datos de prueba de producción conservando los usuarios, para empezar a operar con tableros, reportes y catálogo limpios.
+
+**Criterios de aceptación:**
+1. EL SISTEMA DEBE ofrecer un workflow de GitHub Actions aparte del despliegue que solo se lance a mano (`workflow_dispatch`), nunca con un push ni un pull request.
+2. SI quien lo lanza no escribe exactamente `REINICIAR` en el campo de confirmación, ENTONCES EL SISTEMA NO DEBE borrar nada.
+3. EL SISTEMA DEBE exigir, antes de borrar, la aprobación del dueño del repositorio en GitHub (entorno protegido de GitHub Actions).
+4. ANTES de borrar, EL SISTEMA DEBE sacar un respaldo de los datos de producción, cifrarlo con una clave guardada como secreto de GitHub y adjuntarlo a la corrida por 7 días. El respaldo nunca se publica sin cifrar, porque el repositorio es público.
+5. SI el respaldo falla, ENTONCES EL SISTEMA NO DEBE borrar nada.
+6. CUANDO se confirma, EL SISTEMA DEBE borrar en una sola transacción:
+   - ventas, ítems, pagos, turnos y movimientos de caja;
+   - productos y movimientos de inventario.
+
+   También DEBE reiniciar los consecutivos, de modo que la siguiente venta sea la #1.
+7. EL SISTEMA NO DEBE borrar ni modificar `perfiles`, los usuarios de autenticación ni la `auditoria`: nombres, roles, estado, contraseñas y todo el historial de auditoría se conservan (AUD-02).
+8. EL SISTEMA DEBE borrar los archivos de los buckets `productos` (fotos) y `recibos` (soportes de egresos).
+9. SI cualquier paso del borrado de tablas falla, ENTONCES EL SISTEMA DEBE revertirlo todo, sin dejar datos a medias.
+10. CUANDO el borrado se confirma, EL SISTEMA DEBE insertar en `auditoria`, en la misma transacción, un registro `datos_reiniciados` con el usuario de GitHub que lo lanzó, la fecha, el enlace a la corrida y cuántas filas se borraron de cada tabla. En la consulta de auditoría (AUD-03) DEBE leerse como "Reinicio completo de datos".
+11. EL SISTEMA DEBE dejar activa otra vez, al terminar, la protección de inmutabilidad de `inventario_movimientos` (INV-03.3), aunque el reinicio falle.
+12. EL SISTEMA NO DEBE permitir que ningún rol de la API (`anon`, `authenticated`, `service_role`) ejecute el reinicio.
+
 ---
 
 ## 12. Trazabilidad con las pantallas
@@ -594,6 +615,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P1 | ¿Puede un admin cerrar el turno que dejó abierto otro usuario? | **No.** Solo el dueño del turno lo cierra; no hay cierres forzados. Tampoco se puede desactivar a un usuario con turno abierto. | TURNO-07, TURNO-08, USR-02.7 |
 | P2 | ¿Qué ve el cajero durante el turno? | Solo sus ventas y el total general. Ni efectivo esperado ni totales por método. | TURNO-03.1, REP-05.1 |
 | P9 | ¿Se necesitan descuentos o precio editable en caja? | **Sí, precio de rebaja por unidad:** sin aprobación, cualquier usuario con turno abierto, rebaja máxima del 40 %; queda en auditoría. Propinas y descuentos sobre el total siguen fuera de alcance. | VENTA-01.2, VENTA-04, VENTA-08, REP-02.5, REP-04.5, AUD-01 |
+| P15 | ¿Se pueden borrar los datos de prueba de producción? | **Sí, con un workflow manual:** confirmación escrita, aprobación del dueño, respaldo cifrado previo; se borra todo (incluidos productos y archivos) menos perfiles, usuarios y auditoría; la auditoría recibe un registro `datos_reiniciados` como constancia. | NFR-13, ANUL-04.2, INV-03.3 |
 | P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
 

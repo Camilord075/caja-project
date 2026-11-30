@@ -1061,6 +1061,7 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | NFR-12 | 12.1 |
 | VENTA-08 | 14 |
 | INV-01..06 (y sus cambios en VENTA, ANUL, REP-04.6, AUD-01, NFR-07) | 15 |
+| NFR-13 | 16 |
 
 ---
 
@@ -1354,3 +1355,91 @@ Las ventas y anulaciones no se duplican en `auditoria`: ya quedan en `inventario
 ### 15.9 Despliegue
 - La migración deja todos los productos en 0, así que en producción **ninguno se puede vender hasta que el admin registre sus entradas** (INV-01.4). La guía de verificación incluye ese paso inicial.
 - `npm run gen:types` regenera `shared/src/database.ts`.
+
+---
+
+## 16. Reinicio de datos de prueba — [NFR-13, ANUL-04.2, INV-03.3]
+
+Pedido después de la fase 10. Borra los datos de operación de producción y conserva `perfiles`, los usuarios de Auth y la `auditoria`.
+
+### 16.1 Función SQL `interno.reiniciar_datos(p_ejecutado_por text, p_corrida text) returns jsonb`
+Migración nueva `20261201001100_reinicio.sql`. Es `security definer`, con dueño `postgres`.
+
+Pasos, en la transacción de la llamada:
+1. **Valida** que `p_ejecutado_por` y `p_corrida` no estén vacíos (`DATOS_INVALIDOS`).
+2. **Cuenta** las filas de `ventas`, `venta_items`, `pagos`, `turnos`, `movimientos`, `productos` e `inventario_movimientos`, para la constancia.
+3. **Desactiva** el trigger `inventario_mov_sin_truncate`, que impide vaciar los movimientos de inventario (INV-03.3).
+4. **Vacía las tablas:** `truncate pagos, venta_items, inventario_movimientos, movimientos, ventas, turnos, productos restart identity;`
+   - sin `cascade`: están todas las tablas que apuntan a estas, así que si alguna vez otra tabla las referencia, el `truncate` falla en lugar de borrarla en silencio;
+   - `restart identity` reinicia `ventas.numero`, así que la siguiente venta es la #1 (NFR-13.6);
+   - `perfiles` y `auditoria` no están en la lista. La auditoría solo referencia `perfiles` (`usuario_id`); `entidad_id` no es una llave foránea, así que sus registros siguen siendo válidos.
+5. **Reactiva** el trigger.
+6. **Inserta la constancia** (NFR-13.10): `insert into auditoria (usuario_id, accion, entidad, entidad_id, detalle)`, con:
+   - `usuario_id = null` (lo lanzó el sistema desde GitHub);
+   - `accion = 'datos_reiniciados'` y `entidad = 'sistema'`;
+   - `detalle = {ejecutado_por, corrida, borrados: {ventas, venta_items, pagos, turnos, movimientos, productos, inventario_movimientos}}`.
+7. **Devuelve** `{borrados}`.
+
+Si algo falla, la transacción revierte todo, también la desactivación del trigger: el DDL es transaccional en Postgres (NFR-13.9, NFR-13.11).
+
+`revoke execute … from public, anon, authenticated, service_role` (NFR-13.12). Solo la ejecuta `postgres` por conexión directa a la base: la API no tiene un camino hasta ella.
+
+### 16.2 Workflow `.github/workflows/reiniciar-datos.yml`
+- **Disparo:** solo `workflow_dispatch` (NFR-13.1), con dos entradas:
+  - `confirmacion` (texto): debe ser exactamente `REINICIAR`;
+  - `alcance` (opciones `todo` o `solo_archivos`): `solo_archivos` sirve para reintentar el borrado de archivos si falló después de vaciar las tablas, sin volver a tocarlas.
+- **Concurrencia:** grupo `produccion`, el mismo de `ci-cd.yml`, para que nunca corra a la vez que una migración o un despliegue.
+- **Job `confirmar`** (sin secretos): falla con un mensaje claro si `confirmacion != 'REINICIAR'`. Así no se pide aprobación ni se toca nada (NFR-13.2).
+- **Job `reiniciar`** (`needs: confirmar`, `environment: reinicio`): el entorno exige la aprobación del dueño antes de empezar (NFR-13.3). Pasos:
+  1. `npm ci`, y `supabase link --project-ref $SUPABASE_PROJECT_REF --password $SUPABASE_DB_PASSWORD`.
+  2. **Respaldo** (NFR-13.4, NFR-13.5), con `set -euo pipefail`:
+     - `supabase db dump --linked --data-only --schema public,storage -f respaldo/datos.sql`;
+     - `supabase storage cp -r ss:///productos respaldo/productos --experimental --linked`, y lo mismo para `recibos`;
+     - `tar czf - respaldo | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 …`, con la clave tomada de `RESPALDO_CLAVE`, sin pasarla por la línea de comandos;
+     - si `RESPALDO_CLAVE` está vacía, el paso falla antes de respaldar;
+     - `actions/upload-artifact` sube **solo** el `.gpg`, con `retention-days: 7`; el respaldo sin cifrar se borra del runner.
+
+     Si algo de esto falla, el job se detiene y no se borra nada.
+  3. **Tablas** (solo con `alcance = todo`): `psql "$URL" -v ON_ERROR_STOP=1 -v actor="$ACTOR" -v corrida="$CORRIDA"`, con el SQL por la entrada estándar: `select interno.reiniciar_datos(:'actor', :'corrida');`.
+     - `URL` es `supabase/.temp/pooler-url`, que `supabase link` deja en el modo sesión (puerto 5432); la contraseña llega por `PGPASSWORD`.
+     - `ACTOR` (`github.actor`) y `CORRIDA` (la URL de la corrida) llegan como variables de entorno y se citan con `:'…'`; nunca se concatenan en el SQL. Por eso el SQL va por la entrada estándar y no con `-c`, donde `psql` no reemplaza variables.
+  4. **Archivos** (NFR-13.8): `supabase storage rm -r ss:///productos ss:///recibos --experimental --linked --yes`. Va después de confirmar las tablas porque Storage no es transaccional. Si falla, se reintenta con `alcance = solo_archivos`.
+  5. **Resumen:** escribe en `$GITHUB_STEP_SUMMARY` las filas borradas y el nombre del artefacto de respaldo.
+- **Permisos:** `contents: read`. No usa la llave `service_role`: la CLI la obtiene en el momento con `SUPABASE_ACCESS_TOKEN` para las órdenes de Storage, así que no se agrega ningún secreto nuevo con esa llave (NFR-06).
+
+### 16.3 Preparación en GitHub (una vez, la hace el dueño)
+1. **Crear el entorno:** en Settings → Environments, crear `reinicio` y, en *Required reviewers*, agregarse uno mismo.
+2. **Agregar los secretos** en ese entorno:
+   - `RESPALDO_CLAVE`: una frase larga que guardas fuera de GitHub, por ejemplo en tu gestor de contraseñas. Sin ella, el respaldo no se puede abrir.
+   - `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD`, si hoy solo están en el entorno `produccion`.
+3. **Variable:** `SUPABASE_PROJECT_REF` debe estar disponible para el entorno; ya existe a nivel de repositorio.
+
+### 16.4 Restaurar un respaldo (si hiciera falta)
+1. **Descifrar:** `gpg -d respaldo-<corrida>.tar.gz.gpg | tar xz` (pide la clave).
+2. **Restaurar las tablas:** `psql "$URL" -f respaldo/datos.sql`, sobre las tablas vacías.
+3. **Restaurar los archivos:** `supabase storage cp -r respaldo/productos ss:///productos --experimental --linked`, y lo mismo para `recibos`.
+
+Estos pasos quedan en `specs/reinicio-datos.md`, junto con el procedimiento para lanzar el workflow.
+
+### 16.5 Web
+- `ACCIONES.datos_reiniciados = 'Reinicio completo de datos'`.
+- `describirAuditoria` arma: "Reinicio completo de datos por @usuario · 120 ventas, 8 productos, 15 turnos, … borrados". El enlace a la corrida va como texto.
+- Nada más cambia. Después del reinicio:
+  - un turno abierto deja de existir: la app pide abrir uno nuevo (TURNO-01);
+  - un carrito guardado en el dispositivo con productos borrados se rechaza al cobrar con `PRODUCTO_INACTIVO`.
+
+  Se recomienda lanzarlo cuando nadie esté vendiendo.
+
+### 16.6 Pruebas
+- **pgTAP `15_reinicio.test.sql`:**
+  1. Prepara productos, ventas con rebaja, pagos, turnos, egresos, una devolución, movimientos de inventario y auditoría.
+  2. Llama a `interno.reiniciar_datos('dueño', 'https://…')` y comprueba:
+     - las 7 tablas quedan vacías;
+     - `perfiles` y `auth.users` conservan las mismas filas;
+     - la auditoría conserva todos sus registros anteriores, más uno `datos_reiniciados` con el detalle y los conteos exactos;
+     - la siguiente venta es la #1;
+     - el trigger de inmutabilidad vuelve a funcionar (`truncate` y `delete` de `inventario_movimientos` → `INVENTARIO_INMUTABLE`);
+     - `authenticated` y `service_role` no pueden ejecutarla (`42501`);
+     - un argumento vacío → `DATOS_INVALIDOS`, sin borrar nada.
+- **Web:** el texto de auditoría de `datos_reiniciados`.
+- **Workflow:** `actionlint` en `npm run verificar` no aplica, porque no está instalado y no se agregan dependencias. El workflow se revisa a mano y se prueba en el primer uso real con su respaldo. Para un ensayo sin riesgo, la guía incluye correrlo con una confirmación incorrecta y comprobar que el job `confirmar` falla y no se pide aprobación.

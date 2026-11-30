@@ -1281,14 +1281,16 @@ Las ventas y anulaciones no se duplican en `auditoria`: ya quedan en `inventario
   - **`carrito.ts`:** el reducer sigue sin conocer el stock. Se agregan funciones puras:
     - `unidadesProducto(items, producto_id)`: suma todas las líneas del producto;
     - `excedentes(items, existencias: ReadonlyMap<string, number>)`: lista de `{producto_id, nombre, disponible}` cuyas unidades superan las existencias; un producto que no está en el mapa no se revisa;
-    - `mensajeTope(nombre, disponible)`: "Solo quedan N unidades de «X»", o "No quedan unidades de «X»" si hay 0.
+    - `mensajeTope(nombre, disponible)`: "Solo quedan N unidades de «X».", "Solo queda 1 unidad de «X»." o "No quedan unidades de «X».";
+    - `textoQuedan(nombre, disponible)`: la misma frase sin "Solo", para el aviso de la línea.
   - **`CarritoProvider`:**
-    - recibe `existencias` (mapa construido en `VentaPage` a partir de `useProductos`);
+    - guarda en memoria (no en el dispositivo) un mapa de existencias que `VentaPage` actualiza con `actualizarExistencias(productos)` cada vez que llega la lista de productos;
+    - `puedeAgregar(producto)` dice si cabe una unidad más sin cambiar el carrito (lo usa el botón Rebaja);
     - `agregar(producto, rebaja?)` y `fijarCantidad(clave, n)` devuelven `{ ok: true } | { ok: false, mensaje }` y no cambian el estado si se pasaría del tope;
     - la pantalla muestra el mensaje en un toast;
     - `hayInvalidas` también es verdadero si `excedentes` no está vacío.
   - **`CuadriculaProductos`:** las tarjetas no muestran el número (decisión P14). El botón "Rebaja" revisa el tope antes de abrir el diálogo.
-  - **`PanelCarrito`:** si un producto queda en `excedentes` después de refrescar (INV-04.5), sus líneas muestran `role="alert"` con "Quedan N unidades de «X». Ajusta la cantidad." y "Cobrar" se deshabilita.
+  - **`PanelCarrito`:** si un producto queda en `excedentes` después de refrescar (INV-04.5), la primera línea del producto muestra `role="alert"` con "Quedan N unidades de «X». Ajusta la cantidad." y "Cobrar" se deshabilita.
   - **`CobrarModal`:**
     - con `409 STOCK_INSUFICIENTE`: toast con el mensaje, invalidar `['productos']` y cerrar el cobro; el carrito se conserva y las líneas quedan marcadas;
     - con éxito: también invalidar `['productos']`, para que el tope siga las existencias reales.

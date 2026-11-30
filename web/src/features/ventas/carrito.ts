@@ -74,6 +74,43 @@ export const unidadesCarrito = (items: readonly ItemCarrito[]) => items.reduce((
 /** Valor rebajado: Σ (precio establecido − precio cobrado) × cantidad. */
 export const rebajadoCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + (i.precio_lista - precioCobrado(i)) * i.cantidad, 0);
 
+// ---------- Tope por existencias (INV-04) ----------
+/** Unidades de un producto en el carrito, sumando todas sus líneas (precio establecido y rebajas). */
+export const unidadesProducto = (items: readonly ItemCarrito[], producto_id: string) =>
+  items.reduce((s, i) => (i.producto_id === producto_id ? s + i.cantidad : s), 0);
+
+export interface Excedente {
+  producto_id: string;
+  nombre: string;
+  disponible: number;
+}
+
+/** Productos cuyas unidades en el carrito superan sus existencias. Un producto fuera del mapa no se revisa. */
+export function excedentes(items: readonly ItemCarrito[], existencias: ReadonlyMap<string, number>): Excedente[] {
+  const vistos = new Set<string>();
+  const lista: Excedente[] = [];
+  for (const i of items) {
+    if (vistos.has(i.producto_id)) continue;
+    vistos.add(i.producto_id);
+    const disponible = existencias.get(i.producto_id);
+    if (disponible !== undefined && unidadesProducto(items, i.producto_id) > disponible) {
+      lista.push({ producto_id: i.producto_id, nombre: i.nombre, disponible });
+    }
+  }
+  return lista;
+}
+
+/** "Queda 1 unidad", "Quedan N unidades" o "No quedan unidades", de «X». */
+export function textoQuedan(nombre: string, disponible: number): string {
+  if (disponible <= 0) return `No quedan unidades de «${nombre}»`;
+  return disponible === 1 ? `Queda 1 unidad de «${nombre}»` : `Quedan ${disponible} unidades de «${nombre}»`;
+}
+
+/** Aviso al intentar pasar del tope (INV-04.2). */
+export function mensajeTope(nombre: string, disponible: number): string {
+  return disponible <= 0 ? `${textoQuedan(nombre, disponible)}.` : `Solo ${textoQuedan(nombre, disponible).replace(/^Q/, 'q')}.`;
+}
+
 /** Valida lo leído de localStorage: si algo no cuadra (incluido el formato anterior), se descarta todo. */
 export function esCarritoValido(valor: unknown): valor is ItemCarrito[] {
   return (

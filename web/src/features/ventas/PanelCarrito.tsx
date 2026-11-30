@@ -1,8 +1,9 @@
 import { formatoCOP } from '@caja/shared/cop';
 import { precioMinimoRebaja } from '@caja/shared/rebajas';
+import { useAvisos } from '../../components/Avisos';
 import { Insignia } from '../../components/Estados';
 import { useCarrito } from './CarritoProvider';
-import { claveLinea, etiquetaLinea, lineaInvalida, precioCobrado } from './carrito';
+import { claveLinea, etiquetaLinea, lineaInvalida, precioCobrado, textoQuedan } from './carrito';
 
 /** Botón para vaciar el carrito; va en el encabezado del panel o de la hoja. */
 export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
@@ -19,7 +20,16 @@ export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
  * fuera de rango, la línea lo dice (VENTA-08.10). El total y Cobrar van en un pie aparte que pone la pantalla de venta.
  */
 export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean }) {
-  const { items, unidades, fijarCantidad, quitar, vaciar } = useCarrito();
+  const { items, unidades, fijarCantidad, quitar, vaciar, excedentes } = useCarrito();
+  const { mostrar } = useAvisos();
+  // INV-04.2: subir la cantidad no pasa del tope; se avisa en lugar de cambiarla.
+  const fijar = (clave: string, n: number) => {
+    const r = fijarCantidad(clave, n);
+    if (!r.ok) mostrar('error', r.mensaje);
+  };
+  // INV-04.5: el aviso de existencias va en la primera línea de cada producto que se pasó.
+  const primeraLinea = new Map<string, string>();
+  for (const i of items) if (!primeraLinea.has(i.producto_id)) primeraLinea.set(i.producto_id, claveLinea(i));
   const paso = 'inline-flex size-10 items-center justify-center rounded-md text-lg text-texto-suave transition-colors hover:bg-superficie-3 hover:text-texto';
 
   return (
@@ -44,6 +54,7 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
             const clave = claveLinea(i);
             const nombre = etiquetaLinea(i);
             const invalida = lineaInvalida(i);
+            const excedente = primeraLinea.get(i.producto_id) === clave ? excedentes.find((e) => e.producto_id === i.producto_id) : undefined;
             return (
               <li key={clave} className="flex flex-col gap-1.5 px-2 py-3">
                 <div className="flex items-baseline justify-between gap-3">
@@ -70,7 +81,7 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                         type="button"
                         className={paso}
                         aria-label={`Quitar uno de ${nombre}`}
-                        onClick={() => (i.cantidad > 1 ? fijarCantidad(clave, i.cantidad - 1) : quitar(clave))}
+                        onClick={() => (i.cantidad > 1 ? fijar(clave, i.cantidad - 1) : quitar(clave))}
                       >
                         −
                       </button>
@@ -81,10 +92,10 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                         value={String(i.cantidad)}
                         onChange={(e) => {
                           const digitos = e.target.value.replace(/\D/g, '');
-                          if (digitos) fijarCantidad(clave, Number(digitos));
+                          if (digitos) fijar(clave, Number(digitos));
                         }}
                       />
-                      <button type="button" className={paso} aria-label={`Agregar uno de ${nombre}`} onClick={() => fijarCantidad(clave, i.cantidad + 1)}>
+                      <button type="button" className={paso} aria-label={`Agregar uno de ${nombre}`} onClick={() => fijar(clave, i.cantidad + 1)}>
                         +
                       </button>
                     </div>
@@ -100,6 +111,11 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                     </button>
                   </div>
                 </div>
+                {excedente && (
+                  <p role="alert" className="text-sm font-medium text-peligro">
+                    {textoQuedan(excedente.nombre, excedente.disponible)}. Ajusta la cantidad.
+                  </p>
+                )}
                 {invalida && (
                   <p role="alert" className="text-sm font-medium text-peligro">
                     Esta rebaja ya no es válida: debe estar entre {formatoCOP(precioMinimoRebaja(i.precio_lista))} y {formatoCOP(i.precio_lista - 1)}. Quítala y agrégala de nuevo.

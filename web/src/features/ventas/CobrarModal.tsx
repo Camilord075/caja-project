@@ -108,6 +108,8 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
       carrito.vaciar();
       void qc.invalidateQueries({ queryKey: ['resumen-turno'] });
       void qc.invalidateQueries({ queryKey: ['mi-turno'] });
+      // INV-04: el tope del carrito sigue a las existencias reales después de cada venta.
+      void qc.invalidateQueries({ queryKey: clavesProductos.todos });
       alCerrar();
     },
     onError: (e) => {
@@ -122,6 +124,11 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
         // VENTA-08.10: el carrito marca la línea fuera de rango; se cierra el cobro para corregirla.
         mostrar('error', mensajeDe('REBAJA_INVALIDA'));
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
+        alCerrar();
+      } else if (e instanceof ErrorApi && e.codigo === 'STOCK_INSUFICIENTE') {
+        // INV-04.4, INV-04.5: se conserva el carrito; al refrescar, sus líneas quedan marcadas y Cobrar bloqueado.
+        mostrar('error', mensajeDeError(e));
+        void qc.invalidateQueries({ queryKey: clavesProductos.todos });
         alCerrar();
       } else if (e instanceof ErrorApi && e.codigo === 'PRODUCTO_INACTIVO') {
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });

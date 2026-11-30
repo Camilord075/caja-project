@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatoCOP } from '@caja/shared/cop';
 import { sinTildes } from '@caja/shared/normalizar';
 import type { Producto } from '@caja/shared/tipos';
+import { useAvisos } from '../../components/Avisos';
 import { Boton } from '../../components/Boton';
 import { ErrorCarga } from '../../components/ErrorCarga';
 import { Cargando, Vacio } from '../../components/Estados';
@@ -12,7 +13,7 @@ import { useEsEscritorio } from '../../lib/medios';
 import { useSesion } from '../auth/useSesion';
 import { apiProductos, claves } from '../productos/api';
 import { AvisoTurnoAntiguo } from '../turnos/AvisoTurnoAntiguo';
-import { useCarrito } from './CarritoProvider';
+import { useCarrito, type ResultadoTope } from './CarritoProvider';
 import { CobrarModal } from './CobrarModal';
 import { CuadriculaProductos } from './CuadriculaProductos';
 import { DialogoRebaja } from './DialogoRebaja';
@@ -27,7 +28,16 @@ export function VentaPage() {
   const { cliente } = useSesion();
   const carrito = useCarrito();
   const esEscritorio = useEsEscritorio();
+  const { mostrar } = useAvisos();
   const consulta = useQuery({ queryKey: claves.venta, queryFn: () => apiProductos.listar(cliente), staleTime: 5 * 60_000 });
+  // INV-04: el tope del carrito sigue las existencias de la última lista de productos.
+  const { actualizarExistencias } = carrito;
+  useEffect(() => {
+    if (consulta.data) actualizarExistencias(consulta.data);
+  }, [consulta.data, actualizarExistencias]);
+  const avisarTope = (r: ResultadoTope) => {
+    if (!r.ok) mostrar('error', r.mensaje);
+  };
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [verCarrito, setVerCarrito] = useState(false);
@@ -105,7 +115,17 @@ export function VentaPage() {
           ) : visibles.length === 0 ? (
             <Vacio>No hay productos que coincidan.</Vacio>
           ) : (
-            <CuadriculaProductos productos={visibles} cantidades={cantidades} alAgregar={carrito.agregar} alRebajar={setRebajando} />
+            <CuadriculaProductos
+              productos={visibles}
+              cantidades={cantidades}
+              alAgregar={(p) => avisarTope(carrito.agregar(p))}
+              alRebajar={(p) => {
+                // INV-04.2: si ya no cabe otra unidad, no se abre el diálogo.
+                const r = carrito.puedeAgregar(p);
+                if (r.ok) setRebajando(p);
+                else avisarTope(r);
+              }}
+            />
           )}
         </div>
       </div>
@@ -173,7 +193,7 @@ export function VentaPage() {
         producto={rebajando}
         alCerrar={() => setRebajando(null)}
         alAgregar={(rebaja) => {
-          if (rebajando) carrito.agregar(rebajando, rebaja);
+          if (rebajando) avisarTope(carrito.agregar(rebajando, rebaja));
           setRebajando(null);
         }}
       />

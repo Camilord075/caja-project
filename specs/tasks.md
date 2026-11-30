@@ -551,7 +551,7 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
     - `GET /exportar/inventario` y `/exportar/existencias`;
     - la traducción de `STOCK_INSUFICIENTE`, `AJUSTE_SIN_CAMBIO` y `CANTIDAD_INVALIDA`.
 
-- [ ] **T10.05 — Web: tope de venta en el carrito**
+- [x] **T10.05 — Web: tope de venta en el carrito**
   - Requisitos: INV-04.1, INV-04.2, INV-04.4, INV-04.5, VENTA-01.3
   - Archivos: `web/src/features/ventas/carrito.ts`, `CarritoProvider.tsx`, `VentaPage.tsx`, `CuadriculaProductos.tsx`, `PanelCarrito.tsx`, `CobrarModal.tsx`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

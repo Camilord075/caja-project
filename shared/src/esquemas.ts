@@ -201,5 +201,7 @@ export type DatosMovimiento = z.infer<typeof esquemaMovimiento>;
 export type DatosProducto = z.infer<typeof esquemaProducto>;
 export type DatosEntrada = z.infer<typeof esquemaEntrada>;
 export type DatosAjuste = z.infer<typeof esquemaAjuste>;
+/** Lo que envía el cliente (antes de recortar la nota). */
+export type EntradaNueva = z.input<typeof esquemaEntrada>;
 export type DatosCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 export type DatosActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;

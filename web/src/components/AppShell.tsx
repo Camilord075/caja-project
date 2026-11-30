@@ -19,6 +19,7 @@ export const OPCIONES_MENU: readonly Opcion[] = [
   { a: '/venta', texto: 'Venta', rol: 'cajero' },
   { a: '/mi-turno', texto: 'Mi turno', rol: 'cajero' },
   { a: '/mis-solicitudes', texto: 'Mis solicitudes', rol: 'cajero' },
+  { a: '/inventario', texto: 'Inventario', rol: 'cajero' },
   { a: '/admin/pendientes', texto: 'Pendientes', rol: 'admin' },
   { a: '/admin/tablero', texto: 'Tablero', rol: 'admin' },
   { a: '/admin/turnos', texto: 'Turnos', rol: 'admin' },

@@ -1296,10 +1296,11 @@ Las ventas y anulaciones no se duplican en `auditoria`: ya quedan en `inventario
     - con éxito: también invalidar `['productos']`, para que el tope siga las existencias reales.
 - **Pestaña Inventario (INV-06):**
   - Ruta `/inventario`, rol mínimo cajero, sin `RequiereTurno`, en el menú de todos los roles.
-  - Carpeta `web/src/features/inventario/`:
+  - Carpeta `web/src/features/inventario/` (`api.ts`, `InventarioPage.tsx`, `DialogosInventario.tsx` con los tres diálogos):
     - **`InventarioPage`:**
       - buscador (misma normalización que la venta), filtro por categoría e interruptor "Solo agotados";
-      - en celular, una lista de filas; en escritorio, una tabla con nombre, categoría y existencias (`.cifra`, alineadas a la derecha);
+      - una lista de filas (`<li aria-label={nombre}>`) en todos los anchos, con nombre, categoría y existencias (`.cifra`, a la derecha); en escritorio las acciones quedan en la misma fila;
+      - ordenada por nombre; la consulta espera al perfil para saber si pide `todos=1`;
       - insignias "Agotado" (peligro) e "Inactivo", con texto;
       - el cajero usa `GET /productos` (solo activos) y no ve acciones; el admin usa `todos=1` y cada fila tiene "Entrada", "Ajuste" e "Historial".
     - **`DialogoEntrada`:** cantidad (`CampoNumero`, `data-autofocus`), nota opcional y la vista previa en vivo "15 → 25".

@@ -117,7 +117,7 @@ describe('menú por rol', () => {
     montar('/mi-turno', perfilDePrueba(), { turno });
     await titulo('Mi turno');
     const o = await opciones();
-    expect(o).toEqual(expect.arrayContaining(['Venta', 'Mi turno', 'Mis solicitudes', 'Cambiar contraseña']));
+    expect(o).toEqual(expect.arrayContaining(['Venta', 'Mi turno', 'Mis solicitudes', 'Inventario', 'Cambiar contraseña']));
     expect(o).not.toContain('Productos');
     expect(o).not.toContain('Usuarios');
   });
@@ -126,7 +126,7 @@ describe('menú por rol', () => {
     montar('/admin/pendientes', perfilDePrueba({ rol: 'admin' }));
     await titulo('Pendientes');
     const o = await opciones();
-    expect(o).toEqual(expect.arrayContaining(['Pendientes', 'Tablero', 'Turnos', 'Productos', 'Exportar', 'Auditoría']));
+    expect(o).toEqual(expect.arrayContaining(['Pendientes', 'Tablero', 'Turnos', 'Productos', 'Inventario', 'Exportar', 'Auditoría']));
     expect(o).not.toContain('Usuarios');
   });
 

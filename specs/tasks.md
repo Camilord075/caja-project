@@ -562,9 +562,9 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
     - `STOCK_INSUFICIENTE` en el cobro: toast, refresco de productos y carrito conservado;
     - una venta exitosa refresca los productos.
 
-- [ ] **T10.06 — Web: pestaña Inventario**
+- [x] **T10.06 — Web: pestaña Inventario**
   - Requisitos: INV-06, INV-02.1..3, INV-03.4, AUTH-04
-  - Archivos: `web/src/features/inventario/` (`InventarioPage.tsx`, `DialogoEntrada.tsx`, `DialogoAjuste.tsx`, `DialogoHistorial.tsx`, `api.ts`, pruebas), rutas y menú
+  - Archivos: `web/src/features/inventario/` (`InventarioPage.tsx`, `DialogosInventario.tsx`, `api.ts`, `inventario.test.tsx`), rutas y menú
   - Terminado cuando: hay pruebas que pasan para:
     - la ruta `/inventario` y su entrada en el menú para los tres roles;
     - el buscador, la categoría y "Solo agotados";

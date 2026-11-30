@@ -50,6 +50,11 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                     },
                     { path: '/mis-solicitudes', element: <MisSolicitudesPage /> },
                     { path: '/turnos/:id/resumen', element: <ResumenTurnoPage /> },
+                    // INV-06: todos los roles; la edición solo para admin (también la valida el servidor).
+                    {
+                      path: '/inventario',
+                      lazy: () => import('./features/inventario/InventarioPage').then((m) => ({ Component: m.InventarioPage })),
+                    },
                     {
                       element: <RequiereRol minimo="admin" />,
                       children: [

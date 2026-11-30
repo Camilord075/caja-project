@@ -630,3 +630,8 @@ Diseño: `design.md` §16. Cada tarea: pruebas primero, luego código, `- [x]` y
     - `specs/reinicio-datos.md` explica la preparación de GitHub (§16.3), cómo lanzarlo, el ensayo con una confirmación incorrecta, cómo verificar el resultado y cómo restaurar el respaldo (§16.4).
 
     Además pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright.
+
+- [x] **T11.04 — Rutas de archivos al borrar en producción** (falla del primer uso real)
+  - Requisitos: NFR-13.8
+  - Archivos: `.github/workflows/reiniciar-datos.yml`, `shared/src/workflow-reinicio.test.ts`
+  - Terminado cuando: el borrado normaliza las rutas que devuelve `storage ls` (con o sin `/` inicial, con o sin el bucket adelante) a `ss:///<bucket>/…`, probado con `jq` sobre esos tres formatos y sobre un bucket vacío; la prueba de estructura lo exige; el YAML se parsea.

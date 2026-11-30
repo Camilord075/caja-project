@@ -1404,7 +1404,7 @@ Si algo falla, la transacción revierte todo, también la desactivación del tri
      - `URL` es `supabase/.temp/pooler-url`, que `supabase link` deja en el modo sesión (puerto 5432); la contraseña llega por `PGPASSWORD`.
      - `ACTOR` (`github.actor`) y `CORRIDA` (la URL de la corrida) llegan como variables de entorno y se citan con `:'…'`; nunca se concatenan en el SQL. Por eso el SQL va por la entrada estándar y no con `-c`, donde `psql` no reemplaza variables.
   4. **Archivos** (NFR-13.8): **archivo por archivo**, nunca `storage rm -r ss:///<bucket>`. Probado en local: esa orden borra el bucket entero, con su configuración (público, tamaño máximo y tipos permitidos), y la subida de fotos dejaría de funcionar.
-     - Por bucket: `storage ls -r … --output-format json | jq -r '.paths[] | "ss://" + .'` → `xargs -r -n 50 npx supabase storage rm --experimental --linked --yes` (sin `-r`).
+     - Por bucket: `storage ls -r … --output-format json`, y `jq` normaliza cada ruta a `ss:///<bucket>/<carpeta>/<archivo>`, porque contra producción la CLI devolvió rutas sin la `/` inicial (primer uso real, T11.04). Luego `xargs -r -n 50 npx supabase storage rm --experimental --linked --yes`, sin `-r`.
      - Va después de confirmar las tablas porque Storage no es transaccional. Si falla, se reintenta con `alcance = solo_archivos`.
      - **Comprobación final** con `psql`: los dos buckets existen en `storage.buckets` y no quedan filas en `storage.objects` de esos buckets; si no, el job falla y pide reintentar.
   5. **Resumen:** escribe en `$GITHUB_STEP_SUMMARY` las filas borradas y el nombre del artefacto de respaldo.

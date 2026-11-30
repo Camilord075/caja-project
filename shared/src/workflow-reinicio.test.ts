@@ -51,6 +51,10 @@ describe('workflow reiniciar-datos.yml (NFR-13)', () => {
     const archivos = wf.slice(pos('name: Borrar archivos'));
     expect(archivos).not.toContain("if: inputs.alcance == 'todo'");
     expect(archivos).toContain('xargs -r -n 50 npx supabase storage rm --experimental --linked --yes');
+    // La ruta se normaliza a ss:///<bucket>/<carpeta>/<archivo>, venga o no con "/" o con el bucket adelante.
+    expect(archivos).toContain('ltrimstr("/")');
+    expect(archivos).toContain('"ss:///" + .');
+    expect(archivos).not.toContain('"ss://" + .');
   });
 
   it('nunca borra un bucket entero: "storage rm -r ss:///<bucket>" se lleva su configuración', () => {

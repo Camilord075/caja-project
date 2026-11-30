@@ -137,8 +137,11 @@ jobs:
           set -euo pipefail
           for bucket in productos recibos; do
             # Un bucket vacío deja la lista vacía; si listar falla, jq falla y el paso se detiene.
+            # La CLI puede devolver "/productos/x/y", "productos/x/y" o "x/y": todas quedan como ss:///productos/x/y.
             npx supabase storage ls -r "ss:///$bucket" --experimental --linked --output-format json \
-              | jq -r '.paths[] | "ss://" + .' > "archivos-$bucket.txt"
+              | jq -r --arg b "$bucket" '.paths[] | ltrimstr("/") | select(. != "" and (endswith("/") | not))
+                  | if startswith($b + "/") then . else $b + "/" + . end | "ss:///" + .' > "archivos-$bucket.txt"
+            head -n 1 "archivos-$bucket.txt"
             echo "$bucket: $(wc -l < "archivos-$bucket.txt") archivos por borrar"
             xargs -r -n 50 npx supabase storage rm --experimental --linked --yes < "archivos-$bucket.txt"
           done

@@ -585,7 +585,7 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
     - los textos "Entrada de inventario · Arepa: +10 (5 → 15) · nota" y "Ajuste de inventario · Arepa: 15 → 12 (−3) · motivo", y las acciones en el filtro;
     - las hojas "Inventario" y "Existencias" en el Excel.
 
-- [ ] **T10.08 — E2E, cierre de calidad y guía de verificación manual**
+- [x] **T10.08 — E2E, cierre de calidad y guía de verificación manual**
   - Requisitos: INV-01..06
   - Archivos: `e2e/inventario.spec.ts`, `e2e/ayudas.ts` (`crearProducto` con `existencias`), `specs/verificacion-inventario.md`
   - Terminado cuando:

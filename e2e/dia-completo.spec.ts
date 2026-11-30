@@ -39,6 +39,7 @@ async function crearProducto(page: Page, nombre: string, precio: number, foto?: 
   await page.getByLabel('Nombre').fill(nombre);
   await page.getByLabel('Categoría').fill('Día completo');
   await page.getByLabel('Precio').fill(String(precio));
+  await page.getByLabel('Existencias iniciales').fill('20');
   if (foto) {
     await page.getByLabel('Foto').setInputFiles(foto);
     await expect(page.getByText('Foto lista para subir.')).toBeVisible();

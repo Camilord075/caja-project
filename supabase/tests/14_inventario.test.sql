@@ -216,8 +216,9 @@ select is(pruebas.existencias(:'pa'), 3, 'la devolución no devuelve unidades');
 -- ---------- Invariante (INV-03.2) ----------
 select is(
   (select count(*)::int from public.productos p
-    where p.existencias <> coalesce((select sum(m.cantidad) from public.inventario_movimientos m where m.producto_id = p.id), 0)),
-  0, 'existencias = suma de movimientos en todos los productos');
+    where p.id in (:'p1', :'p2', :'pa', :'pb')
+      and p.existencias <> coalesce((select sum(m.cantidad) from public.inventario_movimientos m where m.producto_id = p.id), 0)),
+  0, 'existencias = suma de movimientos en los productos de esta prueba');
 
 -- ---------- Exportación (REP-04.6) ----------
 select pruebas.como(:'adm');

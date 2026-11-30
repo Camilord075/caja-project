@@ -27,9 +27,12 @@ export async function crearUsuario(usuario: string, rol: 'cajero' | 'admin' | 's
   return data.user.id;
 }
 
-/** Crea un producto activo directamente en la base local. */
-export async function crearProducto(nombre: string, precio: number, categoria = 'E2E') {
-  const { data, error } = await clienteServicio().from('productos').insert({ nombre, categoria, precio } as never).select('id').single();
+/**
+ * Crea un producto activo directamente en la base local, con existencias para poder venderlo (INV-04).
+ * La llave de servicio escribe la columna directo: solo para preparar datos de prueba.
+ */
+export async function crearProducto(nombre: string, precio: number, categoria = 'E2E', existencias = 100) {
+  const { data, error } = await clienteServicio().from('productos').insert({ nombre, categoria, precio, existencias } as never).select('id').single();
   if (error) throw error;
   return (data as { id: string }).id;
 }

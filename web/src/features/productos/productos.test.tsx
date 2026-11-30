@@ -13,9 +13,9 @@ vi.mock('../../lib/imagenes', () => ({
 
 const admin = perfilDePrueba({ rol: 'admin', usuario: 'admin1' });
 const catalogo: Producto[] = [
-  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: 'http://x/productos/p1/a.webp' },
-  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null },
-  { id: 'p3', nombre: 'Café viejo', categoria: 'Bebidas', precio: 1500, activo: false, foto_url: null },
+  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: 'http://x/productos/p1/a.webp', existencias: 100 },
+  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 100 },
+  { id: 'p3', nombre: 'Café viejo', categoria: 'Bebidas', precio: 1500, activo: false, foto_url: null, existencias: 100 },
 ];
 
 beforeEach(() => vi.clearAllMocks());

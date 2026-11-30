@@ -9,7 +9,7 @@ import { validar } from '../lib/validar';
 import { autenticacion } from '../middleware/autenticacion';
 import { requiereRol } from '../middleware/rol';
 
-export const COLUMNAS_PRODUCTO = 'id, nombre, categoria, precio, activo, foto_path';
+export const COLUMNAS_PRODUCTO = 'id, nombre, categoria, precio, activo, foto_path, existencias';
 
 interface FilaProducto {
   id: string;
@@ -18,6 +18,7 @@ interface FilaProducto {
   precio: number;
   activo: boolean;
   foto_path: string | null;
+  existencias: number;
 }
 
 export function urlFoto(env: Bindings, ruta: string | null): string | null {
@@ -74,10 +75,17 @@ productos.get('/productos/:id', async (c) => {
 
 // PROD-01: escritura directa con RLS de admin; los triggers auditan y fijan actualizado_en.
 productos.post('/productos', requiereRol('admin'), async (c) => {
-  // existencias_iniciales no es columna: se registra como entrada de inventario (INV-01.2).
-  const { existencias_iniciales: _iniciales, ...datos } = validar(esquemaProducto, await c.req.json());
-  const { data, error } = await c.get('db').from('productos').insert(datos).select(COLUMNAS_PRODUCTO).single();
+  // existencias_iniciales no es columna: se registra como entrada de inventario (INV-01.2). Si la entrada falla,
+  // el producto queda creado con 0 y se responde el error; el admin lo carga desde Inventario (design.md §15.6).
+  const { existencias_iniciales, ...datos } = validar(esquemaProducto, await c.req.json());
+  const db = c.get('db');
+  const { data, error } = await db.from('productos').insert(datos).select(COLUMNAS_PRODUCTO).single();
   if (error) throw desdePostgrest(error);
+  if (existencias_iniciales) {
+    const entrada = await db.rpc('registrar_entrada', { p_producto_id: data.id, p_cantidad: existencias_iniciales, p_nota: 'Existencias iniciales' });
+    if (entrada.error) throw desdePostgrest(entrada.error);
+    return c.json(aProducto(c.env, { ...data, existencias: existencias_iniciales }), 201);
+  }
   return c.json(aProducto(c.env, data), 201);
 });
 

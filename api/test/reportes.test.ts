@@ -4,6 +4,7 @@ import { clienteDe, crearUsuario, entrar, pedir, servicio, usuarioUnico } from '
 let tokenAdmin: string;
 let tokenCajero: string;
 let nombreCajero: string;
+let nombreProducto: string;
 const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
 beforeAll(async () => {
@@ -11,7 +12,8 @@ beforeAll(async () => {
   const c = await crearUsuario();
   nombreCajero = `Prueba ${c.usuario}`;
   tokenCajero = (await entrar(c)).access_token;
-  const { data: prod } = await servicio().from('productos').insert({ nombre: usuarioUnico('Rep '), categoria: 'Pruebas', precio: 2500, existencias: 1000 }).select('id').single();
+  nombreProducto = usuarioUnico('Rep ');
+  const { data: prod } = await servicio().from('productos').insert({ nombre: nombreProducto, categoria: 'Pruebas', precio: 2500, existencias: 1000 }).select('id').single();
   await pedir('POST', '/turnos', { token: tokenCajero, cuerpo: { base: 1000 } });
   const { error } = await clienteDe(tokenCajero).rpc('registrar_venta', {
     p_clave: crypto.randomUUID(),
@@ -59,6 +61,21 @@ describe('GET /exportar/:tabla (REP-04)', () => {
     expect(movs).toEqual(expect.arrayContaining([expect.objectContaining({ concepto: 'Bolsas reporte', monto: 700, estado: 'pendiente', registrado_por: nombreCajero })]));
     const turnos = (await exportar('turnos')).cuerpo;
     expect(turnos).toEqual(expect.arrayContaining([expect.objectContaining({ usuario: nombreCajero, base: 1000, estado: 'abierto' })]));
+  });
+
+  it('inventario: movimientos del rango con producto, usuario y venta (REP-04.6)', async () => {
+    const r = await exportar('inventario');
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toEqual(expect.arrayContaining([
+      expect.objectContaining({ producto: nombreProducto, tipo: 'venta', cantidad: -2, existencias_despues: 998, usuario: nombreCajero, venta_numero: expect.any(Number) }),
+    ]));
+    expect(r.cuerpo[0].fecha).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+  });
+
+  it('existencias: las actuales de cada producto, sin importar el rango', async () => {
+    const r = await pedir('GET', '/exportar/existencias?desde=2020-01-01&hasta=2020-01-01', { token: tokenAdmin });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toEqual(expect.arrayContaining([expect.objectContaining({ producto: nombreProducto, categoria: 'Pruebas', estado: 'Activo', existencias: 998 })]));
   });
 
   it('pagina de 1000 en 1000 y rechaza tablas desconocidas', async () => {

@@ -54,6 +54,17 @@ describe('POST /ventas (VENTA-03..06)', () => {
     expect(r.cuerpo.detalle.cambios).toEqual([{ producto_id: producto.id, nombre: producto.nombre, precio_actual: 3500 }]);
   });
 
+  it('sin existencias suficientes responde 409 STOCK_INSUFICIENTE con lo disponible (INV-04.4)', async () => {
+    const { data } = await servicio().from('productos').insert({ nombre: 'Pocas API', categoria: 'Pruebas', precio: 1000, existencias: 1 }).select('id').single();
+    const r = await pedir('POST', '/ventas', { token, cuerpo: venta({ items: [{ producto_id: data!.id, cantidad: 2, precio: 1000 }], pagos: [{ metodo: 'efectivo', monto: 2000 }] }) });
+    expect(r.status).toBe(409);
+    expect(r.cuerpo).toMatchObject({
+      codigo: 'STOCK_INSUFICIENTE',
+      mensaje: 'No hay suficientes unidades de «Pocas API». Quedan 1.',
+      detalle: { productos: [{ producto_id: data!.id, nombre: 'Pocas API', disponible: 1, pedido: 2 }] },
+    });
+  });
+
   it('un producto inactivo responde 409 con su nombre en el mensaje', async () => {
     const { data } = await servicio().from('productos').insert({ nombre: 'Agotado API', categoria: 'Pruebas', precio: 1000, activo: false }).select('id').single();
     const r = await pedir('POST', '/ventas', { token, cuerpo: venta({ items: [{ producto_id: data!.id, cantidad: 1, precio: 1000 }], pagos: [{ metodo: 'efectivo', monto: 1000 }] }) });

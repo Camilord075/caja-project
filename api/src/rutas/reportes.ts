@@ -45,6 +45,9 @@ const nombre = (x: Uno<{ nombre: string }>) => uno(x)?.nombre ?? '';
 interface Consulta {
   desde: string;
   hasta: string;
+  /** Fechas AAAA-MM-DD del rango, para las funciones SQL que lo reciben en días. */
+  dia_desde: string;
+  dia_hasta: string;
   inicio: number;
   fin: number;
 }
@@ -125,6 +128,38 @@ const EXPORTADORES: Record<string, (db: ClienteDb, q: Consulta) => Promise<{ fil
       })),
     };
   },
+  // REP-04.6: movimientos de inventario del rango (la función SQL exige admin).
+  async inventario(db, q) {
+    const { data, error, count } = await db
+      .rpc('reporte_inventario_movimientos', { p_desde: q.dia_desde, p_hasta: q.dia_hasta }, { count: 'exact' })
+      .range(q.inicio, q.fin);
+    if (error) {
+      if (esFueraDeRango(error)) return { filas: [], total: null };
+      throw desdePostgrest(error);
+    }
+    return {
+      total: count,
+      filas: data.map((m) => ({
+        fecha: fechaTexto(m.creado_en), producto: m.producto, tipo: m.tipo, cantidad: m.cantidad,
+        existencias_despues: m.existencias_despues, usuario: m.usuario, nota: m.nota ?? '', venta_numero: m.venta_numero ?? '',
+      })),
+    };
+  },
+  // REP-04.6: existencias actuales; no depende del rango.
+  async existencias(db, q) {
+    const { data, error, count } = await db
+      .from('productos')
+      .select('nombre, categoria, activo, existencias', { count: 'exact' })
+      .order('nombre').range(q.inicio, q.fin);
+    if (error) {
+      if (esFueraDeRango(error)) return { filas: [], total: null };
+      throw desdePostgrest(error);
+    }
+    return {
+      total: count,
+      filas: data.map((p) => ({ producto: p.nombre, categoria: p.categoria, estado: p.activo ? 'Activo' : 'Inactivo', existencias: p.existencias })),
+    };
+  },
   async turnos(db, q) {
     const { data, error, count } = await db
       .from('turnos')
@@ -149,7 +184,7 @@ reportes.get('/exportar/:tabla', requiereRol('admin'), async (c) => {
   if (!exportador) throw new ErrorApi('DATOS_INVALIDOS');
   const { desde, hasta } = validar(esquemaRango, { desde: c.req.query('desde'), hasta: c.req.query('hasta') });
   const { desde: inicio, hasta: fin } = rangoPagina(c.req.query('pagina'), TAMANO_EXPORTAR);
-  const { filas, total } = await exportador(c.get('db'), { desde: inicioDia(desde), hasta: finDiaExclusivo(hasta), inicio, fin });
+  const { filas, total } = await exportador(c.get('db'), { desde: inicioDia(desde), hasta: finDiaExclusivo(hasta), dia_desde: desde, dia_hasta: hasta, inicio, fin });
   return responderPagina(c, filas, total);
 });
 

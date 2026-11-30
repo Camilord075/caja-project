@@ -116,6 +116,8 @@ export interface Producto {
   precio: number;
   activo: boolean;
   foto_url: string | null;
+  /** Unidades disponibles para vender (INV-01). */
+  existencias: number;
 }
 
 /** Resumen visible al cajero mientras su turno está abierto (TURNO-03.1). */

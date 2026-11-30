@@ -540,7 +540,7 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
     - la invariante Σ movimientos = existencias se cumple al final del archivo;
     - `reporte_inventario_movimientos` devuelve el rango, solo a admin.
 
-- [ ] **T10.04 — Microservicio: rutas de inventario, productos y exportación**
+- [x] **T10.04 — Microservicio: rutas de inventario, productos y exportación**
   - Requisitos: INV-01.2, INV-02, INV-03.4, INV-06.1, REP-04.6
   - Archivos: `api/src/rutas/inventario.ts` (nuevo), `api/src/rutas/productos.ts`, `api/src/rutas/reportes.ts`, `api/src/app.ts`, `api/test/*.test.ts`
   - Terminado cuando: hay pruebas que pasan para:

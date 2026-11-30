@@ -43,3 +43,7 @@ insert into public.productos (id, nombre, categoria, precio) values
   ('b0000000-0000-4000-8000-000000000006', 'Gaseosa 400 ml',     'Bebidas', 3000),
   ('b0000000-0000-4000-8000-000000000007', 'Brownie',            'Postres', 4500),
   ('b0000000-0000-4000-8000-000000000008', 'Torta de chocolate', 'Postres', 6000);
+
+-- Existencias de ejemplo (INV-03.2: siempre con un movimiento).
+select interno.mover_existencias(id, 50, 'entrada', 'a0000000-0000-4000-8000-000000000001', null, 'Existencias de ejemplo')
+  from public.productos where id::text like 'b0000000-%';

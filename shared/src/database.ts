@@ -43,6 +43,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"inventario_movimientos": {
+                  Row: {
+                    "cantidad": number,"creado_en": string,"existencias_despues": number,"id": number,"nota": string | null,"producto_id": string,"tipo": Database["public"]['Enums']["tipo_mov_inventario"],"usuario_id": string,"venta_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cantidad": number,"creado_en"?: string,"existencias_despues": number,"id"?: never,"nota"?: string | null,"producto_id": string,"tipo": Database["public"]['Enums']["tipo_mov_inventario"],"usuario_id": string,"venta_id"?: string | null
+                  }
+                  Update: {
+                    "cantidad"?: number,"creado_en"?: string,"existencias_despues"?: number,"id"?: never,"nota"?: string | null,"producto_id"?: string,"tipo"?: Database["public"]['Enums']["tipo_mov_inventario"],"usuario_id"?: string,"venta_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inventario_movimientos_producto_id_fkey"
+      columns: ["producto_id"]
+isOneToOne: false
+      referencedRelation: "productos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inventario_movimientos_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inventario_movimientos_venta_id_fkey"
+      columns: ["venta_id"]
+isOneToOne: false
+      referencedRelation: "ventas"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"movimientos": {
                   Row: {
                     "concepto": string,"creado_en": string,"estado": Database["public"]['Enums']["estado_movimiento"],"id": string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"motivo_rechazo": string | null,"registrado_por": string,"revisado_en": string | null,"revisado_por": string | null,"soporte_path": string | null,"tipo": Database["public"]['Enums']["tipo_movimiento"],"turno_id": string,"venta_devuelta_id": string | null
@@ -117,14 +149,14 @@ isOneToOne: false
                   ]
                 },"productos": {
                   Row: {
-                    "activo": boolean,"actualizado_en": string,"categoria": string,"creado_en": string,"foto_path": string | null,"id": string,"nombre": string,"precio": number
+                    "activo": boolean,"actualizado_en": string,"categoria": string,"creado_en": string,"existencias": number,"foto_path": string | null,"id": string,"nombre": string,"precio": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"actualizado_en"?: string,"categoria": string,"creado_en"?: string,"foto_path"?: string | null,"id"?: string,"nombre": string,"precio": number
+                    "activo"?: boolean,"actualizado_en"?: string,"categoria": string,"creado_en"?: string,"existencias"?: number,"foto_path"?: string | null,"id"?: string,"nombre": string,"precio": number
                   }
                   Update: {
-                    "activo"?: boolean,"actualizado_en"?: string,"categoria"?: string,"creado_en"?: string,"foto_path"?: string | null,"id"?: string,"nombre"?: string,"precio"?: number
+                    "activo"?: boolean,"actualizado_en"?: string,"categoria"?: string,"creado_en"?: string,"existencias"?: number,"foto_path"?: string | null,"id"?: string,"nombre"?: string,"precio"?: number
                   }
                   Relationships: [
                     
@@ -275,6 +307,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"ajustar_existencias":
+{ Args: { "p_conteo": number,"p_motivo": string,"p_producto_id": string }; Returns: Json
+                           },
 "anular_venta":
 { Args: { "p_motivo": string,"p_venta_id": string }; Returns: {
               "anulada_en": string | null,
@@ -311,6 +346,9 @@ isOneToOne: false
                            },
 "contar_pendientes":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"registrar_entrada":
+{ Args: { "p_cantidad": number,"p_nota"?: string,"p_producto_id": string }; Returns: Json
                            },
 "registrar_movimiento":
 { Args: { "p_concepto": string,"p_metodo": Database["public"]['Enums']["metodo_pago"],"p_monto": number,"p_soporte_path"?: string,"p_tipo": Database["public"]['Enums']["tipo_movimiento"],"p_venta_devuelta_id"?: string }; Returns: {
@@ -439,7 +477,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "estado_movimiento": "pendiente"|"aprobado"|"rechazado","estado_turno": "abierto"|"cerrado_pendiente"|"cerrado","estado_venta": "activa"|"anulacion_solicitada"|"anulada","metodo_pago": "efectivo"|"transferencia"|"datafono","rol_usuario": "cajero"|"admin"|"superadmin","subtipo_transferencia": "nequi"|"daviplata"|"bancolombia"|"otro","tipo_movimiento": "ingreso"|"egreso"
+            "estado_movimiento": "pendiente"|"aprobado"|"rechazado","estado_turno": "abierto"|"cerrado_pendiente"|"cerrado","estado_venta": "activa"|"anulacion_solicitada"|"anulada","metodo_pago": "efectivo"|"transferencia"|"datafono","rol_usuario": "cajero"|"admin"|"superadmin","subtipo_transferencia": "nequi"|"daviplata"|"bancolombia"|"otro","tipo_mov_inventario": "entrada"|"ajuste"|"venta"|"anulacion","tipo_movimiento": "ingreso"|"egreso"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -559,7 +597,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "estado_movimiento": ["pendiente", "aprobado", "rechazado"],"estado_turno": ["abierto", "cerrado_pendiente", "cerrado"],"estado_venta": ["activa", "anulacion_solicitada", "anulada"],"metodo_pago": ["efectivo", "transferencia", "datafono"],"rol_usuario": ["cajero", "admin", "superadmin"],"subtipo_transferencia": ["nequi", "daviplata", "bancolombia", "otro"],"tipo_movimiento": ["ingreso", "egreso"]
+            "estado_movimiento": ["pendiente", "aprobado", "rechazado"],"estado_turno": ["abierto", "cerrado_pendiente", "cerrado"],"estado_venta": ["activa", "anulacion_solicitada", "anulada"],"metodo_pago": ["efectivo", "transferencia", "datafono"],"rol_usuario": ["cajero", "admin", "superadmin"],"subtipo_transferencia": ["nequi", "daviplata", "bancolombia", "otro"],"tipo_mov_inventario": ["entrada", "ajuste", "venta", "anulacion"],"tipo_movimiento": ["ingreso", "egreso"]
           }
         }
 } as const

@@ -1191,7 +1191,7 @@ create index inventario_mov_fecha_idx    on public.inventario_movimientos (cread
 create index inventario_mov_venta_idx    on public.inventario_movimientos (venta_id) where venta_id is not null;
 ```
 - **Invariante (INV-03.2):** `productos.existencias = Σ inventario_movimientos.cantidad` del producto. Se cumple porque un solo camino escribe las dos tablas, `interno.mover_existencias`. Los productos que ya existen quedan en 0 y sin movimientos, así que también la cumplen.
-- **Inmutabilidad (INV-03.3):** `authenticated` no recibe grants de escritura sobre `inventario_movimientos`. Además, el mismo trigger de inmutabilidad de `auditoria` (`before update or delete` → excepción) protege contra `service_role`.
+- **Inmutabilidad (INV-03.3):** `authenticated` no recibe grants de escritura sobre `inventario_movimientos`. Además, un trigger de inmutabilidad como el de `auditoria` (`before update or delete` o `truncate` → `INVENTARIO_INMUTABLE`) protege contra `service_role`.
 
 ### 15.2 Nadie escribe `existencias` desde la API (INV-01.3)
 - **Grants por columna en `productos`:**
@@ -1252,6 +1252,7 @@ create index inventario_mov_venta_idx    on public.inventario_movimientos (venta
 | `STOCK_INSUFICIENTE` | 409 | No hay suficientes unidades de «{nombre}». Quedan {disponible}. |
 | `AJUSTE_SIN_CAMBIO` | 409 | El conteo es igual a las existencias actuales. |
 | `CANTIDAD_INVALIDA` | 400 | Escribe una cantidad entera de unidades válida. |
+| `INVENTARIO_INMUTABLE` | 400 | Los movimientos de inventario no se pueden modificar. (Lo lanza el trigger de inmutabilidad propio de `inventario_movimientos`.) |
 
 Acciones nuevas de §2.3:
 

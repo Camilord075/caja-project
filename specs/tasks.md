@@ -513,7 +513,7 @@ Diseño: `design.md` §15. Cada tarea: pruebas primero, luego código, `- [x]` y
 
     (`Producto.existencias` entra en T10.04, junto con la columna en la API, para que cada commit compile.)
 
-- [ ] **T10.02 — Migración: existencias, movimientos, entradas y ajustes**
+- [x] **T10.02 — Migración: existencias, movimientos, entradas y ajustes**
   - Requisitos: INV-01.1, INV-01.3..5, INV-02, INV-03, AUD-01, NFR-07
   - Archivos: `supabase/migrations/20261201001000_inventario.sql`, `supabase/tests/14_inventario.test.sql`, `supabase/tests/_ayudas.psql`, `supabase/seed.sql`, `shared/src/database.ts`
   - Terminado cuando: hay pgTAP que pasa para:

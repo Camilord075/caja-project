@@ -53,6 +53,7 @@ export const CATALOGO = {
   CLAVES_NO_COINCIDEN: { http: 400, mensaje: 'Las contraseñas no coinciden.' },
   CAMPO_REQUERIDO: { http: 400, mensaje: 'Este campo es obligatorio.' },
   RANGO_INVALIDO: { http: 400, mensaje: 'El rango de fechas no es válido (máximo 93 días).' },
+  INVENTARIO_INMUTABLE: { http: 400, mensaje: 'Los movimientos de inventario no se pueden modificar.' },
   AUDITORIA_INMUTABLE: { http: 400, mensaje: 'La auditoría no se puede modificar.' },
   DATOS_INVALIDOS: { http: 400, mensaje: 'Hay datos inválidos en el formulario.' },
   INTERNO: { http: 500, mensaje: 'Algo salió mal. Intenta de nuevo.' },

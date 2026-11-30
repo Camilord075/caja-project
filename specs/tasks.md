@@ -611,7 +611,7 @@ Diseño: `design.md` §16. Cada tarea: pruebas primero, luego código, `- [x]` y
 
     Las pruebas pgTAP anteriores siguen pasando.
 
-- [ ] **T11.02 — Texto de auditoría del reinicio**
+- [x] **T11.02 — Texto de auditoría del reinicio**
   - Requisitos: NFR-13.10, AUD-03
   - Archivos: `web/src/features/reportes/textosAuditoria.ts`, `auditoria.test.tsx`
   - Terminado cuando: hay pruebas que pasan para: la acción "Reinicio completo de datos" en el filtro, y el texto "Reinicio completo de datos por @usuario · N ventas, N productos, N turnos, … borrados".

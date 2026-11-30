@@ -34,6 +34,7 @@ const ejemplos: Record<string, Record<string, unknown>> = {
   },
   inventario_entrada: { nombre: 'Arepa', cantidad: 10, antes: 5, despues: 15, nota: 'Compra' },
   inventario_ajuste: { nombre: 'Arepa', antes: 15, despues: 12, diferencia: -3, motivo: 'Conteo físico' },
+  datos_reiniciados: { ejecutado_por: 'camilo', corrida: 'https://x', borrados: { ventas: 1, productos: 2, turnos: 1, movimientos: 0, inventario_movimientos: 3 } },
   turno_recalculado: { esperado_antes: 62000, esperado_despues: 65000, diferencia_antes: -1000, diferencia_despues: -4000 },
 };
 
@@ -68,6 +69,18 @@ describe('textos de auditoría (AUD-03)', () => {
   it('el filtro nombra las acciones de inventario (INV-02.6)', () => {
     expect(ACCIONES.inventario_entrada).toBe('Entrada de inventario');
     expect(ACCIONES.inventario_ajuste).toBe('Ajuste de inventario');
+  });
+
+  it('el reinicio de datos se lee con quién lo hizo y qué borró (NFR-13.10)', () => {
+    expect(ACCIONES.datos_reiniciados).toBe('Reinicio completo de datos');
+    const detalle = {
+      ejecutado_por: 'camilo',
+      corrida: 'https://github.com/x/y/actions/runs/1',
+      borrados: { ventas: 120, venta_items: 300, pagos: 130, turnos: 15, movimientos: 1, productos: 8, inventario_movimientos: 400 },
+    };
+    expect(describirAuditoria('datos_reiniciados', detalle)).toBe(
+      'Reinicio completo de datos por @camilo · 120 ventas, 8 productos, 15 turnos, 1 movimiento de caja y 400 movimientos de inventario borrados · https://github.com/x/y/actions/runs/1',
+    );
   });
 
   it('una entrada sin nota no deja separador colgando', () => {

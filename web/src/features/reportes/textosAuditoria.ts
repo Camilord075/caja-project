@@ -20,6 +20,7 @@ export const ACCIONES: Record<string, string> = {
   venta_con_rebaja: 'Venta con rebaja',
   inventario_entrada: 'Entrada de inventario',
   inventario_ajuste: 'Ajuste de inventario',
+  datos_reiniciados: 'Reinicio completo de datos',
   turno_recalculado: 'Turno recalculado',
 };
 
@@ -30,6 +31,20 @@ const pct = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 /** Unidades con signo tipográfico (INV-02.6): "+10", "−3". */
 const conSigno = (v: unknown) => (typeof v !== 'number' ? '' : v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0');
 const nota = (v: unknown) => (typeof v === 'string' && v ? ` · ${v}` : '');
+const cuenta = (n: unknown, uno: string, varios: string) => `${Number(n) || 0} ${Number(n) === 1 ? uno : varios}`;
+
+/** "120 ventas, 8 productos, 15 turnos, 1 movimiento de caja y 400 movimientos de inventario" (NFR-13.10). */
+function borrados(v: unknown): string {
+  const b = (v ?? {}) as Detalle;
+  const partes = [
+    cuenta(b.ventas, 'venta', 'ventas'),
+    cuenta(b.productos, 'producto', 'productos'),
+    cuenta(b.turnos, 'turno', 'turnos'),
+    cuenta(b.movimientos, 'movimiento de caja', 'movimientos de caja'),
+    cuenta(b.inventario_movimientos, 'movimiento de inventario', 'movimientos de inventario'),
+  ];
+  return `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+}
 
 /** "Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %)" por cada línea rebajada (VENTA-08.11). */
 function lineasRebajadas(d: Detalle): string {
@@ -116,6 +131,8 @@ export function describirAuditoria(accion: string, d: Detalle): string {
       return `Entrada de inventario · ${texto(d.nombre)}: ${conSigno(d.cantidad)} (${String(d.antes)} → ${String(d.despues)})${nota(d.nota)}`;
     case 'inventario_ajuste':
       return `Ajuste de inventario · ${texto(d.nombre)}: ${String(d.antes)} → ${String(d.despues)} (${conSigno(d.diferencia)})${nota(d.motivo)}`;
+    case 'datos_reiniciados':
+      return `Reinicio completo de datos por @${texto(d.ejecutado_por)} · ${borrados(d.borrados)} borrados${nota(d.corrida)}`;
     case 'turno_recalculado':
       return `Recalculó el turno: esperado de ${pesos(d.esperado_antes)} a ${pesos(d.esperado_despues)}; diferencia de ${pesos(d.diferencia_antes)} a ${pesos(d.diferencia_despues)}`;
     default:

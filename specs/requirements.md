@@ -573,7 +573,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 6. EL SISTEMA DEBE usar como color de acento un morado pastel en lugar del verde menta: botones principales, elementos activos, enlaces, foco y cantidades destacadas, en los dos temas.
 7. EL SISTEMA DEBE conservar los colores de estado con su significado: verde para éxito o cuadre, rojo para peligro o faltante y ámbar para alerta o sobrante (REP-03.3).
 8. EL SISTEMA DEBE cumplir NFR-05.1 en los dos temas: cada par texto/fondo ≥ 4,5:1 y los bordes de los controles ≥ 3:1, con la prueba de contraste para ambos.
-9. EL SISTEMA DEBE ajustar a cada tema el color de la barra del sistema (`theme-color`) y los controles nativos del navegador (`color-scheme`); el icono de la app DEBE usar el acento morado.
+9. EL SISTEMA DEBE ajustar a cada tema el color de la barra del sistema (`theme-color`) y los controles nativos del navegador (`color-scheme`); el icono de la app DEBE usar el acento morado (imagen de marca Kioski sobre azul noche, sin esquinas blancas).
 
 ### NFR-13 — Reinicio de datos de prueba `[NUEVO, pedido después de la fase 10]`
 **Historia:** Como dueño, quiero borrar los datos de prueba de producción conservando los usuarios, para empezar a operar con tableros, reportes y catálogo limpios.

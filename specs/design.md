@@ -663,7 +663,7 @@ Pasos comunes: `getUser(token)` → el perfil del llamador (leído con `clienteS
 ```
 web/
   index.html  vite.config.ts  .env.example (VITE_API_URL)
-  public/  _redirects (/* /index.html 200)  _headers  icono.svg
+  public/  _redirects (/* /index.html 200)  _headers  icono.png
   src/
     main.tsx                  Monta <App/>, registra el service worker
     App.tsx                   QueryClientProvider, SesionProvider, RouterProvider, Avisos
@@ -1536,8 +1536,13 @@ Los valores se comprobaron con la fórmula de WCAG:
 - El menú ya no lleva el selector.
 
 ### 17.5 Icono
-- En `public/icono.svg`, el rectángulo menta (`#3dd6b5`) pasa a `#b6a3f2`.
-- Los PNG (192, 512, maskable, `apple-touch-icon`) los genera `vite-plugin-pwa` (`pwaAssets`) desde el SVG en cada compilación; no están en el repositorio ni hace falta regenerarlos a mano.
+- La fuente es `public/icono.png` (1024 × 1024): la imagen de marca Kioski (sombrero, "K" con kiosco y el nombre) en morado sobre azul noche `#17132a` `[CAMBIO: antes public/icono.svg]`.
+  - Es un cuadrado sin esquinas redondeadas ni blancas: Android, iOS y el escritorio aplican cada uno su propio redondeo.
+- Los PNG (64, 192, 512, maskable, `apple-touch-icon` y `favicon.ico`) los genera `vite-plugin-pwa` (`pwaAssets`) desde esa imagen en cada compilación; no están en el repositorio.
+  - `maskable` lleva 15 % de margen y fondo `#17132a`: el recorte circular de Android no corta el nombre.
+  - `apple-touch-icon` y los demás, sin margen y con el mismo fondo.
+- `icono.png` (~600 KB) no se precarga en el service worker (`globIgnores`): solo sirve de fuente.
+- `marca.test.ts` falla si la imagen falta o tiene esquinas claras, porque el generador solo advierte y la compilación seguiría sin iconos.
 
 ### 17.6 Pruebas
 - **`contraste.test.ts`:** lee los dos bloques (`@theme` y `[data-tema='claro']`) y aplica a cada tema los mismos pares, más tres:

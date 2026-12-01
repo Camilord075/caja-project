@@ -51,10 +51,16 @@ En los **dos** temas, revisa:
 
 ## 5. Icono y nombre de la app (NFR-14.9, NFR-02.1)
 1. Desinstala la app y vuelve a instalarla ("Agregar a inicio").
-   **Debes ver:** el detalle superior del icono en morado, no en verde, y el nombre **Kioski** bajo el icono.
-2. Revisa la pantalla de ingreso, la pestaña del navegador y la marca del menú.
+   **Debes ver:**
+   - el icono nuevo: sombrero, la "K" con el kiosco y la palabra Kioski, en morado sobre azul noche;
+   - las esquinas redondeadas por el propio celular, **sin bordes ni picos blancos**;
+   - en Android con iconos circulares, la palabra Kioski completa dentro del círculo;
+   - el nombre **Kioski** bajo el icono.
+2. En el computador, abre la app en el navegador.
+   **Debes ver:** el icono nuevo en la pestaña (favicon).
+3. Revisa la pantalla de ingreso, la pestaña del navegador y la marca del menú.
    **Debes ver:** dicen **Kioski**.
-3. Exporta a Excel.
+4. Exporta a Excel.
    **Debes ver:** el archivo se llama `kioski_<desde>_<hasta>.xlsx`.
 
 ## 6. Legibilidad (NFR-14.8)

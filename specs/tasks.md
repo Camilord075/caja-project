@@ -697,3 +697,12 @@ Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y
     - no queda "Caja" como nombre de la app en `web/src`, `index.html` ni el manifiesto;
     - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright;
     - la guía `specs/verificacion-tema.md` está actualizada.
+
+- [x] **T12.07 — Icono de marca Kioski** (pedido tras desplegar la fase 12)
+  - Requisitos: NFR-02.1, NFR-14.9
+  - Archivos: `web/public/icono.png` (sustituye a `icono.svg`), `web/pwa-assets.config.ts`, `web/vite.config.ts`, `web/src/marca.test.ts`, `specs/verificacion-tema.md`
+  - Terminado cuando:
+    - las esquinas blancas de la imagen quedan rellenas con el fondo `#17132a`;
+    - hay pruebas que pasan para: la fuente existe, es cuadrada y no tiene esquinas claras; no se precarga;
+    - el build genera 64, 192, 512, maskable (con margen para el recorte circular), `apple-touch-icon` y `favicon.ico`;
+    - pasan `npm run verificar`, `npm run build` y la suite de Playwright.

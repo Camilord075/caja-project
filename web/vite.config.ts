@@ -30,7 +30,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-wght-normal-*.woff2'],
         // exceljs (~260 KB gzip) solo lo usa el admin al exportar: no se precarga en cada instalación.
-        globIgnores: ['**/exportar-*.js'],
+        // icono.png (~600 KB) es solo la fuente de los iconos generados: no se precarga.
+        globIgnores: ['**/exportar-*.js', 'icono.png'],
         runtimeCaching: [
           {
             // Fotos públicas de productos (NFR-03): CacheFirst, nombres únicos por subida.

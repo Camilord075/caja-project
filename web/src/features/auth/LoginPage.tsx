@@ -50,7 +50,8 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-4">
-      <header className="text-center">
+      <header className="flex flex-col items-center text-center">
+        <img src="/pwa-192x192.png" alt="" width={112} height={112} className="mb-3 size-28 rounded-3xl shadow-lg" />
         <h1 className="text-3xl font-semibold text-marca-oscura">Kioski</h1>
         <p className="text-texto-suave">Ingresa con tu usuario</p>
       </header>

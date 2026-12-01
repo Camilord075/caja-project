@@ -264,9 +264,8 @@ export function AppShell() {
 function Marca() {
   return (
     <span className="flex items-center gap-2 font-semibold tracking-tight">
-      <span aria-hidden="true" className="grid size-6 place-items-center rounded-md bg-marca text-xs font-semibold text-sobre-marca">
-        K
-      </span>
+      {/* Logo generado desde public/icono.png al compilar (pwaAssets); decorativo: el texto ya nombra la app. */}
+      <img src="/pwa-64x64.png" alt="" width={32} height={32} className="size-8 rounded-lg" />
       Kioski
     </span>
   );

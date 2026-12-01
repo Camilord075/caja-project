@@ -57,6 +57,15 @@ describe('LoginPage (AUTH-01)', () => {
     expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
   });
 
+  it('el ingreso muestra el logo de Kioski, decorativo porque el título ya lo nombra (NFR-02.1)', async () => {
+    const { cliente } = servidorFalso({}, almacenMemoria());
+    montar(cliente, rutasLogin);
+    await screen.findByRole('heading', { level: 1, name: 'Kioski' });
+    const logo = document.querySelector('img[src="/pwa-192x192.png"]');
+    expect(logo).not.toBeNull();
+    expect(logo).toHaveAttribute('alt', '');
+  });
+
   it('con credenciales inválidas muestra el mensaje genérico', async () => {
     const { cliente } = servidorFalso({
       'POST /auth/login': () => error('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos.', 401),

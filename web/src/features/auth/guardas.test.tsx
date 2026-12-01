@@ -148,6 +148,9 @@ describe('menú por rol', () => {
     await titulo('Pendientes');
     expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
     expect(screen.getAllByText('Kioski').length).toBeGreaterThanOrEqual(1);
+    // La marca del menú lleva el logo, no la "K" de texto.
+    expect(document.querySelector('img[src="/pwa-64x64.png"]')).not.toBeNull();
+    expect(screen.queryByText('K', { exact: true })).toBeNull();
   });
 
   it('el superadmin además ve usuarios', async () => {

@@ -1542,6 +1542,7 @@ Los valores se comprobaron con la fórmula de WCAG:
   - `maskable` lleva 15 % de margen y fondo `#17132a`: el recorte circular de Android no corta el nombre.
   - `apple-touch-icon` y los demás, sin margen y con el mismo fondo.
 - `icono.png` (~600 KB) no se precarga en el service worker (`globIgnores`): solo sirve de fuente.
+- **Dentro de la app:** la marca del menú usa `/pwa-64x64.png` (32 px) en lugar de la "K" de texto, y el ingreso muestra `/pwa-192x192.png` (112 px) sobre el título. Ambos con `alt=""`: el texto "Kioski" ya nombra la app.
 - `marca.test.ts` falla si la imagen falta o tiene esquinas claras, porque el generador solo advierte y la compilación seguiría sin iconos.
 
 ### 17.6 Pruebas

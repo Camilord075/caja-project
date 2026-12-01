@@ -59,7 +59,7 @@ En los **dos** temas, revisa:
 2. En el computador, abre la app en el navegador.
    **Debes ver:** el icono nuevo en la pestaña (favicon).
 3. Revisa la pantalla de ingreso, la pestaña del navegador y la marca del menú.
-   **Debes ver:** dicen **Kioski**.
+   **Debes ver:** dicen **Kioski**; el ingreso muestra el logo grande sobre el título, y el menú, el logo pequeño junto al nombre, en lugar de la "K".
 4. Exporta a Excel.
    **Debes ver:** el archivo se llama `kioski_<desde>_<hasta>.xlsx`.
 

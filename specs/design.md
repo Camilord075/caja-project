@@ -802,6 +802,8 @@ Las guardas se anidan como rutas de layout: `RequiereSesion` → `RequiereClaveC
 - Diferencias y estados con texto e icono, no solo con color **[REP-03.3]**.
 
 ### 8.11 Sistema visual «herramienta oscura» — [NFR-05, VENTA-01]
+> Desde NFR-14 hay tema claro y oscuro con acento morado: los valores vigentes están en §17.1. Esta sección conserva la estructura.
+
 Tema oscuro único (`color-scheme: dark`), un solo acento y profundidad por capas en vez de sombras.
 
 | Token (`@theme` en `index.css`) | Valor | Uso |
@@ -1062,6 +1064,7 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | VENTA-08 | 14 |
 | INV-01..06 (y sus cambios en VENTA, ANUL, REP-04.6, AUD-01, NFR-07) | 15 |
 | NFR-13 | 16 |
+| NFR-14 | 17 (reemplaza los valores de §8.11) |
 
 ---
 
@@ -1446,3 +1449,104 @@ Estos pasos quedan en `specs/reinicio-datos.md`, junto con el procedimiento para
      - un argumento vacío → `DATOS_INVALIDOS`, sin borrar nada.
 - **Web:** el texto de auditoría de `datos_reiniciados`.
 - **Workflow:** una prueba de Vitest revisa la estructura del archivo como texto, y la sintaxis se comprueba con `ruby -ryaml`. No se agrega `actionlint` ni un parser de YAML como dependencia. El workflow se revisa a mano y se prueba en el primer uso real con su respaldo. Para un ensayo sin riesgo, la guía incluye correrlo con una confirmación incorrecta y comprobar que el job `confirmar` falla y no se pide aprobación.
+
+---
+
+## 17. Tema claro y oscuro, acento morado — [NFR-14, NFR-05.1, NFR-02]
+
+Pedido después de la fase 11. Reemplaza el "tema oscuro único" de §8.11: la estructura (capas, tipografía, componentes) se mantiene, cambian los valores de los tokens según el tema.
+
+### 17.1 Tokens
+- Los nombres de los tokens se conservan, así que las pantallas no cambian de clases:
+  - `marca` es el relleno del acento (botón principal);
+  - `marca-oscura` es el acento como texto, enlace, casilla o borde activo;
+  - `marca-suave` es el fondo activo;
+  - `sobre-marca` es el texto sobre el relleno.
+- **Dos tokens nuevos:**
+  - `marca-hover`: el fondo del botón principal al pasar el mouse. Hoy es `marca-oscura`, que en claro es un morado oscuro y no se lee con `sobre-marca`.
+  - `foco`: el anillo de foco y el borde de foco de los campos. En claro, el pastel no llega a 3:1 sobre blanco.
+- **Estructura CSS** (`index.css`):
+  - `@theme { … }` lleva los valores **oscuros**, que son los de por defecto;
+  - `:root[data-tema='claro'] { … }` redefine las mismas variables con los valores claros. Tailwind v4 genera las utilidades con `var(--color-…)`, así que no hace falta duplicar clases;
+  - `color-scheme: dark` por defecto y `light` en `[data-tema='claro']` (NFR-14.9);
+  - `@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));` sirve solo para excepciones, como la intensidad de sombras y velos.
+
+| Token | Oscuro | Claro | Uso |
+| --- | --- | --- | --- |
+| `fondo` | `#0b0c0e` | `#f6f5fa` | Lienzo |
+| `superficie` / `-2` / `-3` | `#141519` / `#1c1d22` / `#25262c` | `#ffffff` / `#f3f1f8` / `#e9e6f2` | Capas |
+| `linea` | `rgb(255 255 255 / 0.08)` | `rgb(23 20 31 / 0.10)` | Bordes finos (decorativos) |
+| `borde` | `#6b7079` | `#7f7a8c` | Bordes de controles (≥ 3:1) |
+| `texto` / `-suave` / `-tenue` | `#f4f5f6` / `#a1a6ae` / `#8d929b` | `#17141f` / `#4d4858` / `#5c5768` | Jerarquía de texto |
+| `marca` | `#b6a3f2` | `#c3b1f6` | Relleno del acento (morado pastel) |
+| `marca-hover` | `#cbbdf8` | `#b09bee` | Relleno al pasar el mouse |
+| `marca-oscura` | `#cbbdf8` | `#6545c0` | Acento como texto y controles |
+| `marca-suave` | `#221c38` | `#ece6fc` | Fondo activo |
+| `sobre-marca` | `#1a1033` | `#22154a` | Texto sobre el relleno |
+| `foco` | `#b6a3f2` | `#6545c0` | Anillo de foco |
+| `peligro` / `-suave` / `sobre-peligro` | `#f87171` / `#3a1517` / `#2b0a0a` | `#c62828` / `#fdecec` / `#ffffff` | Faltante, error |
+| `exito` / `-suave` | `#4ade80` / `#0f2a1a` | `#1f7a3d` / `#e6f4ea` | Cuadre, activo; deja de ser el acento (NFR-14.7) |
+| `alerta` / `-suave` | `#fbbf24` / `#3a2a08` | `#8a5a00` / `#fdf3dc` | Sobrante, aviso |
+
+Los valores se comprobaron con la fórmula de WCAG:
+- todos los pares de texto de la prueba de contraste dan ≥ 4,5:1 en los dos temas;
+- `borde` da ≥ 3,38:1 y `foco` ≥ 5,9:1 sobre las superficies.
+
+### 17.2 Ajustes de clases (pocos)
+- `Boton` primario y el enlace de `ResumenTurnoPage`: `hover:bg-marca-oscura` pasa a `hover:bg-marca-hover`.
+- `:focus-visible` y `focus:border-marca` (buscador de la venta) pasan a usar `foco`.
+- `accent-marca` (casillas) pasa a `accent-marca-oscura`, para que la casilla marcada se vea en claro.
+- `LoginPage`: el título `text-marca` pasa a `text-marca-oscura`.
+- Sombras de avisos y del contador de la tarjeta: `shadow-black/40` pasa a `shadow-black/15 dark:shadow-black/40`.
+- El velo de los modales (`bg-black/60`) se queda igual en los dos temas.
+- También pasan a `foco` el borde de foco de `Campo` (todos los campos), y a `marca-oscura` el borde del indicador de carga (`Cargando`), para que se vean sobre blanco.
+
+### 17.3 Preferencia y aplicación
+- **`web/src/lib/tema.ts`:**
+  - `type Preferencia = 'sistema' | 'claro' | 'oscuro'`; `CLAVE_TEMA = 'caja:tema'`;
+  - `leerPreferencia(almacen)`: un valor desconocido o un error de almacenamiento cuentan como `'sistema'`;
+  - `resolverTema(pref, prefiereOscuro)` devuelve `'claro' | 'oscuro'`;
+  - `aplicarTema(tema)` fija `document.documentElement.dataset.tema` y el `content` de `<meta name="theme-color">` (el `fondo` del tema).
+- **`TemaProvider`** (en `App`, por encima del router, así que también cubre el login):
+  - guarda la preferencia;
+  - escucha `matchMedia('(prefers-color-scheme: dark)')` y, con `'sistema'`, reaplica al cambiar el dispositivo (NFR-14.2);
+  - `useTema()` expone `{ preferencia, tema, elegir(pref) }`;
+  - `elegir` guarda la preferencia en el dispositivo y la aplica (NFR-14.4).
+- **Sin destello** (NFR-14.5): la CSP solo permite scripts propios (`script-src 'self'`), así que no puede ser un script en línea.
+  - `web/public/tema.js` es un script clásico (no módulo) que se carga en `<head>` antes del CSS y del bundle: lee `caja:tema`, resuelve con `matchMedia` y aplica `data-tema` y `theme-color`;
+  - envuelve todo en `try/catch`: si falla, queda el oscuro de `@theme`;
+  - una prueba ejecuta `tema.js` en jsdom con las mismas entradas que `lib/tema.ts`, para que no se separen;
+  - el `globPatterns` de Workbox ya incluye `*.js`, así que queda en caché para usarse sin conexión.
+- **`index.html`:** `<meta name="theme-color">` inicial oscuro (`tema.js` lo corrige) y `<script src="/tema.js"></script>`.
+- **Manifiesto:** `theme_color` y `background_color` siguen en el fondo oscuro, porque el manifiesto admite un solo valor y el icono es oscuro. La barra del sistema la ajusta la etiqueta meta.
+
+### 17.4 Selector en el menú (NFR-14.3)
+- **Componente `SelectorTema`** en `AppShell`, sobre "Cambiar contraseña" y "Cerrar sesión", visible para todos los roles:
+  - es un `role="radiogroup"` con la etiqueta "Tema" y tres `role="radio"`: "Sistema", "Claro" y "Oscuro";
+  - cada uno mide al menos 44 px de alto, con su ícono (monitor, sol, luna) y su texto;
+  - se maneja con flechas y Espacio.
+- La opción activa usa `bg-marca-suave text-marca-oscura`.
+- Con "Sistema", debajo dice "Ahora: claro" u "Ahora: oscuro".
+
+### 17.5 Icono
+- En `public/icono.svg`, el rectángulo menta (`#3dd6b5`) pasa a `#b6a3f2`.
+- Los PNG (192, 512, maskable, `apple-touch-icon`) se regeneran con `npm run iconos`, que ya existe; no se agregan dependencias.
+
+### 17.6 Pruebas
+- **`contraste.test.ts`:** lee los dos bloques (`@theme` y `[data-tema='claro']`) y aplica a cada tema los mismos pares, más tres:
+  - `sobre-marca` sobre `marca-hover`;
+  - `marca-oscura` sobre `superficie` y `superficie-2` (texto y casillas);
+  - `foco` ≥ 3:1 sobre `fondo`, `superficie` y `superficie-2`.
+  También comprueba que el bloque claro redefine **todos** los tokens de color del oscuro, para que ninguno quede con el valor del otro tema.
+- **`tema.test.ts`:**
+  - `leerPreferencia`, con valores válidos, desconocidos y almacenamiento que falla;
+  - `resolverTema`;
+  - `TemaProvider`: sigue al sistema y reacciona al cambio del `matchMedia` falso; con "Claro" u "Oscuro" ignora el sistema; recuerda la elección;
+  - `tema.js` en jsdom da el mismo resultado que `lib/tema.ts` para cada combinación.
+- **`AppShell`:** el selector aparece para cajero y admin, marca la opción activa con `aria-checked`, cambia `data-tema` y muestra "Ahora: …" con "Sistema".
+- **E2E `tema.spec.ts`** (móvil y escritorio):
+  1. Con `colorScheme: 'light'` emulado, `data-tema` es `claro` desde la carga y el fondo de `body` es claro.
+  2. Con `'dark'`, es `oscuro`.
+  3. Elegir "Oscuro" en el menú con el sistema claro, recargar: sigue `oscuro`, sin pasar por `claro`. Se revisa el atributo en `DOMContentLoaded`, antes de que cargue el bundle.
+  4. Volver a "Sistema" retoma el tema del dispositivo.
+- **Cierre:** sin capturas. Una guía corta de verificación manual en `specs/verificacion-tema.md`.

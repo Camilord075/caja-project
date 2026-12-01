@@ -3,12 +3,16 @@
 @import 'tailwindcss';
 
 /*
- * Sistema visual "herramienta oscura" (escuela Linear, adaptada a uso táctil).
- * Un solo acento (menta) en menos del 5 % de la pantalla: Cobrar, lo activo, el foco y las cantidades.
- * Cada par texto/fondo cumple WCAG AA (≥ 4,5:1); lo verifica src/components/contraste.test.ts.
- * Los nombres se conservan del sistema anterior para no tocar cada pantalla:
- *   marca = acento · marca-oscura = acento para texto y hover (en oscuro es la variante clara).
+ * Sistema visual por capas con dos temas (design.md §17, NFR-14).
+ * @theme lleva el tema OSCURO (por defecto); [data-tema='claro'] redefine las mismas variables.
+ * public/tema.js fija data-tema antes de pintar (preferencia guardada o tema del dispositivo).
+ * Un solo acento, morado pastel, en menos del 5 % de la pantalla: Cobrar, lo activo, el foco y las cantidades.
+ *   marca = relleno del acento · marca-hover = relleno al pasar el mouse · marca-oscura = acento como texto y controles
+ *   marca-suave = fondo activo · sobre-marca = texto sobre el relleno · foco = anillo de foco
+ * Cada par texto/fondo cumple WCAG AA (≥ 4,5:1) en los dos temas; lo verifica src/components/contraste.test.ts.
  */
+@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
+
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
@@ -27,26 +31,57 @@
   --color-texto-suave: #a1a6ae;
   --color-texto-tenue: #8d929b;
 
-  --color-marca: #3dd6b5;
-  --color-marca-oscura: #7ae9d1;
-  --color-marca-suave: #0f2e28;
-  --color-sobre-marca: #04211b;
+  --color-marca: #b6a3f2;
+  --color-marca-hover: #cbbdf8;
+  --color-marca-oscura: #cbbdf8;
+  --color-marca-suave: #221c38;
+  --color-sobre-marca: #1a1033;
+  --color-foco: #b6a3f2;
 
   --color-peligro: #f87171;
   --color-peligro-suave: #3a1517;
   --color-sobre-peligro: #2b0a0a;
-  --color-exito: #3dd6b5;
-  --color-exito-suave: #0f2e28;
+  --color-exito: #4ade80;
+  --color-exito-suave: #0f2a1a;
   --color-alerta: #fbbf24;
   --color-alerta-suave: #3a2a08;
 
   --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Tema claro: mismas variables, otros valores. */
+:root[data-tema='claro'] {
+  --color-fondo: #f6f5fa;
+  --color-superficie: #ffffff;
+  --color-superficie-2: #f3f1f8;
+  --color-superficie-3: #e9e6f2;
+  --color-linea: rgb(23 20 31 / 0.1);
+  --color-borde: #7f7a8c;
+  --color-texto: #17141f;
+  --color-texto-suave: #4d4858;
+  --color-texto-tenue: #5c5768;
+  --color-marca: #c3b1f6;
+  --color-marca-hover: #b09bee;
+  --color-marca-oscura: #6545c0;
+  --color-marca-suave: #ece6fc;
+  --color-sobre-marca: #22154a;
+  --color-foco: #6545c0;
+  --color-peligro: #c62828;
+  --color-peligro-suave: #fdecec;
+  --color-sobre-peligro: #ffffff;
+  --color-exito: #1f7a3d;
+  --color-exito-suave: #e6f4ea;
+  --color-alerta: #8a5a00;
+  --color-alerta-suave: #fdf3dc;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     color-scheme: dark;
+  }
+  html[data-tema='claro'] {
+    color-scheme: light;
   }
   body {
     @apply bg-fondo font-sans text-texto antialiased;
@@ -70,7 +105,7 @@
   }
   /* Foco visible para navegación con teclado (NFR-05.3) */
   :focus-visible {
-    outline: 2px solid var(--color-marca);
+    outline: 2px solid var(--color-foco);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {

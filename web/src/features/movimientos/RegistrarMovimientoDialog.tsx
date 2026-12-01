@@ -169,7 +169,7 @@ export function RegistrarMovimientoDialog({ alCerrar }: { alCerrar: () => void }
           <label className="flex min-h-11 items-center gap-3 font-medium">
             <input
               type="checkbox"
-              className="size-5 accent-marca"
+              className="size-5 accent-marca-oscura"
               checked={esDevolucion}
               onChange={(e) => {
                 setEsDevolucion(e.target.checked);

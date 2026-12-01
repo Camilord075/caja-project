@@ -635,3 +635,46 @@ Diseño: `design.md` §16. Cada tarea: pruebas primero, luego código, `- [x]` y
   - Requisitos: NFR-13.8
   - Archivos: `.github/workflows/reiniciar-datos.yml`, `shared/src/workflow-reinicio.test.ts`
   - Terminado cuando: el borrado normaliza las rutas que devuelve `storage ls` (con o sin `/` inicial, con o sin el bucket adelante) a `ss:///<bucket>/…`, probado con `jq` sobre esos tres formatos y sobre un bucket vacío; la prueba de estructura lo exige; el YAML se parsea.
+
+## Fase 12 — Tema claro y oscuro, acento morado (pedido después de la fase 11)
+
+Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y commit con su ID. Sin capturas de pantalla como prueba.
+
+- [x] **T12.01 — Tokens de los dos temas y acento morado**
+  - Requisitos: NFR-14.1, NFR-14.6..9, NFR-05.1
+  - Archivos: `web/src/index.css`, `web/src/components/contraste.test.ts`, y los ajustes de clases de §17.2 (`Boton.tsx`, `ResumenTurnoPage.tsx`, `VentaPage.tsx`, `LoginPage.tsx`, las casillas con `accent-marca`, las sombras)
+  - Terminado cuando: hay pruebas que pasan para:
+    - los pares de contraste de §17.6, en el tema oscuro y en el claro;
+    - el bloque claro redefine todos los tokens de color del oscuro.
+
+    No quedan `hover:bg-marca-oscura`, `accent-marca` ni `text-marca` (sin sufijo) en `web/src`.
+
+- [ ] **T12.02 — Preferencia de tema, aplicación sin destello y TemaProvider**
+  - Requisitos: NFR-14.2, NFR-14.4, NFR-14.5, NFR-14.9
+  - Archivos: `web/src/lib/tema.ts`, `web/src/lib/TemaProvider.tsx`, `web/public/tema.js`, `web/index.html`, `web/src/App.tsx`, `web/src/lib/tema.test.tsx`
+  - Terminado cuando: hay pruebas que pasan para:
+    - `leerPreferencia` con valores válidos, desconocidos y almacenamiento que falla;
+    - `resolverTema`;
+    - el provider sigue al sistema y reacciona al cambio, ignora el sistema con "Claro" u "Oscuro", y recuerda la elección;
+    - `aplicarTema` fija `data-tema` y `theme-color`;
+    - `tema.js` ejecutado en jsdom da el mismo resultado que `lib/tema.ts` para cada combinación de preferencia y sistema, y no lanza errores si falla el almacenamiento.
+
+- [ ] **T12.03 — Selector de tema en el menú**
+  - Requisitos: NFR-14.3
+  - Archivos: `web/src/components/SelectorTema.tsx`, `web/src/components/AppShell.tsx`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - el grupo "Tema" con "Sistema", "Claro" y "Oscuro" para cajero y admin;
+    - `aria-checked` en la opción activa;
+    - elegir cambia `data-tema` y lo guarda;
+    - "Ahora: claro/oscuro" con "Sistema";
+    - las flechas mueven la selección;
+    - los botones miden al menos 44 px.
+
+- [ ] **T12.04 — Icono morado, E2E, cierre y guía de verificación**
+  - Requisitos: NFR-14.2..5, NFR-14.9
+  - Archivos: `web/public/icono.svg`, los PNG regenerados con `npm run iconos`, `e2e/tema.spec.ts`, `specs/verificacion-tema.md`
+  - Terminado cuando:
+    - el icono usa `#b6a3f2`;
+    - en móvil y escritorio pasa el E2E de §17.6 (sistema claro y oscuro, "Oscuro" que se mantiene al recargar sin pasar por claro, vuelta a "Sistema");
+    - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright, sin capturas;
+    - la guía trae los pasos para verificar a mano cada criterio de NFR-14 en celular y escritorio.

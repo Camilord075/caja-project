@@ -38,7 +38,7 @@ export function Avisos({ children }: { children: ReactNode }) {
   const valor = useMemo(() => ({ mostrar }), [mostrar]);
   const lista = (filtro: (a: Aviso) => boolean) =>
     avisos.filter(filtro).map((a) => (
-      <p key={a.id} className={`rounded-xl border px-4 py-3 font-medium shadow-lg shadow-black/40 ${ESTILO[a.tipo]}`}>
+      <p key={a.id} className={`rounded-xl border px-4 py-3 font-medium shadow-lg shadow-black/15 dark:shadow-black/40 ${ESTILO[a.tipo]}`}>
         {a.texto}
       </p>
     ));

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
   return (
     <div role="status" className="flex items-center justify-center gap-2 p-6 text-texto-suave">
-      <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-marca border-t-transparent" />
+      <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-marca-oscura border-t-transparent" />
       {texto}
     </div>
   );

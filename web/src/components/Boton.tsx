@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react';
 type Variante = 'primario' | 'secundario' | 'peligro' | 'fantasma';
 
 const ESTILOS: Record<Variante, string> = {
-  primario: 'bg-marca text-sobre-marca hover:bg-marca-oscura',
+  primario: 'bg-marca text-sobre-marca hover:bg-marca-hover',
   secundario: 'border border-linea bg-superficie-2 text-texto hover:border-borde hover:bg-superficie-3',
   peligro: 'bg-peligro text-sobre-peligro hover:brightness-110',
   fantasma: 'text-marca-oscura hover:bg-superficie-2',

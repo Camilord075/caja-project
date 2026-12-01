@@ -561,6 +561,20 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 7. EL SISTEMA DEBE permitir lanzar un despliegue completo a mano (`workflow_dispatch`).
 8. SI dos despliegues coinciden, ENTONCES EL SISTEMA DEBE ejecutarlos uno después del otro, sin cancelar el que está en curso.
 
+### NFR-14 — Tema claro y oscuro, acento morado `[NUEVO, pedido después de la fase 11]`
+**Historia:** Como usuario, quiero que la app se vea en modo claro o en modo oscuro según mi dispositivo, y poder cambiarlo, para usarla cómoda con cualquier luz.
+
+**Criterios de aceptación:**
+1. EL SISTEMA DEBE ofrecer un tema claro y un tema oscuro con los mismos componentes, jerarquía y estados en los dos.
+2. MIENTRAS el usuario no haya elegido un tema, EL SISTEMA DEBE usar el del dispositivo (`prefers-color-scheme`) y, SI el dispositivo cambia de tema con la app abierta, ENTONCES DEBE cambiar en ese momento, sin recargar.
+3. EL SISTEMA DEBE ofrecer en el menú, a todos los roles, un selector con tres opciones: "Sistema" (por defecto), "Claro" y "Oscuro".
+4. CUANDO el usuario elige una opción, EL SISTEMA DEBE aplicarla de inmediato y recordarla en ese dispositivo (no en la cuenta), también para la pantalla de ingreso.
+5. EL SISTEMA DEBE aplicar el tema guardado antes de mostrar la primera pantalla, sin un destello del otro tema al abrir la app.
+6. EL SISTEMA DEBE usar como color de acento un morado pastel en lugar del verde menta: botones principales, elementos activos, enlaces, foco y cantidades destacadas, en los dos temas.
+7. EL SISTEMA DEBE conservar los colores de estado con su significado: verde para éxito o cuadre, rojo para peligro o faltante y ámbar para alerta o sobrante (REP-03.3).
+8. EL SISTEMA DEBE cumplir NFR-05.1 en los dos temas: cada par texto/fondo ≥ 4,5:1 y los bordes de los controles ≥ 3:1, con la prueba de contraste para ambos.
+9. EL SISTEMA DEBE ajustar a cada tema el color de la barra del sistema (`theme-color`) y los controles nativos del navegador (`color-scheme`); el icono de la app DEBE usar el acento morado.
+
 ### NFR-13 — Reinicio de datos de prueba `[NUEVO, pedido después de la fase 10]`
 **Historia:** Como dueño, quiero borrar los datos de prueba de producción conservando los usuarios, para empezar a operar con tableros, reportes y catálogo limpios.
 
@@ -615,6 +629,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P1 | ¿Puede un admin cerrar el turno que dejó abierto otro usuario? | **No.** Solo el dueño del turno lo cierra; no hay cierres forzados. Tampoco se puede desactivar a un usuario con turno abierto. | TURNO-07, TURNO-08, USR-02.7 |
 | P2 | ¿Qué ve el cajero durante el turno? | Solo sus ventas y el total general. Ni efectivo esperado ni totales por método. | TURNO-03.1, REP-05.1 |
 | P9 | ¿Se necesitan descuentos o precio editable en caja? | **Sí, precio de rebaja por unidad:** sin aprobación, cualquier usuario con turno abierto, rebaja máxima del 40 %; queda en auditoría. Propinas y descuentos sobre el total siguen fuera de alcance. | VENTA-01.2, VENTA-04, VENTA-08, REP-02.5, REP-04.5, AUD-01 |
+| P13 | ¿Qué colores usa la app? | Tema claro y oscuro (por defecto el del dispositivo, con selector en el menú) y acento morado pastel; los estados conservan verde, rojo y ámbar. | NFR-14 |
 | P15 | ¿Se pueden borrar los datos de prueba de producción? | **Sí, con un workflow manual:** confirmación escrita, aprobación del dueño, respaldo cifrado previo; se borra todo (incluidos productos y archivos) menos perfiles, usuarios y auditoría; la auditoría recibe un registro `datos_reiniciados` como constancia. | NFR-13, ANUL-04.2, INV-03.3 |
 | P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
@@ -633,4 +648,3 @@ Para cada una indico la **suposición por defecto** que usaré en el diseño si 
 | P10 | Un turno que pasa la medianoche: ¿los reportes por día cuentan la venta por la hora de la venta o por el día del turno? | Por la hora de la venta (`creada_en`) en el tablero; por `abierto_en` en el historial de turnos. |
 | P11 | ¿Basta con la exportación manual a Excel como respaldo durante el mes, o quieres el respaldo automático de la fase 7? | Basta la exportación manual; la fase 7 queda opcional. |
 | P12 | ¿Un admin puede aprobar sus propias solicitudes de anulación? | No aplica: el admin anula directamente. Las anulaciones directas quedan en auditoría. |
-| P13 | ¿Qué nombre comercial, colores y logo usa la PWA (manifiesto e iconos)? | Nombre "Caja", colores neutros e icono genérico, fáciles de cambiar en un archivo de configuración. |

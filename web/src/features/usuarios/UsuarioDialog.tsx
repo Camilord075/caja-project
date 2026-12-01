@@ -171,7 +171,7 @@ function DialogoEditar({ usuario, alCerrar }: { usuario: Perfil; alCerrar: () =>
         <Campo etiqueta="Nombre" value={datos.nombre} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} error={envio.errores.nombre} />
         <Selector etiqueta="Rol" opciones={OPCIONES_ROL} value={datos.rol} onChange={(e) => setDatos({ ...datos, rol: e.target.value as Rol })} />
         <label className="flex min-h-11 items-center gap-3 font-medium">
-          <input type="checkbox" className="size-5 accent-marca" checked={datos.activo} onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
+          <input type="checkbox" className="size-5 accent-marca-oscura" checked={datos.activo} onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
           Usuario activo
         </label>
         {!datos.activo && usuario.activo && (

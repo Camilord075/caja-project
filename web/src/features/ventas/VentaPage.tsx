@@ -93,7 +93,7 @@ export function VentaPage() {
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar producto"
-              className="min-h-11 w-full rounded-md border border-linea bg-superficie px-3 pl-9 text-base text-texto transition-colors hover:border-borde focus:border-marca focus:outline-none"
+              className="min-h-11 w-full rounded-md border border-linea bg-superficie px-3 pl-9 text-base text-texto transition-colors hover:border-borde focus:border-foco focus:outline-none"
             />
           </div>
 

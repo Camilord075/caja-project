@@ -57,7 +57,7 @@ export function CuadriculaProductos({
                 <span data-testid="precio-tarjeta">{formatoCOP(p.precio)}</span>
               </span>
               {enCarrito > 0 && (
-                <span className="cifra absolute top-3 right-3 flex h-7 min-w-7 items-center justify-center rounded-md bg-marca px-1.5 text-sm font-semibold text-sobre-marca shadow-lg shadow-black/40">
+                <span className="cifra absolute top-3 right-3 flex h-7 min-w-7 items-center justify-center rounded-md bg-marca px-1.5 text-sm font-semibold text-sobre-marca shadow-lg shadow-black/15 dark:shadow-black/40">
                   {enCarrito}
                 </span>
               )}

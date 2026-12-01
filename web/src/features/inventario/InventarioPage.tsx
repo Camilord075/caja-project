@@ -55,7 +55,7 @@ export function InventarioPage() {
           onChange={(e) => setCategoria(e.target.value)}
         />
         <label className="flex min-h-11 items-center gap-3 font-medium">
-          <input type="checkbox" className="size-5 accent-marca" checked={soloAgotados} onChange={(e) => setSoloAgotados(e.target.checked)} />
+          <input type="checkbox" className="size-5 accent-marca-oscura" checked={soloAgotados} onChange={(e) => setSoloAgotados(e.target.checked)} />
           Solo agotados
         </label>
       </div>

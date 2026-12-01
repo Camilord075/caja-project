@@ -32,7 +32,7 @@ export function ResumenTurnoPage() {
       ) : (
         <ResumenTurno resumen={consulta.data} />
       )}
-      <Link to={turnoActual ? '/venta' : '/turno/abrir'} className="inline-flex min-h-11 items-center justify-center rounded-md bg-marca px-4 font-medium text-sobre-marca transition-colors hover:bg-marca-oscura">
+      <Link to={turnoActual ? '/venta' : '/turno/abrir'} className="inline-flex min-h-11 items-center justify-center rounded-md bg-marca px-4 font-medium text-sobre-marca transition-colors hover:bg-marca-hover">
         {turnoActual ? 'Volver a la venta' : 'Abrir un nuevo turno'}
       </Link>
     </section>

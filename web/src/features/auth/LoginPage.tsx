@@ -50,7 +50,7 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-4">
       <header className="text-center">
-        <h1 className="text-3xl font-semibold text-marca">Caja</h1>
+        <h1 className="text-3xl font-semibold text-marca-oscura">Caja</h1>
         <p className="text-texto-suave">Ingresa con tu usuario</p>
       </header>
 

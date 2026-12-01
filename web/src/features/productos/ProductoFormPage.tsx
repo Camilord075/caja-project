@@ -187,7 +187,7 @@ function Formulario({ producto }: { producto: Producto | null }) {
           />
         )}
         <label className="flex min-h-11 items-center gap-3 font-medium">
-          <input type="checkbox" className="size-5 accent-marca" checked={datos.activo} onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
+          <input type="checkbox" className="size-5 accent-marca-oscura" checked={datos.activo} onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
           Disponible para la venta
         </label>
 

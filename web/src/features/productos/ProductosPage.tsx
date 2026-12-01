@@ -40,7 +40,7 @@ export function ProductosPage() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Productos</h1>
-        <Link to="/admin/productos/nuevo" className="inline-flex min-h-11 items-center rounded-md bg-marca px-4 font-medium text-sobre-marca transition-colors hover:bg-marca-oscura">
+        <Link to="/admin/productos/nuevo" className="inline-flex min-h-11 items-center rounded-md bg-marca px-4 font-medium text-sobre-marca transition-colors hover:bg-marca-hover">
           Nuevo producto
         </Link>
       </div>

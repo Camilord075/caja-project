@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { Perfil, Turno } from '@caja/shared/tipos';
 import { Avisos } from '../../components/Avisos';
 import { crearQueryClient } from '../../lib/consultas';
+import { TemaProvider } from '../../lib/TemaProvider';
 import { crearRutas } from '../../router';
 import { almacenMemoria, error, json, perfilDePrueba, servidorFalso, tokensDePrueba } from '../../pruebas/servidorFalso';
 
@@ -36,11 +37,13 @@ function montar(ruta: string, perfil: Perfil | null, opciones: { turno?: Turno |
   );
   const router = createMemoryRouter(crearRutas(cliente), { initialEntries: [ruta] });
   render(
-    <QueryClientProvider client={crearQueryClient()}>
-      <Avisos>
-        <RouterProvider router={router} />
-      </Avisos>
-    </QueryClientProvider>,
+    <TemaProvider almacen={almacenMemoria()}>
+      <QueryClientProvider client={crearQueryClient()}>
+        <Avisos>
+          <RouterProvider router={router} />
+        </Avisos>
+      </QueryClientProvider>
+    </TemaProvider>,
   );
   return {
     router,
@@ -128,6 +131,21 @@ describe('menú por rol', () => {
     const o = await opciones();
     expect(o).toEqual(expect.arrayContaining(['Pendientes', 'Tablero', 'Turnos', 'Productos', 'Inventario', 'Exportar', 'Auditoría']));
     expect(o).not.toContain('Usuarios');
+  });
+
+  it('el selector de tema está en el menú para el cajero y el admin (NFR-14.3)', async () => {
+    montar('/mi-turno', perfilDePrueba(), { turno });
+    await titulo('Mi turno');
+    await userEvent.click(await screen.findByRole('button', { name: 'Menú' }));
+    const grupo = within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('radiogroup', { name: 'Tema' });
+    expect(within(grupo).getAllByRole('radio').map((r) => r.textContent)).toEqual([expect.stringContaining('Sistema'), expect.stringContaining('Claro'), expect.stringContaining('Oscuro')]);
+  });
+
+  it('el admin también tiene el selector de tema', async () => {
+    montar('/admin/pendientes', perfilDePrueba({ rol: 'admin' }));
+    await titulo('Pendientes');
+    await userEvent.click(await screen.findByRole('button', { name: 'Menú' }));
+    expect(within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
   });
 
   it('el superadmin además ve usuarios', async () => {

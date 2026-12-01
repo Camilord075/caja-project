@@ -6,6 +6,7 @@ import type { Perfil, Turno } from '@caja/shared/tipos';
 import { Avisos } from '../components/Avisos';
 import { SesionProvider } from '../features/auth/SesionProvider';
 import { crearQueryClient } from '../lib/consultas';
+import { TemaProvider } from '../lib/TemaProvider';
 import { almacenMemoria, json, perfilDePrueba, servidorFalso, tokensDePrueba, type RutasFalsas } from './servidorFalso';
 
 /**
@@ -45,11 +46,13 @@ export function montarConSesion(
   );
   const qc = crearQueryClient();
   render(
-    <QueryClientProvider client={qc}>
-      <Avisos>
-        <RouterProvider router={router} />
-      </Avisos>
-    </QueryClientProvider>,
+    <TemaProvider almacen={almacenMemoria()}>
+      <QueryClientProvider client={qc}>
+        <Avisos>
+          <RouterProvider router={router} />
+        </Avisos>
+      </QueryClientProvider>
+    </TemaProvider>,
   );
   return { ...servidor, router, qc };
 }
@@ -80,11 +83,13 @@ export async function montarApp(url: string, opciones: { perfil?: Perfil; turno?
   const router = createMemoryRouter(crearRutas(servidor.cliente), { initialEntries: [url] });
   const qc = crearQueryClient();
   render(
-    <QueryClientProvider client={qc}>
-      <Avisos>
-        <RouterProvider router={router} />
-      </Avisos>
-    </QueryClientProvider>,
+    <TemaProvider almacen={almacenMemoria()}>
+      <QueryClientProvider client={qc}>
+        <Avisos>
+          <RouterProvider router={router} />
+        </Avisos>
+      </QueryClientProvider>
+    </TemaProvider>,
   );
   return {
     ...servidor,

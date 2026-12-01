@@ -7,6 +7,7 @@ import { apiPendientes, clavesPendientes } from '../features/reportes/api';
 import { AvisoTurnoAntiguo } from '../features/turnos/AvisoTurnoAntiguo';
 import { useEsEscritorio } from '../lib/medios';
 import { Confirmar } from './Confirmar';
+import { SelectorTema } from './SelectorTema';
 
 interface Opcion {
   a: string;
@@ -208,6 +209,7 @@ export function AppShell() {
             </NavLink>
           ))}
           <div className="my-2 h-px bg-linea" />
+          <SelectorTema />
           <NavLink to="/cambiar-clave" className={claseEnlace} onClick={() => setAbierto(false)}>
             {({ isActive }) => (
               <>

@@ -659,7 +659,7 @@ Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y
     - `aplicarTema` fija `data-tema` y `theme-color`;
     - `tema.js` ejecutado en jsdom da el mismo resultado que `lib/tema.ts` para cada combinación de preferencia y sistema, y no lanza errores si falla el almacenamiento.
 
-- [ ] **T12.03 — Selector de tema en el menú**
+- [x] **T12.03 — Selector de tema en el menú**
   - Requisitos: NFR-14.3
   - Archivos: `web/src/components/SelectorTema.tsx`, `web/src/components/AppShell.tsx`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

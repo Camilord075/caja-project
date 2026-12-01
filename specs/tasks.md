@@ -649,7 +649,7 @@ Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y
 
     No quedan `hover:bg-marca-oscura`, `accent-marca` ni `text-marca` (sin sufijo) en `web/src`.
 
-- [ ] **T12.02 — Preferencia de tema, aplicación sin destello y TemaProvider**
+- [x] **T12.02 — Preferencia de tema, aplicación sin destello y TemaProvider**
   - Requisitos: NFR-14.2, NFR-14.4, NFR-14.5, NFR-14.9
   - Archivos: `web/src/lib/tema.ts`, `web/src/lib/TemaProvider.tsx`, `web/public/tema.js`, `web/index.html`, `web/src/App.tsx`, `web/src/lib/tema.test.tsx`
   - Terminado cuando: hay pruebas que pasan para:

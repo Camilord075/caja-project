@@ -3,7 +3,7 @@ import { esperarTitulo } from './ayudas';
 
 test('la PWA registra su service worker y expone un manifiesto instalable (NFR-02.1)', async ({ page }) => {
   await page.goto('/login');
-  await esperarTitulo(page, 'Caja');
+  await esperarTitulo(page, 'Kioski');
   const registrado = await page.evaluate(async () => {
     const r = await navigator.serviceWorker.ready;
     return Boolean(r.active);
@@ -18,7 +18,7 @@ test('la PWA registra su service worker y expone un manifiesto instalable (NFR-0
 test('se puede entrar y navegar con teclado en escritorio (NFR-05.3)', async ({ page }, info) => {
   test.skip(info.project.name !== 'escritorio', 'navegación con teclado en escritorio');
   await page.goto('/login');
-  await esperarTitulo(page, 'Caja');
+  await esperarTitulo(page, 'Kioski');
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Usuario')).toBeFocused();
   await page.keyboard.type('admin1');

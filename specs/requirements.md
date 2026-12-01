@@ -454,7 +454,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ### REP-04 — Exportar a Excel
 1. CUANDO el admin exporta un rango de fechas, EL SISTEMA DEBE generar un archivo `.xlsx` con `exceljs` y una hoja por tabla: Ventas, Ítems, Pagos, Movimientos y Turnos.
 2. EL SISTEMA DEBE escribir los montos como números enteros con formato de pesos y las fechas en hora Bogotá.
-3. EL SISTEMA DEBE nombrar el archivo `caja_<desde>_<hasta>.xlsx`.
+3. EL SISTEMA DEBE nombrar el archivo `kioski_<desde>_<hasta>.xlsx` `[CAMBIO: nombre Kioski]`.
 4. SI el rango no tiene datos, ENTONCES EL SISTEMA DEBE avisar en lugar de descargar un archivo vacío.
 5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (`precio_lista − precio_unitario` por unidad) `[NUEVO: VENTA-08]`.
 6. EL SISTEMA DEBE agregar la hoja "Inventario" con los movimientos de inventario del rango (fecha, producto, tipo, cantidad, existencias resultantes, usuario, nota o venta) y la hoja "Existencias" con las existencias actuales de cada producto `[NUEVO: INV]`.
@@ -490,7 +490,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 4. EL SISTEMA DEBE impedir que un usuario cambie su propio `rol` o `activo` mediante `update` a `perfiles` `[NUEVO]`.
 
 ### NFR-02 — PWA y dispositivos
-1. EL SISTEMA DEBE ser instalable en Android (Chrome) e iOS (Safari, "Agregar a inicio"), con manifiesto, iconos (192, 512 y maskable; `apple-touch-icon`) y `display: standalone`.
+1. EL SISTEMA DEBE llamarse **Kioski** (título, manifiesto, nombre al instalar y encabezados) y ser instalable en Android (Chrome) e iOS (Safari, "Agregar a inicio"), con manifiesto, iconos (192, 512 y maskable; `apple-touch-icon`) y `display: standalone`.
 2. EL SISTEMA DEBE verse y funcionar bien desde 360 px de ancho, en vertical y horizontal.
 3. CUANDO hay una nueva versión desplegada, EL SISTEMA DEBE avisar "Hay una nueva versión" y actualizar al tocar el aviso, sin interrumpir un cobro en curso `[NUEVO]`.
 
@@ -567,7 +567,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 **Criterios de aceptación:**
 1. EL SISTEMA DEBE ofrecer un tema claro y un tema oscuro con los mismos componentes, jerarquía y estados en los dos.
 2. MIENTRAS el usuario no haya elegido un tema, EL SISTEMA DEBE usar el del dispositivo (`prefers-color-scheme`) y, SI el dispositivo cambia de tema con la app abierta, ENTONCES DEBE cambiar en ese momento, sin recargar.
-3. EL SISTEMA DEBE ofrecer en el menú, a todos los roles, un selector con tres opciones: "Sistema" (por defecto), "Claro" y "Oscuro".
+3. EL SISTEMA DEBE ofrecer en la esquina superior derecha de todas las pantallas, también en la de ingreso, un selector solo con íconos (monitor = "Sistema", por defecto; sol = "Claro"; luna = "Oscuro"), con nombre accesible y descripción emergente en cada opción `[CAMBIO: antes en el menú]`.
 4. CUANDO el usuario elige una opción, EL SISTEMA DEBE aplicarla de inmediato y recordarla en ese dispositivo (no en la cuenta), también para la pantalla de ingreso.
 5. EL SISTEMA DEBE aplicar el tema guardado antes de mostrar la primera pantalla, sin un destello del otro tema al abrir la app.
 6. EL SISTEMA DEBE usar como color de acento un morado pastel en lugar del verde menta: botones principales, elementos activos, enlaces, foco y cantidades destacadas, en los dos temas.
@@ -629,7 +629,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P1 | ¿Puede un admin cerrar el turno que dejó abierto otro usuario? | **No.** Solo el dueño del turno lo cierra; no hay cierres forzados. Tampoco se puede desactivar a un usuario con turno abierto. | TURNO-07, TURNO-08, USR-02.7 |
 | P2 | ¿Qué ve el cajero durante el turno? | Solo sus ventas y el total general. Ni efectivo esperado ni totales por método. | TURNO-03.1, REP-05.1 |
 | P9 | ¿Se necesitan descuentos o precio editable en caja? | **Sí, precio de rebaja por unidad:** sin aprobación, cualquier usuario con turno abierto, rebaja máxima del 40 %; queda en auditoría. Propinas y descuentos sobre el total siguen fuera de alcance. | VENTA-01.2, VENTA-04, VENTA-08, REP-02.5, REP-04.5, AUD-01 |
-| P13 | ¿Qué colores usa la app? | Tema claro y oscuro (por defecto el del dispositivo, con selector en el menú) y acento morado pastel; los estados conservan verde, rojo y ámbar. | NFR-14 |
+| P13 | ¿Qué nombre y colores usa la app? | **Kioski.** Tema claro y oscuro (por defecto el del dispositivo, con selector de íconos arriba a la derecha) y acento morado pastel; los estados conservan verde, rojo y ámbar. | NFR-14, NFR-02.1, REP-04.3 |
 | P15 | ¿Se pueden borrar los datos de prueba de producción? | **Sí, con un workflow manual:** confirmación escrita, aprobación del dueño, respaldo cifrado previo; se borra todo (incluidos productos y archivos) menos perfiles, usuarios y auditoría; la auditoría recibe un registro `datos_reiniciados` como constancia. | NFR-13, ANUL-04.2, INV-03.3 |
 | P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |

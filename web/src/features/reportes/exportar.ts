@@ -145,7 +145,7 @@ export const hayDatos = (d: Datos) => TABLAS.some((t) => t !== 'existencias' && 
 
 export function construirLibro(datos: Datos): ExcelJS.Workbook {
   const libro = new ExcelJS.Workbook();
-  libro.creator = 'Caja';
+  libro.creator = 'Kioski';
   for (const tabla of TABLAS) {
     const { nombre, columnas } = HOJAS[tabla];
     const hoja = libro.addWorksheet(nombre, { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -168,7 +168,7 @@ export function construirLibro(datos: Datos): ExcelJS.Workbook {
   return libro;
 }
 
-export const nombreArchivo = (r: Rango) => `caja_${r.desde}_${r.hasta}.xlsx`;
+export const nombreArchivo = (r: Rango) => `kioski_${r.desde}_${r.hasta}.xlsx`;
 
 export async function descargarLibro(libro: ExcelJS.Workbook, nombre: string) {
   const buffer = await libro.xlsx.writeBuffer();

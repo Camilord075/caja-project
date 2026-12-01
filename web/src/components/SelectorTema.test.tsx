@@ -37,17 +37,20 @@ function montar(almacen = almacenMemoria()) {
 }
 
 describe('SelectorTema (NFR-14.3)', () => {
-  it('tres opciones; "Sistema" activa por defecto y dice el tema actual', () => {
+  it('tres opciones solo con ícono, con nombre accesible y descripción; "Sistema" por defecto', () => {
     const { grupo, opcion } = montar();
-    expect(within(grupo).getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.textContent)).toEqual(['Sistema', 'Claro', 'Oscuro']);
+    const radios = within(grupo).getAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Sistema', 'Claro', 'Oscuro']);
+    for (const r of radios) expect(r.textContent).toBe('');
     expect(opcion('Sistema')).toHaveAttribute('aria-checked', 'true');
     expect(opcion('Claro')).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByText('Ahora: claro')).toBeInTheDocument();
+    expect(opcion('Claro')).toHaveAttribute('title', 'Claro');
+    expect(opcion('Sistema')).toHaveAttribute('title', 'Sistema (ahora claro)');
     act(() => {
       oscuro = true;
       oyentes.forEach((f) => f());
     });
-    expect(screen.getByText('Ahora: oscuro')).toBeInTheDocument();
+    expect(opcion('Sistema')).toHaveAttribute('title', 'Sistema (ahora oscuro)');
   });
 
   it('elegir cambia data-tema de inmediato y lo guarda en el dispositivo', async () => {
@@ -56,7 +59,6 @@ describe('SelectorTema (NFR-14.3)', () => {
     expect(document.documentElement.dataset.tema).toBe('oscuro');
     expect(opcion('Oscuro')).toHaveAttribute('aria-checked', 'true');
     expect(almacen.leer(CLAVE_TEMA)).toBe('oscuro');
-    expect(screen.queryByText(/^Ahora:/)).not.toBeInTheDocument();
   });
 
   it('las flechas mueven la selección (radiogroup accesible)', async () => {
@@ -78,8 +80,8 @@ describe('SelectorTema (NFR-14.3)', () => {
     expect(opcion('Claro')).toHaveAttribute('tabindex', '-1');
   });
 
-  it('cada opción mide al menos 44 px de alto', () => {
+  it('cada opción mide al menos 44 × 44 px', () => {
     const { grupo } = montar();
-    for (const r of within(grupo).getAllByRole('radio')) expect(r.className).toMatch(/min-h-11/);
+    for (const r of within(grupo).getAllByRole('radio')) expect(r.className).toMatch(/size-11/);
   });
 });

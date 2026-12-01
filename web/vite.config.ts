@@ -14,8 +14,8 @@ export default defineConfig({
       // injectThemeColor: false — el único <meta name="theme-color"> es el de index.html, que ajusta el tema (NFR-14.9).
       pwaAssets: { config: true, overrideManifestIcons: true, injectThemeColor: false },
       manifest: {
-        name: 'Caja',
-        short_name: 'Caja',
+        name: 'Kioski',
+        short_name: 'Kioski',
         description: 'Ventas y cuadre de caja',
         lang: 'es-CO',
         dir: 'ltr',

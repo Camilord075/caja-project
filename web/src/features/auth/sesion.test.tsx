@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Avisos } from '../../components/Avisos';
 import { ErrorApi } from '../../lib/api';
 import { crearQueryClient } from '../../lib/consultas';
+import { TemaProvider } from '../../lib/TemaProvider';
 import { almacenMemoria, error, json, perfilDePrueba, servidorFalso, tokensDePrueba } from '../../pruebas/servidorFalso';
 import { LoginPage } from './LoginPage';
 import { SesionProvider } from './SesionProvider';
@@ -28,13 +29,15 @@ function Estado() {
 function montar(cliente: ReturnType<typeof servidorFalso>['cliente'], hijos: ReactNode, inicial = '/login') {
   const qc = crearQueryClient();
   render(
-    <QueryClientProvider client={qc}>
-      <Avisos>
-        <MemoryRouter initialEntries={[inicial]}>
-          <SesionProvider cliente={cliente}>{hijos}</SesionProvider>
-        </MemoryRouter>
-      </Avisos>
-    </QueryClientProvider>,
+    <TemaProvider almacen={almacenMemoria()}>
+      <QueryClientProvider client={qc}>
+        <Avisos>
+          <MemoryRouter initialEntries={[inicial]}>
+            <SesionProvider cliente={cliente}>{hijos}</SesionProvider>
+          </MemoryRouter>
+        </Avisos>
+      </QueryClientProvider>
+    </TemaProvider>,
   );
   return qc;
 }
@@ -47,6 +50,13 @@ const rutasLogin = (
 );
 
 describe('LoginPage (AUTH-01)', () => {
+  it('el ingreso se titula Kioski y tiene el selector de tema (NFR-02.1, NFR-14.3)', async () => {
+    const { cliente } = servidorFalso({}, almacenMemoria());
+    montar(cliente, rutasLogin);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kioski' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
+  });
+
   it('con credenciales inválidas muestra el mensaje genérico', async () => {
     const { cliente } = servidorFalso({
       'POST /auth/login': () => error('CREDENCIALES_INVALIDAS', 'Usuario o contraseña incorrectos.', 401),

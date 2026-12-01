@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 import { erroresDeCampos, esquemaLogin } from '@caja/shared/esquemas';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
+import { SelectorTema } from '../../components/SelectorTema';
 import { mensajeDeError } from '../../lib/api';
 import { useSesion } from './useSesion';
 
@@ -50,7 +51,7 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-4">
       <header className="text-center">
-        <h1 className="text-3xl font-semibold text-marca-oscura">Caja</h1>
+        <h1 className="text-3xl font-semibold text-marca-oscura">Kioski</h1>
         <p className="text-texto-suave">Ingresa con tu usuario</p>
       </header>
 
@@ -85,6 +86,9 @@ export function LoginPage() {
           Ingresar
         </Boton>
       </form>
+      {/* NFR-14.3: el tema también se elige antes de ingresar. Va al final para que el primer Tab llegue a "Usuario";
+          se ve arriba a la derecha por ser fixed. */}
+      <SelectorTema className="fixed top-3 right-3 z-10" />
     </main>
   );
 }

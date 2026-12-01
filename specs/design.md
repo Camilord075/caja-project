@@ -1521,13 +1521,19 @@ Los valores se comprobaron con la fórmula de WCAG:
 - **Un solo `theme-color`:** `vite-plugin-pwa` inyectaba un segundo `<meta name="theme-color">` desde el manifiesto, después de `tema.js`, y la barra podía quedar oscura en modo claro. Se desactiva con `pwaAssets.injectThemeColor: false` (lo detectó el E2E).
 - **Manifiesto:** `theme_color` y `background_color` siguen en el fondo oscuro, porque el manifiesto admite un solo valor y el icono es oscuro. La barra del sistema la ajusta la etiqueta meta.
 
-### 17.4 Selector en el menú (NFR-14.3)
-- **Componente `SelectorTema`** en `AppShell`, sobre "Cambiar contraseña" y "Cerrar sesión", visible para todos los roles:
-  - es un `role="radiogroup"` con la etiqueta "Tema" y tres `role="radio"`: "Sistema", "Claro" y "Oscuro";
-  - cada uno mide al menos 44 px de alto, con su ícono (monitor, sol, luna) y su texto;
-  - se maneja con flechas y Espacio.
-- La opción activa usa `bg-marca-suave text-marca-oscura`.
-- Con "Sistema", debajo dice "Ahora: claro" u "Ahora: oscuro".
+### 17.4 Selector arriba a la derecha (NFR-14.3) `[CAMBIO tras revisar la fase 12: antes iba en el menú con nombres]`
+- **`SelectorTema`:**
+  - es un `role="radiogroup"` con `aria-label="Tema"` y tres `role="radio"` **solo con ícono**: monitor ("Sistema"), sol ("Claro") y luna ("Oscuro");
+  - cada opción lleva `aria-label` con su nombre y `title` como descripción emergente; con "Sistema", el `title` dice "Sistema (ahora claro)" u "(ahora oscuro)";
+  - cada opción mide 44 × 44 px; solo la activa entra en el orden de tabulación y las flechas mueven la selección;
+  - la opción activa usa `bg-marca-suave text-marca-oscura`.
+- **Dónde va:**
+  - **Celular (< 1024 px):** en la barra superior, a la derecha, entre la marca y "Menú". Por debajo de 380 px, el texto "Menú" se oculta a la vista; el botón conserva su nombre accesible y sus tres rayas.
+  - **Escritorio:** una barra superior delgada sobre el contenido (`h-16`, como la cabecera de la barra lateral, con borde inferior) con el selector a la derecha.
+    - En Venta, el grid y la columna del carrito pasan de `h-dvh` a `h-[calc(100dvh-4rem)]` (`sticky top-16`), para que el total y "Cobrar" sigan visibles sin desplazar.
+    - Un selector flotante taparía acciones que ya viven arriba a la derecha, como "Nuevo producto" o "Vaciar".
+  - **Ingreso:** fijo arriba a la derecha (`fixed top-3 right-3`). En el DOM va al final, para que el primer Tab llegue a "Usuario" (lo detectó el E2E de teclado).
+- El menú ya no lleva el selector.
 
 ### 17.5 Icono
 - En `public/icono.svg`, el rectángulo menta (`#3dd6b5`) pasa a `#b6a3f2`.
@@ -1544,10 +1550,20 @@ Los valores se comprobaron con la fórmula de WCAG:
   - `resolverTema`;
   - `TemaProvider`: sigue al sistema y reacciona al cambio del `matchMedia` falso; con "Claro" u "Oscuro" ignora el sistema; recuerda la elección;
   - `tema.js` en jsdom da el mismo resultado que `lib/tema.ts` para cada combinación.
-- **`AppShell`:** el selector aparece para cajero y admin, marca la opción activa con `aria-checked`, cambia `data-tema` y muestra "Ahora: …" con "Sistema".
+- **`AppShell` e ingreso:** el selector está en la barra superior (no en el menú) para cajero y admin, y en la pantalla de ingreso; marca la opción activa con `aria-checked` y cambia `data-tema`; con "Sistema" el `title` dice el tema actual.
 - **E2E `tema.spec.ts`** (móvil y escritorio):
   1. Con `colorScheme: 'light'` emulado, `data-tema` es `claro` desde la carga y el fondo de `body` es claro.
   2. Con `'dark'`, es `oscuro`.
-  3. Elegir "Oscuro" en el menú con el sistema claro, recargar: sigue `oscuro`, sin pasar por `claro`. Se revisa el atributo en `DOMContentLoaded`, antes de que cargue el bundle.
+  3. Elegir "Oscuro" en el selector de arriba con el sistema claro, recargar: sigue `oscuro`, sin pasar por `claro`. Se revisa el atributo en `DOMContentLoaded`, antes de que cargue el bundle.
   4. Volver a "Sistema" retoma el tema del dispositivo.
 - **Cierre:** sin capturas. Una guía corta de verificación manual en `specs/verificacion-tema.md`.
+
+### 17.7 Nombre "Kioski" (NFR-02.1, REP-04.3) `[NUEVO tras revisar la fase 12]`
+- **Dónde aparece:**
+  - `index.html`: `<title>` y `apple-mobile-web-app-title`;
+  - manifiesto: `name` y `short_name`;
+  - `Marca` de `AppShell`: letra "K" y texto "Kioski";
+  - título de la pantalla de ingreso;
+  - `libro.creator` del Excel, y el archivo exportado pasa a llamarse `kioski_<desde>_<hasta>.xlsx`.
+- **Qué no cambia:** las claves internas del almacenamiento (`caja:tema`, `caja:refresh`, `carrito:<uid>`), el nombre del repositorio y los dominios. Cambiarlas cerraría las sesiones y borraría carritos y preferencias guardadas.
+- Las pruebas que esperan el título "Caja" pasan a "Kioski".

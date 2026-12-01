@@ -61,7 +61,7 @@ describe('guardas de rutas (AUTH-04)', () => {
   it('sin sesión lleva al login y, al entrar, vuelve a la ruta pedida', async () => {
     const { router, cambiarPerfil } = montar('/mi-turno', null, { turno });
     cambiarPerfil(perfilDePrueba());
-    await titulo('Caja');
+    await titulo('Kioski');
     expect(router.state.location.pathname).toBe('/login');
     await userEvent.type(screen.getByLabelText('Usuario'), 'cajero1');
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave1234');
@@ -133,19 +133,21 @@ describe('menú por rol', () => {
     expect(o).not.toContain('Usuarios');
   });
 
-  it('el selector de tema está en el menú para el cajero y el admin (NFR-14.3)', async () => {
+  it('el selector de tema está arriba, fuera del menú, para el cajero y el admin (NFR-14.3)', async () => {
     montar('/mi-turno', perfilDePrueba(), { turno });
     await titulo('Mi turno');
+    const grupo = screen.getByRole('radiogroup', { name: 'Tema' });
+    expect(within(grupo).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Sistema', 'Claro', 'Oscuro']);
+    expect(grupo.closest('header')).not.toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: 'Menú' }));
-    const grupo = within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('radiogroup', { name: 'Tema' });
-    expect(within(grupo).getAllByRole('radio').map((r) => r.textContent)).toEqual([expect.stringContaining('Sistema'), expect.stringContaining('Claro'), expect.stringContaining('Oscuro')]);
+    expect(within(screen.getByRole('navigation', { name: 'Menú principal' })).queryByRole('radiogroup')).not.toBeInTheDocument();
   });
 
-  it('el admin también tiene el selector de tema', async () => {
+  it('el admin también tiene el selector arriba, y la marca dice Kioski (NFR-02.1)', async () => {
     montar('/admin/pendientes', perfilDePrueba({ rol: 'admin' }));
     await titulo('Pendientes');
-    await userEvent.click(await screen.findByRole('button', { name: 'Menú' }));
-    expect(within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
+    expect(screen.getAllByText('Kioski').length).toBeGreaterThanOrEqual(1);
   });
 
   it('el superadmin además ve usuarios', async () => {
@@ -162,7 +164,7 @@ describe('menú por rol', () => {
     const dialogo = screen.getByRole('dialog', { name: 'Cerrar sesión' });
     expect(dialogo).toHaveTextContent('Tu turno sigue abierto');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar sesión' }));
-    await titulo('Caja');
+    await titulo('Kioski');
     expect(router.state.location.pathname).toBe('/login');
   });
 });

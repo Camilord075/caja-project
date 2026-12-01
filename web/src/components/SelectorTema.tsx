@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { PREFERENCIAS, type Preferencia } from '../lib/tema';
 import { useTema } from '../lib/TemaProvider';
 
@@ -25,13 +25,13 @@ const OPCIONES: Record<Preferencia, { texto: string; icono: ReactNode }> = {
 };
 
 /**
- * Selector de tema del menú (NFR-14.3, design.md §17.4): radiogroup con "Sistema", "Claro" y "Oscuro".
+ * Selector de tema arriba a la derecha (NFR-14.3, design.md §17.4): radiogroup solo con íconos
+ * (monitor = Sistema, sol = Claro, luna = Oscuro), con nombre accesible y descripción emergente.
  * Solo la opción activa entra en el orden de tabulación; las flechas mueven la selección.
  */
-export function SelectorTema() {
+export function SelectorTema({ className = '' }: { className?: string }) {
   const { preferencia, tema, elegir } = useTema();
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
-  const idTitulo = useId();
 
   function mover(e: KeyboardEvent, indice: number) {
     const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -43,42 +43,34 @@ export function SelectorTema() {
   }
 
   return (
-    <div className="flex flex-col gap-1.5 px-3 py-2">
-      <p id={idTitulo} className="text-xs font-medium text-texto-tenue">
-        Tema
-      </p>
-      <div role="radiogroup" aria-labelledby={idTitulo} className="grid grid-cols-3 gap-1 rounded-lg border border-linea bg-superficie-2 p-1">
-        {PREFERENCIAS.map((p, i) => {
-          const activa = preferencia === p;
-          return (
-            <button
-              key={p}
-              ref={(b) => {
-                botones.current[i] = b;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={activa}
-              tabIndex={activa ? 0 : -1}
-              onClick={() => elegir(p)}
-              onKeyDown={(e) => mover(e, i)}
-              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium transition-colors ${
-                activa ? 'bg-marca-suave text-marca-oscura' : 'text-texto-suave hover:bg-superficie-3 hover:text-texto'
-              }`}
-            >
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                {OPCIONES[p].icono}
-              </svg>
-              {OPCIONES[p].texto}
-            </button>
-          );
-        })}
-      </div>
-      {preferencia === 'sistema' && (
-        <p aria-live="polite" className="text-xs text-texto-tenue">
-          Ahora: {tema}
-        </p>
-      )}
+    <div role="radiogroup" aria-label="Tema" className={`flex shrink-0 items-center rounded-lg border border-linea bg-superficie-2 ${className}`}>
+      {PREFERENCIAS.map((p, i) => {
+        const activa = preferencia === p;
+        const nombre = OPCIONES[p].texto;
+        return (
+          <button
+            key={p}
+            ref={(b) => {
+              botones.current[i] = b;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={activa}
+            aria-label={nombre}
+            title={p === 'sistema' ? `${nombre} (ahora ${tema})` : nombre}
+            tabIndex={activa ? 0 : -1}
+            onClick={() => elegir(p)}
+            onKeyDown={(e) => mover(e, i)}
+            className={`inline-flex size-11 items-center justify-center rounded-md transition-colors ${
+              activa ? 'bg-marca-suave text-marca-oscura' : 'text-texto-tenue hover:bg-superficie-3 hover:text-texto'
+            }`}
+          >
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[1.125rem]" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              {OPCIONES[p].icono}
+            </svg>
+          </button>
+        );
+      })}
     </div>
   );
 }

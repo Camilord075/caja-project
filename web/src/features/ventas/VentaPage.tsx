@@ -72,7 +72,7 @@ export function VentaPage() {
   const unidadesTexto = `${carrito.unidades} ${carrito.unidades === 1 ? 'producto' : 'productos'}`;
 
   return (
-    <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
       {/* Productos */}
       <div className="min-w-0 px-4 pt-5 pb-32 lg:overflow-y-auto lg:px-8 lg:pt-8 lg:pb-10">
         <AvisoTurnoAntiguo />
@@ -132,7 +132,7 @@ export function VentaPage() {
 
       {esEscritorio ? (
         /* Carrito: columna fija de toda la altura, separada por capa y borde */
-        <aside className="flex h-dvh flex-col border-l border-linea bg-superficie lg:sticky lg:top-0">
+        <aside className="flex h-[calc(100dvh-4rem)] flex-col border-l border-linea bg-superficie lg:sticky lg:top-16">
           <PanelCarrito />
           <div className="shrink-0 border-t border-linea bg-superficie p-5">
             <div className="mb-4 flex items-baseline justify-between gap-3">

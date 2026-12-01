@@ -43,6 +43,7 @@ describe('exportar a Excel (REP-04)', () => {
       existencias: [],
     });
     expect(libro.worksheets.map((h) => h.name)).toEqual(['Ventas', 'Ítems', 'Pagos', 'Movimientos', 'Turnos', 'Inventario', 'Existencias']);
+    expect(libro.creator).toBe('Kioski');
     const ventas = libro.getWorksheet('Ventas')!;
     expect(ventas.getRow(1).values).toEqual(expect.arrayContaining(['Número', 'Fecha', 'Usuario', 'Total', 'Estado']));
     const columnaTotal = HOJAS.ventas.columnas.findIndex((c) => c.clave === 'total') + 1;
@@ -112,8 +113,8 @@ describe('exportar a Excel (REP-04)', () => {
     expect(hayDatos({ ...vacias, inventario: [{ producto: 'Arepa' }], existencias: [] })).toBe(true);
   });
 
-  it('nombra el archivo caja_<desde>_<hasta>.xlsx (REP-04.3)', () => {
-    expect(nombreArchivo({ desde: '2026-12-01', hasta: '2026-12-31' })).toBe('caja_2026-12-01_2026-12-31.xlsx');
+  it('nombra el archivo kioski_<desde>_<hasta>.xlsx (REP-04.3)', () => {
+    expect(nombreArchivo({ desde: '2026-12-01', hasta: '2026-12-31' })).toBe('kioski_2026-12-01_2026-12-31.xlsx');
   });
 });
 

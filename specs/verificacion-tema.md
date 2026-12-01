@@ -1,4 +1,4 @@
-# Verificación manual: tema claro y oscuro (NFR-14)
+# Verificación manual: tema claro y oscuro, y nombre Kioski (NFR-14, NFR-02.1)
 
 Pasos para comprobar a mano el tema en un **celular** y en un **computador**. Si algo no coincide, anota el número del paso.
 
@@ -19,21 +19,24 @@ Pasos para comprobar a mano el tema en un **celular** y en un **computador**. Si
 2. Repite en modo oscuro.
    **Debes ver:** sin un parpadeo claro.
 
-## 3. Selector en el menú (NFR-14.3, NFR-14.4)
-1. Entra con cualquier usuario y abre el **Menú**.
-   **Debes ver:** el bloque **Tema** con **Sistema**, **Claro** y **Oscuro**, con "Sistema" marcado y debajo "Ahora: claro" u "Ahora: oscuro".
-2. Toca **Oscuro** con el celular en claro.
-   **Debes ver:** la app cambia de inmediato y el texto "Ahora: …" desaparece.
+## 3. Selector arriba a la derecha (NFR-14.3, NFR-14.4)
+1. Mira la esquina superior derecha. En el celular está en la barra de arriba, junto a **Menú**; en el computador, en la barra superior; también en la pantalla de ingreso.
+   **Debes ver:** tres íconos sin texto (monitor, sol y luna), con el **monitor** marcado.
+   - En el computador, al pasar el mouse por el monitor dice "Sistema (ahora claro)" u "(ahora oscuro)"; por el sol, "Claro"; por la luna, "Oscuro".
+2. Toca la **luna** con el celular en claro.
+   **Debes ver:** la app cambia de inmediato a oscuro.
 3. Cierra la app y vuelve a abrirla, o recarga en el computador.
    **Debes ver:** sigue en oscuro, también en la pantalla de ingreso si cierras sesión.
 4. Cambia el tema del celular.
    **Debes ver:** la app **no** cambia, porque elegiste Oscuro a mano.
-5. Vuelve a **Sistema**.
+5. Toca el **monitor**.
    **Debes ver:** la app retoma el tema del celular y vuelve a seguir sus cambios.
-6. En el computador, prueba el selector con el teclado: Tab hasta "Tema" y luego las flechas.
+6. En el computador, prueba con el teclado: Tab hasta el selector y luego las flechas.
    **Debes ver:** la selección se mueve y el tema cambia con cada flecha.
+7. Abre el **Menú**.
+   **Debes ver:** el selector ya no está ahí.
 
-La elección es **por dispositivo**: en otro celular, o en otro navegador del computador, empieza en "Sistema".
+La elección es **por dispositivo**: en otro celular, o en otro navegador del computador, empieza en el monitor (Sistema).
 
 ## 4. Acento morado y colores de estado (NFR-14.6, NFR-14.7)
 En los **dos** temas, revisa:
@@ -46,9 +49,13 @@ En los **dos** temas, revisa:
    - **Ámbar:** "Sobrante" y avisos.
 5. **Nada de verde menta** en botones ni enlaces.
 
-## 5. Icono de la app (NFR-14.9)
-1. Desinstala la app y vuelve a instalarla, o mira el icono en "Agregar a inicio".
-   **Debes ver:** el detalle superior del icono en morado, no en verde.
+## 5. Icono y nombre de la app (NFR-14.9, NFR-02.1)
+1. Desinstala la app y vuelve a instalarla ("Agregar a inicio").
+   **Debes ver:** el detalle superior del icono en morado, no en verde, y el nombre **Kioski** bajo el icono.
+2. Revisa la pantalla de ingreso, la pestaña del navegador y la marca del menú.
+   **Debes ver:** dicen **Kioski**.
+3. Exporta a Excel.
+   **Debes ver:** el archivo se llama `kioski_<desde>_<hasta>.xlsx`.
 
 ## 6. Legibilidad (NFR-14.8)
 Recorre en modo claro Venta, Cobrar, Mi turno, Inventario, Pendientes, Tablero y Auditoría.

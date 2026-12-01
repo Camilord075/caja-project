@@ -130,6 +130,8 @@ export function AppShell() {
         className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-linea bg-fondo/85 px-4 backdrop-blur lg:hidden"
       >
         <Marca />
+        <div className="flex items-center gap-2">
+        {!esEscritorio && <SelectorTema />}
         <button
           ref={botonMenu}
           type="button"
@@ -143,9 +145,11 @@ export function AppShell() {
             <span className="h-px bg-current" />
             <span className="h-px bg-current" />
           </span>
-          Menú
+          {/* En pantallas muy angostas se oculta la palabra; el botón conserva su nombre accesible. */}
+          <span className="max-[379px]:sr-only">Menú</span>
           {esAdmin && pendientes > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 size-2.5 rounded-full bg-marca" />}
         </button>
+        </div>
       </header>
 
       {/* Fondo del panel en el celular */}
@@ -209,7 +213,6 @@ export function AppShell() {
             </NavLink>
           ))}
           <div className="my-2 h-px bg-linea" />
-          <SelectorTema />
           <NavLink to="/cambiar-clave" className={claseEnlace} onClick={() => setAbierto(false)}>
             {({ isActive }) => (
               <>
@@ -229,10 +232,18 @@ export function AppShell() {
         </nav>
       </aside>
 
-      <main ref={principal} className={`min-w-0 ${esVenta ? '' : 'mx-auto w-full max-w-5xl px-4 py-6 lg:px-8 lg:py-8'}`}>
-        {!esVenta && <AvisoTurnoAntiguo />}
-        <Outlet />
-      </main>
+      <div className="min-w-0">
+        {/* Escritorio: barra superior con el selector de tema a la derecha (NFR-14.3), alineada con la cabecera del menú */}
+        {esEscritorio && (
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-end border-b border-linea bg-fondo/85 px-6 backdrop-blur">
+            <SelectorTema />
+          </header>
+        )}
+        <main ref={principal} className={`min-w-0 ${esVenta ? '' : 'mx-auto w-full max-w-5xl px-4 py-6 lg:px-8 lg:py-8'}`}>
+          {!esVenta && <AvisoTurnoAntiguo />}
+          <Outlet />
+        </main>
+      </div>
 
       <Confirmar
         abierto={confirmarSalida}
@@ -254,9 +265,9 @@ function Marca() {
   return (
     <span className="flex items-center gap-2 font-semibold tracking-tight">
       <span aria-hidden="true" className="grid size-6 place-items-center rounded-md bg-marca text-xs font-semibold text-sobre-marca">
-        C
+        K
       </span>
-      Caja
+      Kioski
     </span>
   );
 }

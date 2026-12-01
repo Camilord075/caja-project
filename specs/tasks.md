@@ -678,3 +678,22 @@ Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y
     - en móvil y escritorio pasa el E2E de §17.6 (sistema claro y oscuro, "Oscuro" que se mantiene al recargar sin pasar por claro, vuelta a "Sistema");
     - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright, sin capturas;
     - la guía trae los pasos para verificar a mano cada criterio de NFR-14 en celular y escritorio.
+
+- [x] **T12.05 — Selector de tema arriba a la derecha, solo íconos** (pedido tras revisar la fase 12)
+  - Requisitos: NFR-14.3
+  - Archivos: `web/src/components/SelectorTema.tsx`, `AppShell.tsx`, `web/src/features/ventas/VentaPage.tsx`, `web/src/features/auth/LoginPage.tsx`, sus pruebas, `e2e/tema.spec.ts`
+  - Terminado cuando: hay pruebas que pasan para:
+    - el selector solo con íconos, con nombres accesibles y `title`, en la barra superior y no en el menú, para cajero y admin, y en el ingreso;
+    - `aria-checked`, flechas y 44 px;
+    - el `title` de "Sistema" con el tema actual;
+    - el E2E de tema usando el selector de arriba;
+    - en Venta, en escritorio, el carrito sigue con "Cobrar" visible (suite de Playwright).
+
+- [x] **T12.06 — Nombre Kioski**
+  - Requisitos: NFR-02.1, REP-04.3
+  - Archivos: `web/index.html`, `web/vite.config.ts`, `AppShell.tsx`, `LoginPage.tsx`, `web/src/features/reportes/exportar.ts`, pruebas y E2E que esperan el título
+  - Terminado cuando:
+    - hay pruebas que pasan para: el título "Kioski" en el ingreso, la marca del menú, el manifiesto (`name` y `short_name`) y el nombre `kioski_<desde>_<hasta>.xlsx`;
+    - no queda "Caja" como nombre de la app en `web/src`, `index.html` ni el manifiesto;
+    - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite de Playwright;
+    - la guía `specs/verificacion-tema.md` está actualizada.

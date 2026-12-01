@@ -1518,6 +1518,7 @@ Los valores se comprobaron con la fórmula de WCAG:
   - una prueba ejecuta `tema.js` en jsdom con las mismas entradas que `lib/tema.ts`, para que no se separen;
   - el `globPatterns` de Workbox ya incluye `*.js`, así que queda en caché para usarse sin conexión.
 - **`index.html`:** `<meta name="theme-color">` inicial oscuro (`tema.js` lo corrige) y `<script src="/tema.js"></script>`.
+- **Un solo `theme-color`:** `vite-plugin-pwa` inyectaba un segundo `<meta name="theme-color">` desde el manifiesto, después de `tema.js`, y la barra podía quedar oscura en modo claro. Se desactiva con `pwaAssets.injectThemeColor: false` (lo detectó el E2E).
 - **Manifiesto:** `theme_color` y `background_color` siguen en el fondo oscuro, porque el manifiesto admite un solo valor y el icono es oscuro. La barra del sistema la ajusta la etiqueta meta.
 
 ### 17.4 Selector en el menú (NFR-14.3)
@@ -1530,7 +1531,7 @@ Los valores se comprobaron con la fórmula de WCAG:
 
 ### 17.5 Icono
 - En `public/icono.svg`, el rectángulo menta (`#3dd6b5`) pasa a `#b6a3f2`.
-- Los PNG (192, 512, maskable, `apple-touch-icon`) se regeneran con `npm run iconos`, que ya existe; no se agregan dependencias.
+- Los PNG (192, 512, maskable, `apple-touch-icon`) los genera `vite-plugin-pwa` (`pwaAssets`) desde el SVG en cada compilación; no están en el repositorio ni hace falta regenerarlos a mano.
 
 ### 17.6 Pruebas
 - **`contraste.test.ts`:** lee los dos bloques (`@theme` y `[data-tema='claro']`) y aplica a cada tema los mismos pares, más tres:

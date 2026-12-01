@@ -670,9 +670,9 @@ Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y
     - las flechas mueven la selección;
     - los botones miden al menos 44 px.
 
-- [ ] **T12.04 — Icono morado, E2E, cierre y guía de verificación**
+- [x] **T12.04 — Icono morado, E2E, cierre y guía de verificación**
   - Requisitos: NFR-14.2..5, NFR-14.9
-  - Archivos: `web/public/icono.svg`, los PNG regenerados con `npm run iconos`, `e2e/tema.spec.ts`, `specs/verificacion-tema.md`
+  - Archivos: `web/public/icono.svg` (los PNG se generan desde él al compilar, por `pwaAssets`; no están en el repositorio), `e2e/tema.spec.ts`, `specs/verificacion-tema.md`
   - Terminado cuando:
     - el icono usa `#b6a3f2`;
     - en móvil y escritorio pasa el E2E de §17.6 (sistema claro y oscuro, "Oscuro" que se mantiene al recargar sin pasar por claro, vuelta a "Sistema");

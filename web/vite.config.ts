@@ -11,7 +11,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      pwaAssets: { config: true, overrideManifestIcons: true },
+      // injectThemeColor: false — el único <meta name="theme-color"> es el de index.html, que ajusta el tema (NFR-14.9).
+      pwaAssets: { config: true, overrideManifestIcons: true, injectThemeColor: false },
       manifest: {
         name: 'Caja',
         short_name: 'Caja',

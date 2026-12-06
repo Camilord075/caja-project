@@ -769,7 +769,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
     - la línea con promoción (insignia, tachado y armado) y la pista sin paquete;
     - el cobro: resumen de descuentos, `subtotal` enviado y `PROMOCION_CAMBIO` que actualiza el total sin cerrar.
 
-- [ ] **T13.06 — Web: pestaña Promoción del producto**
+- [x] **T13.06 — Web: pestaña Promoción del producto**
   - Requisitos: PROMO-01, PROMO-02.1..3, PROMO-02.5
   - Archivos: `web/src/features/productos/{ProductoFormPage.tsx,PestanaPromocion.tsx,ProductosPage.tsx,api.ts}`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

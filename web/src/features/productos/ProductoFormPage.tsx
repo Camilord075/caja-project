@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { esquemaProducto } from '@caja/shared/esquemas';
 import type { Producto } from '@caja/shared/tipos';
 import { useAvisos } from '../../components/Avisos';
@@ -10,12 +10,13 @@ import { CampoMonto } from '../../components/CampoMonto';
 import { Confirmar } from '../../components/Confirmar';
 import { ErrorCarga } from '../../components/ErrorCarga';
 import { Cargando } from '../../components/Estados';
-import { mensajeDeError } from '../../lib/api';
+import { ErrorApi, mensajeDeError } from '../../lib/api';
 import { erroresDelServidor, validarFormulario, type ErroresCampos } from '../../lib/formularios';
 import { comprimirImagen } from '../../lib/imagenes';
 import { useSesion } from '../auth/useSesion';
 import { apiProductos, claves, type CambiosProducto } from './api';
 import { FotoProducto } from './FotoProducto';
+import { PestanaPromocion } from './PestanaPromocion';
 
 /** Crear o editar un producto (PROD-01..04). */
 export function ProductoFormPage() {
@@ -25,7 +26,62 @@ export function ProductoFormPage() {
 
   if (id && existente.isPending) return <Cargando />;
   if (id && existente.isError) return <ErrorCarga mensaje={mensajeDeError(existente.error)} alReintentar={() => void existente.refetch()} />;
-  return <Formulario key={id ?? 'nuevo'} producto={id ? existente.data! : null} />;
+  return <Editor key={id ?? 'nuevo'} producto={id ? existente.data! : null} />;
+}
+
+type Pestana = 'datos' | 'promocion';
+
+/** Pestañas Datos y Promoción (PROMO-02.1); la activa va en la URL (?pestana=promocion). */
+function Editor({ producto }: { producto: Producto | null }) {
+  const [params, setParams] = useSearchParams();
+  const pestana: Pestana = producto && params.get('pestana') === 'promocion' ? 'promocion' : 'datos';
+  const base = useId();
+  const refs = { datos: useRef<HTMLButtonElement>(null), promocion: useRef<HTMLButtonElement>(null) };
+  const ir = (p: Pestana) => setParams(p === 'promocion' ? { pestana: 'promocion' } : {}, { replace: true });
+  const id = (p: Pestana, parte: 'tab' | 'panel') => `${base}-${parte}-${p}`;
+
+  function teclado(e: KeyboardEvent) {
+    if (!producto || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const destino: Pestana = e.key === 'Home' ? 'datos' : e.key === 'End' ? 'promocion' : pestana === 'datos' ? 'promocion' : 'datos';
+    ir(destino);
+    refs[destino].current?.focus();
+  }
+
+  const pestanaBoton = (p: Pestana, texto: string, deshabilitada = false) => (
+    <button
+      ref={refs[p]}
+      type="button"
+      role="tab"
+      id={id(p, 'tab')}
+      aria-selected={pestana === p}
+      aria-controls={pestana === p ? id(p, 'panel') : undefined}
+      tabIndex={pestana === p ? 0 : -1}
+      disabled={deshabilitada}
+      onClick={() => ir(p)}
+      className={`min-h-11 border-b-2 px-4 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        pestana === p ? 'border-marca-oscura text-texto' : 'border-transparent text-texto-suave hover:text-texto'
+      }`}
+    >
+      {texto}
+    </button>
+  );
+
+  return (
+    <section className="mx-auto flex max-w-lg flex-col gap-4">
+      <h1 className="text-2xl font-semibold">{producto ? 'Editar producto' : 'Nuevo producto'}</h1>
+      <div>
+        <div role="tablist" aria-label="Secciones del producto" onKeyDown={teclado} className="flex gap-1 border-b border-linea">
+          {pestanaBoton('datos', 'Datos')}
+          {pestanaBoton('promocion', 'Promoción', !producto)}
+        </div>
+        {!producto && <p className="mt-2 text-sm text-texto-tenue">Guarda el producto para agregar una promoción.</p>}
+      </div>
+      <div role="tabpanel" id={id(pestana, 'panel')} aria-labelledby={id(pestana, 'tab')} className="flex flex-col gap-4">
+        {pestana === 'promocion' && producto ? <PestanaPromocion producto={producto} /> : <Formulario producto={producto} alIrAPromocion={() => ir('promocion')} />}
+      </div>
+    </section>
+  );
 }
 
 interface Datos {
@@ -37,7 +93,7 @@ interface Datos {
   existencias_iniciales: number | null;
 }
 
-function Formulario({ producto }: { producto: Producto | null }) {
+function Formulario({ producto, alIrAPromocion }: { producto: Producto | null; alIrAPromocion: () => void }) {
   const { cliente } = useSesion();
   const qc = useQueryClient();
   const navegar = useNavigate();
@@ -63,6 +119,8 @@ function Formulario({ producto }: { producto: Producto | null }) {
   const [general, setGeneral] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [repetido, setRepetido] = useState<string | null>(null);
+  // PROMO-01.3: el precio nuevo deja la escala más cara que las unidades sueltas.
+  const [choquePromocion, setChoquePromocion] = useState(false);
 
   useEffect(() => () => {
     if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
@@ -92,6 +150,7 @@ function Formulario({ producto }: { producto: Producto | null }) {
   function enviar(e: FormEvent) {
     e.preventDefault();
     setGeneral(null);
+    setChoquePromocion(false);
     const r = validarFormulario(esquemaProducto, valoresFormulario());
     if ('errores' in r) return setErrores(r.errores);
     setErrores({});
@@ -119,6 +178,11 @@ function Formulario({ producto }: { producto: Producto | null }) {
         guardado = await apiProductos.crear(cliente, { ...valores, id: crypto.randomUUID() });
       }
     } catch (err) {
+      if (err instanceof ErrorApi && err.codigo === 'PROMOCION_INVALIDA') {
+        setChoquePromocion(true);
+        setGuardando(false);
+        return;
+      }
       const [campos, mensaje] = erroresDelServidor(err);
       setErrores(campos);
       setGeneral(mensaje);
@@ -145,8 +209,15 @@ function Formulario({ producto }: { producto: Producto | null }) {
   const urlActual = quitarFoto ? null : (vistaPrevia ?? producto?.foto_url ?? null);
 
   return (
-    <section className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{producto ? 'Editar producto' : 'Nuevo producto'}</h1>
+    <>
+      {choquePromocion && (
+        <div role="alert" className="flex flex-col gap-2 rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
+          <p>La promoción tiene filas que quedarían más caras que el precio nuevo: ajústalas primero.</p>
+          <Boton variante="secundario" className="self-start" onClick={alIrAPromocion}>
+            Ir a Promoción
+          </Boton>
+        </div>
+      )}
       {general && (
         <p role="alert" className="rounded-md border border-peligro/40 bg-peligro-suave px-4 py-3 font-medium text-peligro">
           {general}
@@ -238,6 +309,6 @@ function Formulario({ producto }: { producto: Producto | null }) {
       >
         Ya existe un producto activo llamado «{repetido}». ¿Quieres guardarlo de todos modos?
       </Confirmar>
-    </section>
+    </>
   );
 }

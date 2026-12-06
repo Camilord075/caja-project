@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { formatoCOP } from '@caja/shared/cop';
+import { etiquetaPromocion } from '@caja/shared/promociones';
 import { sinTildes } from '@caja/shared/normalizar';
 import type { Producto } from '@caja/shared/tipos';
 import { useAvisos } from '../../components/Avisos';
@@ -110,6 +111,10 @@ function FilaProducto({ producto }: { producto: Producto }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {producto.activo ? <Insignia tono="exito">Activo</Insignia> : <Insignia tono="neutro">Inactivo</Insignia>}
+          {producto.promocion?.activa && (
+            // PROMO-02.5: con texto, no solo con color.
+            <Insignia tono="marca">{producto.promocion.tipo === 'lleva_paga' ? etiquetaPromocion(producto.precio, producto.promocion) : 'Promo'}</Insignia>
+          )}
           <Link to={`/admin/productos/${producto.id}`} className="inline-flex min-h-11 items-center rounded-md border border-linea bg-superficie-2 px-3 font-medium transition-colors hover:bg-superficie-3">
             Editar
           </Link>

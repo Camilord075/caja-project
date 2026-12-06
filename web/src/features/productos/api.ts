@@ -1,4 +1,5 @@
-import type { DatosProducto } from '@caja/shared/esquemas';
+import type { DatosProducto, DatosPromocion } from '@caja/shared/esquemas';
+import type { Promocion } from '@caja/shared/promociones';
 import type { Producto } from '@caja/shared/tipos';
 import type { ClienteApi } from '../../lib/api';
 
@@ -20,4 +21,7 @@ export const apiProductos = {
   actualizar: (c: ClienteApi, id: string, d: CambiosProducto) => c.pedir<Producto>('PATCH', `/productos/${id}`, { cuerpo: d }),
   subirFoto: (c: ClienteApi, id: string, foto: Blob) => c.pedir<Producto>('PUT', `/productos/${id}/foto`, { binario: foto }),
   quitarFoto: (c: ClienteApi, id: string) => c.pedir<Producto>('DELETE', `/productos/${id}/foto`),
+  // PROMO-02
+  guardarPromocion: (c: ClienteApi, id: string, d: DatosPromocion) => c.pedir<Promocion>('PUT', `/productos/${id}/promocion`, { cuerpo: d }),
+  quitarPromocion: (c: ClienteApi, id: string) => c.pedir<void>('DELETE', `/productos/${id}/promocion`),
 };

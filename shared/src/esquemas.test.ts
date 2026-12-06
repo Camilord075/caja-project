@@ -16,6 +16,7 @@ import {
   esquemaMovimiento,
   esquemaPagina,
   esquemaProducto,
+  esquemaPromocion,
   esquemaRango,
   esquemaRegistrarVenta,
   esquemaResolverAnulacion,
@@ -250,5 +251,54 @@ describe('erroresDeCampos', () => {
         precio: 'El precio debe ser un número entero mayor que cero.',
       });
     }
+  });
+});
+
+describe('promociones (PROMO-01, design.md §18.5)', () => {
+  it('lleva N, paga M: N de 2 a 10 y M de 1 a N − 1', () => {
+    expect(codigo(esquemaPromocion, { tipo: 'lleva_paga', lleva: 2, paga: 1, activa: true })).toBe('OK');
+    expect(codigo(esquemaPromocion, { tipo: 'lleva_paga', lleva: 10, paga: 9, activa: false })).toBe('OK');
+    expect(codigo(esquemaPromocion, { tipo: 'lleva_paga', lleva: 11, paga: 1, activa: true })).toBe('PROMOCION_INVALIDA');
+    expect(codigo(esquemaPromocion, { tipo: 'lleva_paga', lleva: 2, paga: 2, activa: true })).toBe('PROMOCION_INVALIDA');
+    expect(codigo(esquemaPromocion, { tipo: 'lleva_paga', lleva: 3, paga: 0, activa: true })).toBe('PROMOCION_INVALIDA');
+  });
+
+  it('lleva N, paga M se normaliza sin escala', () => {
+    expect(esquemaPromocion.parse({ tipo: 'lleva_paga', lleva: 3, paga: 2, activa: true, escala: [{ cantidad: 2, precio: 1 }] })).toEqual({
+      tipo: 'lleva_paga', lleva: 3, paga: 2, escala: null, activa: true,
+    });
+  });
+
+  it('escala: 1 a 10 filas, cantidades 2 a 99 sin repetir, precios enteros positivos', () => {
+    const escala = (filas: unknown) => codigo(esquemaPromocion, { tipo: 'escala', escala: filas, activa: true });
+    expect(escala([{ cantidad: 2, precio: 28000 }, { cantidad: 3, precio: 38000 }])).toBe('OK');
+    expect(escala([])).toBe('PROMOCION_INVALIDA');
+    expect(escala([{ cantidad: 1, precio: 100 }])).toBe('PROMOCION_INVALIDA');
+    expect(escala([{ cantidad: 100, precio: 100 }])).toBe('PROMOCION_INVALIDA');
+    expect(escala([{ cantidad: 2, precio: 0 }])).toBe('PROMOCION_INVALIDA');
+    expect(escala([{ cantidad: 2, precio: 10.5 }])).toBe('PROMOCION_INVALIDA');
+    expect(escala([{ cantidad: 2, precio: 100 }, { cantidad: 2, precio: 90 }])).toBe('PROMOCION_INVALIDA');
+    expect(escala(Array.from({ length: 11 }, (_, i) => ({ cantidad: i + 2, precio: 100 })))).toBe('PROMOCION_INVALIDA');
+  });
+
+  it('la escala se normaliza ordenada por cantidad y sin lleva ni paga', () => {
+    expect(
+      esquemaPromocion.parse({ tipo: 'escala', escala: [{ cantidad: 3, precio: 38000 }, { cantidad: 2, precio: 28000 }], activa: true, lleva: 2 }),
+    ).toEqual({ tipo: 'escala', lleva: null, paga: null, escala: [{ cantidad: 2, precio: 28000 }, { cantidad: 3, precio: 38000 }], activa: true });
+  });
+
+  it('tipo desconocido o activa ausente', () => {
+    expect(codigo(esquemaPromocion, { tipo: 'combo', activa: true })).toBe('PROMOCION_INVALIDA');
+    expect(codigo(esquemaPromocion, { tipo: 'lleva_paga', lleva: 2, paga: 1 })).toBe('PROMOCION_INVALIDA');
+  });
+
+  it('cada ítem de la venta puede llevar el subtotal esperado (PROMO-03.5)', () => {
+    const venta = (subtotal: unknown) => ({
+      clave: U1, items: [{ producto_id: U2, cantidad: 2, precio: 15000, subtotal }], pagos: [{ metodo: 'efectivo', monto: 28000 }],
+    });
+    expect(codigo(esquemaRegistrarVenta, venta(28000))).toBe('OK');
+    expect(codigo(esquemaRegistrarVenta, venta(undefined))).toBe('OK');
+    expect(codigo(esquemaRegistrarVenta, venta(0))).toBe('MONTO_INVALIDO');
+    expect(codigo(esquemaRegistrarVenta, venta(1.5))).toBe('MONTO_INVALIDO');
   });
 });

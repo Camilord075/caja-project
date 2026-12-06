@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { esCodigoError, mensajeDe, type CodigoError } from './errores';
 import { esRebajaValida } from './rebajas';
+import { CANTIDAD_ESCALA_MAX, CANTIDAD_ESCALA_MIN, LLEVA_MAX, LLEVA_MIN, MAX_FILAS_ESCALA, type Promocion } from './promociones';
 import { METODOS_PAGO, MAX_PAGOS, MAX_REFERENCIA, SUBTIPOS_TRANSFERENCIA } from './pagos';
 import { USUARIO_REGEX, normalizarUsuario } from './usuario';
 
@@ -52,11 +53,43 @@ export const esquemaItemVenta = z
     cantidad: z.number(e('ITEMS_INVALIDOS')).int(e('ITEMS_INVALIDOS')).min(1, e('ITEMS_INVALIDOS')).max(999, e('ITEMS_INVALIDOS')),
     precio: montoPositivo,
     rebaja: z.number(e('REBAJA_INVALIDA')).int(e('REBAJA_INVALIDA')).nullish(),
+    /** Total que el cliente espera para la línea (PROMO-03.5); el servidor lo recalcula. */
+    subtotal: montoPositivo.optional(),
   })
   .refine((i) => i.rebaja == null || esRebajaValida(i.precio, i.rebaja), { error: 'REBAJA_INVALIDA', path: ['rebaja'] });
 
 /** Clave de una línea: producto + precio cobrado (VENTA-08.4). */
 export const claveLineaVenta = (i: { producto_id: string; rebaja?: number | null }) => `${i.producto_id}:${i.rebaja ?? 'fijo'}`;
+
+// ---------- Promociones (PROMO-01, design.md §18.5) ----------
+// La validez de los precios contra el precio establecido la revisa el servidor (interno.validar_promocion).
+const enteroPromo = (min: number, max: number) =>
+  z.number(e('PROMOCION_INVALIDA')).int(e('PROMOCION_INVALIDA')).min(min, e('PROMOCION_INVALIDA')).max(max, e('PROMOCION_INVALIDA'));
+const filaEscala = z.object({
+  cantidad: enteroPromo(CANTIDAD_ESCALA_MIN, CANTIDAD_ESCALA_MAX),
+  precio: enteroPromo(1, Number.MAX_SAFE_INTEGER),
+});
+const activa = z.boolean(e('PROMOCION_INVALIDA'));
+
+export const esquemaPromocion = z
+  .discriminatedUnion(
+    'tipo',
+    [
+      z
+        .object({ tipo: z.literal('lleva_paga'), lleva: enteroPromo(LLEVA_MIN, LLEVA_MAX), paga: enteroPromo(1, LLEVA_MAX - 1), activa })
+        .refine((p) => p.paga < p.lleva, { error: 'PROMOCION_INVALIDA', path: ['paga'] }),
+      z
+        .object({ tipo: z.literal('escala'), escala: z.array(filaEscala, e('PROMOCION_INVALIDA')).min(1, e('PROMOCION_INVALIDA')).max(MAX_FILAS_ESCALA, e('PROMOCION_INVALIDA')), activa })
+        .refine((p) => new Set(p.escala.map((f) => f.cantidad)).size === p.escala.length, { error: 'PROMOCION_INVALIDA', path: ['escala'] }),
+    ],
+    e('PROMOCION_INVALIDA'),
+  )
+  .transform(
+    (p): Promocion =>
+      p.tipo === 'lleva_paga'
+        ? { tipo: 'lleva_paga', lleva: p.lleva, paga: p.paga, escala: null, activa: p.activa }
+        : { tipo: 'escala', lleva: null, paga: null, escala: [...p.escala].sort((a, b) => a.cantidad - b.cantidad), activa: p.activa },
+  );
 
 export const esquemaPago = z
   .object({
@@ -199,6 +232,7 @@ export type DatosCambiarClave = z.infer<typeof esquemaCambiarClave>;
 export type DatosRegistrarVenta = z.infer<typeof esquemaRegistrarVenta>;
 export type DatosMovimiento = z.infer<typeof esquemaMovimiento>;
 export type DatosProducto = z.infer<typeof esquemaProducto>;
+export type DatosPromocion = z.input<typeof esquemaPromocion>;
 export type DatosEntrada = z.infer<typeof esquemaEntrada>;
 export type DatosAjuste = z.infer<typeof esquemaAjuste>;
 /** Lo que envía el cliente (antes de recortar la nota). */

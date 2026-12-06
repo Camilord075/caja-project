@@ -1065,6 +1065,7 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | INV-01..06 (y sus cambios en VENTA, ANUL, REP-04.6, AUD-01, NFR-07) | 15 |
 | NFR-13 | 16 |
 | NFR-14 | 17 (reemplaza los valores de §8.11) |
+| PROMO-01..05 (y sus cambios en VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01, NFR-13) | 18 |
 
 ---
 
@@ -1363,6 +1364,8 @@ Las ventas y anulaciones no se duplican en `auditoria`: ya quedan en `inventario
 
 ## 16. Reinicio de datos de prueba — [NFR-13, ANUL-04.2, INV-03.3]
 
+> `[CAMBIO: PROMO, §18.3]` El reinicio también vacía `public.promociones`.
+
 Pedido después de la fase 10. Borra los datos de operación de producción y conserva `perfiles`, los usuarios de Auth y la `auditoria`.
 
 ### 16.1 Función SQL `interno.reiniciar_datos(p_ejecutado_por text, p_corrida text) returns jsonb`
@@ -1573,3 +1576,154 @@ Los valores se comprobaron con la fórmula de WCAG:
   - `libro.creator` del Excel, y el archivo exportado pasa a llamarse `kioski_<desde>_<hasta>.xlsx`.
 - **Qué no cambia:** las claves internas del almacenamiento (`caja:tema`, `caja:refresh`, `carrito:<uid>`), el nombre del repositorio y los dominios. Cambiarlas cerraría las sesiones y borraría carritos y preferencias guardadas.
 - Las pruebas que esperan el título "Caja" pasan a "Kioski".
+
+---
+
+## 18. Promociones por producto — [PROMO-01..05, VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01]
+
+Cambio pedido después del despliegue. Todo va en una migración nueva, `20261201001200_promociones.sql`; las ya aplicadas no se editan.
+
+### 18.1 Modelo único: paquetes
+Los dos tipos se reducen a la misma cosa, una lista de **paquetes** `{cantidad, precio}` (precio total del paquete), más la unidad suelta a precio establecido, que siempre existe:
+
+| Tipo | Se guarda | Paquetes |
+| --- | --- | --- |
+| `lleva_paga` (2x1, 3x2, …) | `lleva` N (2–10), `paga` M (1 – N−1) | `[{N, M × precio}]`, calculado con el precio vigente: sigue al precio si este cambia (PROMO-01.1) |
+| `escala` | `escala`: 1 a 10 filas `{cantidad 2–99, precio}`, cantidades sin repetir | las filas tal cual; la fila de 1 no se guarda, es el precio establecido |
+
+Regla de validez (PROMO-01.2): cada paquete cumple `0 < precio < cantidad × precio establecido`. En `lleva_paga` se cumple siempre por construcción.
+
+### 18.2 Cálculo: la combinación más barata (PROMO-03.1)
+- Programación dinámica sobre `n` unidades (n ≤ 999, a lo sumo 11 paquetes): `mejor[0] = 0`; `mejor[i] = min(mejor[i − c] + p)` sobre los paquetes `(c, p)` con `c ≤ i`, incluida la unidad `(1, precio)`.
+- **Desempate determinista:** con el mismo total gana el paquete de mayor cantidad. Así el "armado" sale igual en SQL y en TypeScript.
+- Resultado: `{ total, armado: [{cantidad, precio, veces}] }`, ordenado de mayor a menor cantidad. Si el armado solo usa unidades sueltas, la línea **no** lleva promoción (`promocion = null` al guardar).
+- La misma función vive en dos sitios, con una tabla de casos compartida que corre en ambos (igual que las rebajas, §14.1). La tabla es `CASOS_PROMOCION` en `promociones.ts`; una prueba de `shared` comprueba que `16_promociones.test.sql` trae cada caso:
+  - SQL: `interno.paquetes_promocion(p_precio bigint, p_promo public.promociones) returns jsonb` y `interno.precio_con_promocion(p_precio bigint, p_promo public.promociones, p_cantidad integer) returns jsonb` (`stable`).
+  - TypeScript: `shared/src/promociones.ts` → `paquetesPromocion(precio, promo)`, `precioConPromocion(precio, promo, cantidad)`, `etiquetaPromocion(precio, promo)` ("2x1", "3x2", "Lleva 4 paga 3", "3 por $ 38.000"), `describirArmado(armado)` ("3 por $ 38.000 + 1 × $ 15.000"; un 2x1 doble: "2x1 × 2"), `esPromocionValida(precio, promo)` con los errores por fila.
+- Ejemplos de la tabla (los de PROMO-03.1): escala 15.000 / 2 = 28.000 / 3 = 38.000 → 4 = 53.000 `[3, 1]`, 5 = 66.000 `[3, 2]`, 6 = 76.000 `[3, 3]`; 2x1 a 15.000 → 3 = 30.000 `[2, 1]`; promoción inactiva → `n × precio`.
+
+### 18.3 Migración `20261201001200_promociones.sql`
+```sql
+create table public.promociones (
+  producto_id    uuid primary key references public.productos(id),
+  tipo           text not null check (tipo in ('lleva_paga', 'escala')),
+  lleva          integer,
+  paga           integer,
+  escala         jsonb,
+  activa         boolean not null default true,
+  actualizada_en timestamptz not null default now(),
+  actualizada_por uuid references public.perfiles(id),
+  constraint promociones_forma check (
+    (tipo = 'lleva_paga' and lleva between 2 and 10 and paga between 1 and lleva - 1 and escala is null)
+    or (tipo = 'escala' and lleva is null and paga is null
+        and jsonb_typeof(escala) = 'array' and jsonb_array_length(escala) between 1 and 10))
+);
+
+alter table public.venta_items add column promocion jsonb;   -- copia: {tipo, lleva, paga, escala, armado}
+alter table public.venta_items drop constraint venta_items_subtotal,
+  add constraint venta_items_subtotal check (
+    (promocion is null and subtotal = cantidad * precio_unitario)
+    or (promocion is not null and precio_unitario = precio_lista and subtotal > 0 and subtotal < cantidad * precio_lista));
+```
+- En una línea con promoción, `precio_unitario = precio_lista` y el valor real está en `subtotal`. Así:
+  - las rebajas siguen siendo las líneas con `precio_unitario < precio_lista` (§14), sin mezclarse;
+  - el descuento por promoción es `cantidad × precio_lista − subtotal` donde `promocion is not null`;
+  - `venta_items_linea_unica (venta_id, producto_id, precio_unitario)` sigue sirviendo: un producto tiene a lo sumo una línea a precio establecido, con o sin promoción.
+- El contenido de `escala` (filas enteras, cantidades 2–99 sin repetir, precios válidos contra el precio vigente) lo valida `interno.validar_promocion(p_precio bigint, p_promo public.promociones)`, que lanza `PROMOCION_INVALIDA` con detail `{filas: [{cantidad, precio, maximo}]}`. La usan:
+  - `guardar_promocion`;
+  - un trigger `before update of precio on public.productos` (PROMO-01.3): si el producto tiene escala y el precio nuevo la invalida, rechaza el cambio con el mismo error. No mira si la promoción está activa: una inactiva también debe quedar válida para poder prenderla.
+- **Permisos:** RLS con `select` para `authenticated` (el cajero la necesita en Venta); sin `insert`, `update` ni `delete` desde la API. Solo escriben las funciones:
+  - `public.guardar_promocion(p_producto_id uuid, p_tipo text, p_lleva integer, p_paga integer, p_escala jsonb, p_activa boolean) returns public.promociones`: admin o superadmin (`SIN_PERMISO` si no), bloquea la fila del producto `for update`, valida, hace upsert, normaliza la escala (ordenada por cantidad) y audita.
+  - `public.quitar_promocion(p_producto_id uuid)`: mismas reglas; si no había promoción, no hace nada ni audita.
+  - Activar o desactivar es `guardar_promocion` con otro `p_activa`.
+  - Auditoría `promocion_cambiada` (PROMO-02.6) con `{producto_id, nombre, anterior, nueva}`, donde cada uno es la promoción en JSON o `null`. Si nada cambió, no audita.
+- **`registrar_venta`** (`create or replace`, misma firma):
+  - Cada ítem acepta `subtotal bigint` opcional: el total que el cliente espera para esa línea.
+  - Orden de validaciones: `PRODUCTO_INACTIVO` → `PRECIO_CAMBIO` → `REBAJA_INVALIDA` → **`PROMOCION_CAMBIO`** → `STOCK_INSUFICIENTE` → pagos.
+  - Para la línea sin rebaja de un producto con promoción activa, calcula `interno.precio_con_promocion` leyendo `promociones` después de bloquear el producto (como `guardar_promocion` también lo bloquea, no hay carreras).
+  - Si el `subtotal` enviado no coincide con el calculado, o falta y la promoción aplica → `PROMOCION_CAMBIO` con detail `{cambios: [{producto_id, nombre, promocion (actual o null), subtotal}]}`, acumulando todos los productos, igual que `PRECIO_CAMBIO`.
+  - Las líneas con rebaja ignoran la promoción (PROMO-03.3).
+  - Inserta la línea con `subtotal` calculado y `promocion = {tipo, lleva, paga, escala, armado}` solo si el armado usa algún paquete; el total de la venta es `Σ subtotal`.
+  - La auditoría `venta_con_rebaja` no cambia; las promociones no auditan por venta (PROMO-05.5).
+- **`reporte_tablero`:** agrega `promociones: {unidades, valor}` con `valor = Σ (cantidad × precio_lista − subtotal)` y `unidades = Σ cantidad` de las líneas con `promocion is not null` en ventas no anuladas. `por_producto` ya suma `subtotal`, así que no cambia.
+- **Reinicio (§16):** `interno.reiniciar_datos` agrega `public.promociones` al `truncate` y a los conteos (`'promociones'`). Sin `cascade`, por eso es obligatorio: la nueva clave foránea hacia `productos` haría fallar el reinicio. La guía `specs/reinicio-datos.md` la menciona en "Se borra".
+- Anulaciones, `resumen_turno` y cierre no cambian: trabajan con `ventas.total` y los movimientos de inventario.
+- `shared/src/database.ts` se regenera.
+
+### 18.4 Errores
+| Código | HTTP | Mensaje |
+| --- | --- | --- |
+| `PROMOCION_INVALIDA` | 400 | Cada paquete de la promoción debe costar menos que sus unidades a precio normal. |
+| `PROMOCION_CAMBIO` | 409 | La promoción de un producto cambió. Revisa el nuevo total. |
+
+Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en el catálogo.
+
+### 18.5 Microservicio (`caja-api`)
+- **Esquemas zod** (`shared/esquemas.ts`):
+  - `esquemaPromocion`: unión por `tipo` (`lleva_paga` con `lleva`/`paga`; `escala` con 1–10 filas `{cantidad, precio}` sin cantidades repetidas) más `activa`.
+  - `esquemaItemVenta` suma `subtotal: montoPositivo.optional()`.
+- **Rutas:**
+  - `PUT /v1/productos/:id/promocion` → `guardar_promocion`; responde la promoción.
+  - `DELETE /v1/productos/:id/promocion` → `quitar_promocion`; 204.
+  - `GET /v1/productos` y `GET /v1/productos/:id` incluyen `promocion` (embebida con `promociones(tipo, lleva, paga, escala, activa)`, o `null`).
+  - `PATCH /v1/productos/:id` traduce `PROMOCION_INVALIDA` del trigger al cambiar el precio.
+  - `GET /v1/ventas/:id` y `GET /v1/reportes/exportar` devuelven `subtotal` y `promocion` de cada ítem.
+- **Tipos** (`shared/tipos.ts`): `Promocion`, `Producto.promocion: Promocion | null`, `ItemVenta.promocion`.
+
+### 18.6 Web
+- **Carrito (`carrito.ts`):**
+  - `ItemCarrito` suma `promocion: Promocion | null`, copiada del producto al agregar (solo en la línea a precio establecido; las rebajas la llevan en `null`).
+  - `subtotalLinea(i)` = `precioConPromocion(precio_lista, promocion, cantidad).total` si la línea es fija y la promoción está activa; si no, `precioCobrado(i) × cantidad`. `totalCarrito` pasa a sumar `subtotalLinea`.
+  - `promocionadoCarrito(items)` = `Σ (cantidad × precio_lista − subtotalLinea)` de las líneas con promoción aplicada; `rebajadoCarrito` no cambia.
+  - `agregar(producto, rebaja?)`: si no hay rebaja y la promoción activa es `lleva_paga`, suma `lleva` unidades; si no, 1 (PROMO-04.2, PROMO-04.3).
+  - `actualizarProductos(cambios)` reemplaza a `actualizarPrecios`: cambia `precio_lista` y/o `promocion` de las líneas de esos productos. Lo usan `PRECIO_CAMBIO`, `PROMOCION_CAMBIO` y el refresco de productos tras una venta.
+  - `esCarritoValido` acepta un carrito guardado sin `promocion` y lo completa con `null`: no se pierde lo que estaba en curso al actualizar la app.
+- **Tope (INV-04):** `puedeAgregar` recibe cuántas unidades se piden. En un 2x1 con 1 sola unidad disponible, agrega 1 y avisa "Solo quedan 1 unidades de «X»: la promoción no se completa" (con el plural correcto); con 0, el aviso de siempre.
+- **`CuadriculaProductos`:** insignia de texto en la esquina superior de la tarjeta (`etiquetaPromocion`), con `bg-marca` y texto `sobre-marca`; el nombre accesible del botón principal suma la oferta: "Agregar Pulsera, $ 15.000, promoción 3 por $ 38.000". En un 2x1, el contador de la tarjeta muestra las unidades reales.
+- **`PanelCarrito`:** en la línea con promoción aplicada:
+  - insignia "Promo";
+  - total de la línea y, tachado, `cantidad × precio_lista` (`<del>` con texto oculto "antes");
+  - debajo, `describirArmado`.
+  - Con promoción pero sin paquete aplicado (1 pulsera), la línea se ve normal y suma una pista: "Lleva 2 por $ 28.000".
+- **`CobrarModal`:**
+  - bajo el total, lo que aplique: "Precio establecido ~~$Y~~ · Rebajas −$X · Promociones −$Z";
+  - envía `subtotal` en cada ítem; la firma de idempotencia lo incluye;
+  - `409 PROMOCION_CAMBIO` → `actualizarProductos(cambios)`, aviso "Nuevo total: $N" y el cobro sigue abierto para confirmar, igual que `PRECIO_CAMBIO`.
+- **Producto, pestañas "Datos" y "Promoción"** (`ProductoFormPage`):
+  - `role="tablist"` con dos `role="tab"` y flechas; la pestaña activa va en la URL (`?pestana=promocion`) para volver a ella al recargar.
+  - En un producto nuevo, "Promoción" está deshabilitada con la pista "Guarda el producto para agregar una promoción".
+- **`PestanaPromocion`** (nueva, `features/productos/PestanaPromocion.tsx`):
+  - Sin promoción: dos botones, "Lleva N, paga M" y "Precio por cantidad".
+  - **Lleva N, paga M:** atajos "2x1" y "3x2" y dos campos numéricos (N 2–10, M 1–N−1).
+  - **Precio por cantidad:** la fila "1 unidad = precio establecido" fija, filas editables (cantidad y `CampoMonto` precio total), "Agregar fila" (máximo 10) y quitar fila. Cada fila muestra su precio por unidad ("$ 12.667 c/u") y el error en línea si no cumple PROMO-01.2, con el máximo.
+  - Interruptor "Promoción activa" (`role="switch"`).
+  - **Vista previa** (PROMO-02.3): tabla de 1 a 6 unidades con total, armado y ahorro, calculada con `precioConPromocion`.
+  - "Guardar" (deshabilitado mientras haya errores) y "Quitar promoción" con confirmación.
+  - Al guardar, invalida las consultas de productos (lista y venta).
+- **Lista de productos:** insignia "2x1", "3x2" o "Promo" en los que tienen promoción activa (PROMO-02.5).
+- **Formulario Datos:** si guardar el precio devuelve `PROMOCION_INVALIDA`, muestra "La promoción tiene filas que quedarían más caras que el precio nuevo: ajústalas primero" con enlace a la pestaña Promoción.
+- **`DetalleVenta`:** las líneas con `promocion` muestran la insignia "Promo", el subtotal, el total a precio establecido tachado y el armado guardado.
+- **Tablero:** indicador "Promociones" con `$X` y "N unidades", junto al de rebajas.
+- **Exportar:** la hoja Ítems suma "Total línea" (`subtotal`), "Promoción" (`describirArmado` de la copia guardada) y "Descuento promoción".
+- **Auditoría:** `ACCIONES.promocion_cambiada = 'Promoción cambiada'`. `describirAuditoria` arma "Pulsera · sin promoción → 2 por $ 28.000, 3 por $ 38.000 (activa)" o "Pulsera · 2x1 desactivada".
+
+### 18.7 Pruebas
+- **pgTAP `16_promociones.test.sql`:**
+  - forma de la tabla (`check`), RLS de lectura y escritura solo por funciones;
+  - `guardar_promocion` y `quitar_promocion`: permisos (cajero → `SIN_PERMISO`), validación por fila (borde: precio = `cantidad × precio` rechazado, un peso menos aceptado), upsert, activar y desactivar, auditoría con anterior y nueva, y nada auditado si no cambia;
+  - trigger del precio: un cambio que invalida la escala se rechaza, uno válido pasa, `lleva_paga` nunca bloquea;
+  - `precio_con_promocion`: la tabla de casos compartida;
+  - `registrar_venta`: escala 1–6 unidades, 2x1 par e impar, línea rebajada más línea con promoción del mismo producto (la rebaja no cuenta), `PROMOCION_CAMBIO` por promoción editada, desactivada o `subtotal` ausente, una venta sin paquete aplicado guarda `promocion null`, total y `check` de `venta_items`, existencias descontadas;
+  - anulación: devuelve las unidades y el tablero excluye el descuento;
+  - `reporte_tablero.promociones`;
+  - reinicio: `15_reinicio` cuenta y vacía `promociones`.
+- **Unitarias:**
+  - `shared/promociones.ts`: tabla compartida, desempate, etiquetas, armado y validez;
+  - zod;
+  - reducer (2x1 agrega 2, escala recalcula, rebaja aparte, `actualizarProductos`, carrito antiguo sin `promocion`);
+  - tope del 2x1 con 1 unidad;
+  - `PestanaPromocion` (atajos, filas, errores, vista previa, guardar y quitar);
+  - pestañas del producto;
+  - `CuadriculaProductos`, `PanelCarrito`, `CobrarModal` (`PROMOCION_CAMBIO`), `DetalleVenta`, tablero, exportación y textos de auditoría.
+- **API:** rutas de promoción (admin sí, cajero `SIN_PERMISO`), producto con `promocion` embebida, `subtotal` en la venta y traducción de los dos errores.
+- **E2E `promociones.spec.ts`** (móvil y escritorio): el admin configura la escala de pulseras y un 2x1 en otro producto → en Venta, 4 pulseras = $53.000 y un toque en el 2x1 agrega 2 por el precio de 1 → cobrar → el detalle muestra las promociones → el tablero muestra el descuento.

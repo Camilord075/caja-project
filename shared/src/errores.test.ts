@@ -38,6 +38,11 @@ describe('catálogo de errores', () => {
     expect(mensajeDe('STOCK_INSUFICIENTE', { nombre: 'Arepa', disponible: 0 })).toBe('No hay suficientes unidades de «Arepa». Quedan 0.');
   });
 
+  it('códigos de promociones (PROMO-01.2, PROMO-03.5)', () => {
+    expect(httpDe('PROMOCION_INVALIDA')).toBe(400);
+    expect(httpDe('PROMOCION_CAMBIO')).toBe(409);
+  });
+
   it('un código desconocido da el mensaje genérico', () => {
     expect(mensajeDe('XYZ')).toBe('Algo salió mal. Intenta de nuevo.');
   });

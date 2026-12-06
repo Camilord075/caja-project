@@ -706,3 +706,95 @@ Diseño: `design.md` §17. Cada tarea: pruebas primero, luego código, `- [x]` y
     - hay pruebas que pasan para: la fuente existe, es cuadrada y no tiene esquinas claras; no se precarga; el logo aparece en la marca del menú y en el ingreso;
     - el build genera 64, 192, 512, maskable (con margen para el recorte circular), `apple-touch-icon` y `favicon.ico`;
     - pasan `npm run verificar`, `npm run build` y la suite de Playwright.
+
+---
+
+## Fase 13 — Promociones por producto (pedido después de la fase 12)
+
+Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `- [x]` y commit con su ID. Al final de la fase, alto para revisión antes de subir a producción.
+
+- [x] **T13.01 — Catálogo compartido: cálculo, errores y esquemas**
+  - Requisitos: PROMO-01.1..2, PROMO-03.1, PROMO-04.1, PROMO-04.5
+  - Archivos: `shared/src/promociones.ts` (nuevo), `shared/src/errores.ts`, `shared/src/esquemas.ts`, sus pruebas (la tabla compartida con SQL es `CASOS_PROMOCION`, en `promociones.ts`)
+  - Terminado cuando: hay pruebas que pasan para:
+    - `paquetesPromocion` y `precioConPromocion` con la tabla compartida: escala de pulseras 1–6, 2x1 par e impar, 3x2, promoción inactiva o `null`, 999 unidades;
+    - el desempate por el paquete más grande y el armado ordenado;
+    - `etiquetaPromocion` ("2x1", "3x2", "Lleva 4 paga 3", "3 por $ 38.000") y `describirArmado` ("3 por $ 38.000 + 1 × $ 15.000", "2x1 × 2");
+    - `esPromocionValida` con el borde `precio = cantidad × precio` rechazado y un peso menos aceptado, cantidades repetidas, 0 o más de 10 filas;
+    - `PROMOCION_INVALIDA` (400) y `PROMOCION_CAMBIO` (409) en el catálogo;
+    - `esquemaPromocion` (unión por tipo) y `subtotal` opcional en `esquemaItemVenta`.
+
+    (`Producto.promocion` entra en T13.04, junto con la API, para que cada commit compile.)
+
+- [ ] **T13.02 — Migración: tabla, funciones de promoción y trigger del precio**
+  - Requisitos: PROMO-01, PROMO-02.2, PROMO-02.4, PROMO-02.6, PROMO-03.1, AUD-01, NFR-13
+  - Archivos: `supabase/migrations/20261201001200_promociones.sql`, `supabase/tests/16_promociones.test.sql`, `supabase/tests/15_reinicio.test.sql`, `supabase/tests/_ayudas.psql`, `shared/src/database.ts`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - el `check` de forma de la tabla; el cajero la lee y nadie escribe desde la API (`42501`);
+    - `guardar_promocion`: `SIN_PERMISO` al cajero, `PROMOCION_INVALIDA` por fila (con el borde), upsert, escala normalizada, activar y desactivar, auditoría `promocion_cambiada` con anterior y nueva, y nada auditado si no cambia;
+    - `quitar_promocion`: audita y no falla si no hay promoción;
+    - el trigger del precio: rechaza un precio que invalida la escala (activa o no), acepta uno válido y nunca bloquea `lleva_paga`;
+    - `interno.precio_con_promocion` con los mismos casos de `CASOS_PROMOCION` (una prueba de `shared` comprueba que el archivo pgTAP los trae todos);
+    - `interno.reiniciar_datos` vacía y cuenta `promociones`.
+
+- [ ] **T13.03 — Migración: venta con promoción y tablero**
+  - Requisitos: PROMO-03.2..6, PROMO-05.1..3, VENTA-04.3, REP-02.6
+  - Archivos: `supabase/migrations/20261201001200_promociones.sql`, `supabase/tests/16_promociones.test.sql`, `shared/src/database.ts`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - el nuevo `check` de `venta_items` (inserción directa inválida rechazada);
+    - `registrar_venta`: escala 1–6, 2x1 par e impar, línea rebajada más línea con promoción del mismo producto, `promocion null` si no se usa ningún paquete, total y copia con armado guardados;
+    - `PROMOCION_CAMBIO` por promoción editada, desactivada o `subtotal` ausente, con todos los productos en el detalle; el orden de validaciones (`PRECIO_CAMBIO` primero);
+    - existencias descontadas e idempotencia;
+    - la anulación devuelve las unidades y `reporte_tablero.promociones` excluye las anuladas.
+
+    Las pruebas anteriores (`13_rebajas`, `14_inventario`) siguen pasando.
+
+- [ ] **T13.04 — Microservicio: rutas de promoción, productos, ventas y exportación**
+  - Requisitos: PROMO-02.1..4, PROMO-03.4..5, PROMO-05.1, PROMO-05.4
+  - Archivos: `api/src/rutas/productos.ts`, `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `shared/src/tipos.ts`, `api/test/*`, ajustes mínimos de tipos en `web/`
+  - Terminado cuando: hay pruebas que pasan para:
+    - `PUT` y `DELETE /v1/productos/:id/promocion` (admin sí; cajero `SIN_PERMISO`; `PROMOCION_INVALIDA`);
+    - `GET /v1/productos` y `/:id` con `promocion` embebida o `null`;
+    - `PATCH` del precio que traduce `PROMOCION_INVALIDA`;
+    - la venta con `subtotal` y la traducción de `PROMOCION_CAMBIO` con su detalle;
+    - `GET /v1/ventas/:id` y la exportación con `subtotal` y `promocion`.
+
+- [ ] **T13.05 — Web: promoción en la pantalla de venta y el cobro**
+  - Requisitos: PROMO-03.2..3, PROMO-03.5, PROMO-04.1..6, INV-04
+  - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx,CuadriculaProductos.tsx,PanelCarrito.tsx,CobrarModal.tsx,VentaPage.tsx}` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - el reducer: un 2x1 agrega 2, la escala recalcula con cada unidad y con `fijarCantidad`, la rebaja va aparte y no cuenta, `actualizarProductos`, y un carrito guardado sin `promocion` se conserva;
+    - `totalCarrito`, `promocionadoCarrito` y el tope del 2x1 con 1 unidad (agrega 1 y avisa);
+    - la insignia de la tarjeta y su nombre accesible;
+    - la línea con promoción (insignia, tachado y armado) y la pista sin paquete;
+    - el cobro: resumen de descuentos, `subtotal` enviado y `PROMOCION_CAMBIO` que actualiza el total sin cerrar.
+
+- [ ] **T13.06 — Web: pestaña Promoción del producto**
+  - Requisitos: PROMO-01, PROMO-02.1..3, PROMO-02.5
+  - Archivos: `web/src/features/productos/{ProductoFormPage.tsx,PestanaPromocion.tsx,ProductosPage.tsx,api.ts}`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - las pestañas Datos y Promoción (teclado, `?pestana=promocion`, deshabilitada en un producto nuevo);
+    - la promoción "Lleva N, paga M" con atajos 2x1 y 3x2;
+    - la escala: agregar y quitar filas, máximo 10, precio por unidad y errores por fila;
+    - el interruptor, la vista previa de 1 a 6, guardar (deshabilitado con errores) y quitar con confirmación;
+    - la insignia en la lista de productos;
+    - el aviso con enlace cuando el precio nuevo choca con la escala.
+
+- [ ] **T13.07 — Web: detalle de venta, tablero, exportación y auditoría**
+  - Requisitos: PROMO-04.7, PROMO-05.3..4, PROMO-02.6
+  - Archivos: `web/src/features/ventas/DetalleVenta.tsx`, `web/src/features/reportes/{TableroPage.tsx,exportar.ts,textosAuditoria.ts}`, sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - el detalle con insignia, subtotal, tachado y armado guardado;
+    - el indicador "Promociones" del tablero;
+    - las columnas "Total línea", "Promoción" y "Descuento promoción" del Excel;
+    - los textos de `promocion_cambiada` (creada, editada, desactivada, quitada).
+
+- [ ] **T13.08 — E2E, cierre de calidad y guía de verificación manual**
+  - Requisitos: todos los de la fase
+  - Archivos: `e2e/promociones.spec.ts`, `e2e/ayudas.ts`, `specs/verificacion-promociones.md`, `specs/reinicio-datos.md`
+  - Terminado cuando:
+    - pasa el E2E de §18.7 en móvil y escritorio;
+    - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite completa de Playwright, sin capturas;
+    - la guía trae los pasos para verificar a mano cada caso (pulseras 1 a 6, 2x1 con y sin existencias, rebaja junto a promoción, promoción cambiada durante el cobro, tablero, Excel y auditoría);
+    - `reinicio-datos.md` menciona las promociones entre lo que se borra.
+

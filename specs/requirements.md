@@ -43,6 +43,8 @@ Un emprendimiento en Colombia registra ventas, controla egresos y cuadra la caja
 | Movimiento de inventario | Entrada, ajuste, venta o anulación que cambia las existencias de un producto (INV-03). No confundir con "Movimiento" de caja. |
 | Entrada | Unidades que el admin suma a las existencias (compra o producción). |
 | Ajuste | Conteo físico con el que el admin fija las existencias, con motivo. |
+| Promoción | Oferta por cantidad de un producto, configurada por el admin: "Lleva N, paga M" (2x1, 3x2) o "Precio por cantidad" (escala) (PROMO-01). |
+| Paquete | Cantidad de unidades con un precio total fijo dentro de una promoción, por ejemplo "3 por $38.000" o las 2 de un 2x1. |
 
 ### 1.3 Roles
 
@@ -70,7 +72,8 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 - Respaldo nocturno automático (fase 7 opcional).
 - Facturación electrónica DIAN, impresión de tiquetes y cajón monedero.
 - Compras a proveedores, costo de los productos, valorización del inventario y alertas de reorden. (Las existencias por producto, sus entradas y ajustes y el tope de venta sí están en alcance: INV.)
-- Descuentos por porcentaje o por total de la venta, propinas e impuestos discriminados. (El precio de rebaja por producto sí está en alcance: VENTA-08.)
+- Descuentos por porcentaje o por total de la venta, propinas e impuestos discriminados. (El precio de rebaja por producto sí está en alcance: VENTA-08; las promociones por cantidad de un producto, también: PROMO.)
+- Promociones con fechas de vigencia, varias promociones por producto y combos entre productos distintos ("lleva A y B").
 - Varias sedes o varias cajas físicas compartidas por usuarios distintos.
 
 ---
@@ -261,6 +264,66 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ---
 
+## 4B. PROMO — Promociones por producto `[NUEVO]`
+
+### PROMO-01 — Tipos de promoción
+**Historia:** Como admin, quiero ofrecer promociones por cantidad en un producto (2x1, 3x2 o precios por cantidad), para vender más sin calcular a mano en la caja.
+
+**Criterios de aceptación:**
+1. EL SISTEMA DEBE permitir, por producto, como máximo **una** promoción, de uno de estos dos tipos:
+   - **"Lleva N, paga M"**: al llevar N unidades se pagan M, con N entero de 2 a 10 y M entero de 1 a N − 1. El formulario ofrece atajos "2x1" y "3x2". El precio del paquete es M × precio establecido, así que sigue al precio del producto si este cambia.
+   - **"Precio por cantidad"**: una escala de 1 a 10 filas, cada una con una cantidad (entero de 2 a 99, sin repetir) y el precio total de esa cantidad (entero en pesos). La fila de 1 unidad es siempre el precio establecido y se muestra sin poder editarse.
+2. SI el precio total de una fila de la escala no es mayor que 0 y menor que `cantidad × precio establecido`, ENTONCES EL SISTEMA DEBE impedir guardarla indicando el máximo, y el servidor DEBE rechazarla con `PROMOCION_INVALIDA`.
+3. SI el admin cambia el precio establecido de un producto y alguna fila de su escala deja de cumplir PROMO-01.2, ENTONCES EL SISTEMA DEBE rechazar el cambio con `PROMOCION_INVALIDA`, indicando qué filas ajustar primero en la pestaña Promoción.
+
+### PROMO-02 — Pestaña Promoción del producto
+1. CUANDO el admin o el superadmin abre un producto ya guardado, EL SISTEMA DEBE mostrar dos pestañas, "Datos" y "Promoción". En un producto nuevo, la pestaña Promoción se habilita después de guardarlo.
+2. EL SISTEMA DEBE permitir en la pestaña Promoción crear, editar y quitar la promoción, y activarla o desactivarla con un interruptor, sin perder su configuración al desactivarla.
+3. EL SISTEMA DEBE mostrar en la pestaña una vista previa de lo que se cobraría por 1 a 6 unidades con la promoción activa, por ejemplo "4 unidades: $53.000 (ahorra $7.000)".
+4. SI un cajero intenta crear, editar, activar, desactivar o quitar una promoción, ENTONCES EL SISTEMA DEBE rechazarlo en el servidor con `SIN_PERMISO`.
+5. EL SISTEMA DEBE marcar en la lista de productos los que tienen promoción activa, con texto ("2x1", "3x2" o "Promo"), no solo con color.
+6. CUANDO se guarda, activa, desactiva o quita una promoción, EL SISTEMA DEBE escribir en `auditoria` la acción `promocion_cambiada` con el producto y la promoción anterior y nueva (AUD-01).
+
+### PROMO-03 — Cálculo del precio con promoción
+1. MIENTRAS un producto tenga promoción activa, EL SISTEMA DEBE cobrar sus unidades a precio establecido con la **combinación más barata** de paquetes de la promoción y unidades sueltas a precio establecido. Por ejemplo:
+
+   | Unidades | Escala 1 = $15.000 · 2 = $28.000 · 3 = $38.000 | 2x1 con precio $15.000 |
+   | --- | --- | --- |
+   | 1 | $15.000 | $15.000 |
+   | 2 | $28.000 | $15.000 |
+   | 3 | $38.000 | $30.000 |
+   | 4 | $53.000 (3 + 1) | $30.000 |
+   | 5 | $66.000 (3 + 2) | $45.000 |
+   | 6 | $76.000 (3 + 3) | $45.000 |
+
+2. EL SISTEMA DEBE aplicar la promoción sobre todas las unidades a precio establecido del producto en la venta juntas, no por toque: si se agregan de una en una, el total se recalcula con cada unidad.
+3. EL SISTEMA NO DEBE contar para la promoción las unidades con precio de rebaja (VENTA-08); van en sus propias líneas a su precio de rebaja, así que nunca se acumulan rebaja y promoción en la misma unidad.
+4. EL SISTEMA DEBE calcular en el servidor, dentro de `registrar_venta` (VENTA-04), el total de cada línea con la promoción leída de la base de datos, no del cliente.
+5. SI la promoción de un producto cambió, se activó o se desactivó desde que se cargó la pantalla, de modo que el total esperado por el cliente no coincide, ENTONCES EL SISTEMA DEBE rechazar la venta con `PROMOCION_CAMBIO`, refrescar los productos, conservar las cantidades del carrito y mostrar el nuevo total para que el usuario lo confirme (igual que `PRECIO_CAMBIO`, VENTA-04.5).
+6. MIENTRAS la promoción esté desactivada o no exista, EL SISTEMA DEBE cobrar a precio establecido.
+
+### PROMO-04 — Promoción en la pantalla de venta
+1. EL SISTEMA DEBE mostrar en la tarjeta de un producto con promoción activa una etiqueta con texto: "2x1", "3x2" o "Lleva N paga M", y en la escala la oferta de mayor cantidad, por ejemplo "3 por $38.000".
+2. CUANDO el usuario toca un producto con promoción "Lleva N, paga M", EL SISTEMA DEBE agregar N unidades de una vez (por ejemplo, 2 en un 2x1).
+   SI las existencias no alcanzan para las N (INV-04), ENTONCES EL SISTEMA DEBE agregar las que queden y avisar "Solo quedan N unidades de «X»: la promoción no se completa".
+3. CUANDO el usuario toca un producto con promoción "Precio por cantidad", EL SISTEMA DEBE sumar 1 unidad y recalcular el total de la línea según PROMO-03.
+4. EL SISTEMA DEBE seguir permitiendo editar la cantidad de la línea (VENTA-01.3); el total se recalcula según PROMO-03 con cualquier cantidad.
+5. EL SISTEMA DEBE mostrar en la línea del carrito con promoción aplicada:
+   - el total de la línea y, tachado, el total a precio establecido;
+   - cómo se armó, por ejemplo "3 por $38.000 + 1 × $15.000" o "2x1 × 2";
+   - la etiqueta "Promo" con texto.
+6. EL SISTEMA DEBE mostrar en el cobro, además del valor rebajado (VENTA-08.8), el valor descontado por promociones.
+7. EL SISTEMA DEBE mostrar en el detalle de la venta (Mi turno, Pendientes, Turnos) las líneas con promoción marcadas como tales, con el total cobrado, el total a precio establecido y cómo se armó.
+
+### PROMO-05 — Registro y reportes
+1. EL SISTEMA DEBE guardar en `venta_items`, para cada línea con promoción, la cantidad, el precio establecido, el **total cobrado de la línea** (sin redondear a un precio unitario, porque 3 por $38.000 no da un entero por unidad) y una copia de la promoción aplicada y de cómo se armó.
+2. CUANDO se anula una venta con promoción, EL SISTEMA DEBE devolver todas sus unidades a las existencias (INV-05) y excluir su valor de los totales, como cualquier otra venta.
+3. EL SISTEMA DEBE mostrar en el tablero el valor descontado por promociones en el rango (suma de `cantidad × precio_lista − total de la línea` de ventas no anuladas) y cuántas unidades se vendieron con promoción, aparte del valor rebajado (REP-02.5).
+4. EL SISTEMA DEBE incluir en la hoja Ítems del Excel las columnas "Total línea", "Promoción" (descripción, por ejemplo "3 por $38.000 + 1 × $15.000") y "Descuento promoción" (REP-04.5).
+5. EL SISTEMA NO DEBE escribir en `auditoria` cada venta con promoción: la promoción la configura el admin y su cambio ya queda auditado (PROMO-02.6). Las ventas con rebaja siguen auditándose (VENTA-08.11).
+
+---
+
 ## 5. TURNO — Turno de caja
 
 ### TURNO-01 — Turno obligatorio y único
@@ -316,7 +379,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### VENTA-01 — Pantalla de venta
 1. EL SISTEMA DEBE mostrar una cuadrícula de productos activos con foto, nombre y precio, con buscador por nombre (sin distinguir mayúsculas ni tildes) y filtro por categoría.
-2. CUANDO el usuario toca un producto, EL SISTEMA DEBE agregarlo al carrito con el precio establecido o sumar 1 a esa línea; la rebaja se maneja según VENTA-08.
+2. CUANDO el usuario toca un producto, EL SISTEMA DEBE agregarlo al carrito con el precio establecido o sumar 1 a esa línea; la rebaja se maneja según VENTA-08 y las promociones según PROMO-04 (un 2x1 agrega 2) `[CAMBIO: PROMO]`.
 3. EL SISTEMA DEBE permitir editar la cantidad (entero de 1 a 999, sin superar las existencias según INV-04), quitar ítems y vaciar el carrito, y mostrar el total en todo momento `[CAMBIO: INV]`.
 4. EL SISTEMA DEBE mostrar los botones con un área táctil de al menos 44 × 44 px.
 5. SI el carrito está vacío, ENTONCES EL SISTEMA DEBE deshabilitar el botón "Cobrar".
@@ -338,7 +401,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ### VENTA-04 — Transacción única
 1. CUANDO el usuario confirma el cobro, EL SISTEMA DEBE guardar la venta, sus ítems y sus pagos, y descontar las existencias (INV-04.3), en una sola transacción mediante la función SQL `registrar_venta` `[CAMBIO: INV]`.
 2. EL SISTEMA DEBE copiar en `venta_items` el nombre y el precio establecido del producto vigentes en ese momento, leídos de la base de datos (no del cliente) `[CAMBIO: VENTA-08]`.
-3. EL SISTEMA DEBE calcular el total en el servidor como la suma de `cantidad × precio_unitario`, donde `precio_unitario` es el precio establecido leído de la base o, si el ítem lleva rebaja, el precio de rebaja validado según VENTA-08 `[CAMBIO: VENTA-08]`.
+3. EL SISTEMA DEBE calcular el total en el servidor como la suma de `cantidad × precio_unitario`, donde `precio_unitario` es el precio establecido leído de la base o, si el ítem lleva rebaja, el precio de rebaja validado según VENTA-08 `[CAMBIO: VENTA-08]`; las líneas con promoción suman su total calculado según PROMO-03 `[CAMBIO: PROMO]`.
 4. SI cualquier validación falla, ENTONCES EL SISTEMA DEBE revertir todo, sin dejar ventas, ítems ni pagos a medias.
 5. SI el precio de un producto cambió desde que se cargó la pantalla, ENTONCES EL SISTEMA DEBE rechazar con `PRECIO_CAMBIO`, refrescar los precios y pedir al usuario confirmar el nuevo total `[NUEVO]`.
 
@@ -445,6 +508,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 3. EL SISTEMA DEBE agrupar las ventas por la fecha de `creada_en` en hora Bogotá (ver pregunta abierta P10).
 4. EL SISTEMA DEBE ofrecer atajos de rango: hoy, ayer, últimos 7 días, este mes `[NUEVO]`.
 5. EL SISTEMA DEBE mostrar en el tablero el valor total rebajado en el rango (suma de `(precio_lista − precio_unitario) × cantidad` de ventas no anuladas) y cuántos ítems llevaron rebaja `[NUEVO: VENTA-08]`.
+6. EL SISTEMA DEBE mostrar el valor descontado por promociones y las unidades vendidas con promoción (PROMO-05.3) `[NUEVO: PROMO]`.
 
 ### REP-03 — Historial de turnos
 1. EL SISTEMA DEBE listar los turnos con usuario, apertura, cierre, base, esperado, contado, diferencia y estado, filtrables por fecha, usuario y estado.
@@ -456,7 +520,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 2. EL SISTEMA DEBE escribir los montos como números enteros con formato de pesos y las fechas en hora Bogotá.
 3. EL SISTEMA DEBE nombrar el archivo `kioski_<desde>_<hasta>.xlsx` `[CAMBIO: nombre Kioski]`.
 4. SI el rango no tiene datos, ENTONCES EL SISTEMA DEBE avisar en lugar de descargar un archivo vacío.
-5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (`precio_lista − precio_unitario` por unidad) `[NUEVO: VENTA-08]`.
+5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (`precio_lista − precio_unitario` por unidad) `[NUEVO: VENTA-08]`, más "Total línea", "Promoción" y "Descuento promoción" (PROMO-05.4) `[NUEVO: PROMO]`.
 6. EL SISTEMA DEBE agregar la hoja "Inventario" con los movimientos de inventario del rango (fecha, producto, tipo, cantidad, existencias resultantes, usuario, nota o venta) y la hoja "Existencias" con las existencias actuales de cada producto `[NUEVO: INV]`.
 
 ### REP-05 — Vista del cajero
@@ -469,7 +533,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ## 10. AUD — Auditoría
 
 ### AUD-01 — Qué se registra
-1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, entradas y ajustes de inventario (INV-02.6) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
+1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, entradas y ajustes de inventario (INV-02.6) `[NUEVO]`, cambios de promociones (PROMO-02.6) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
 2. EL SISTEMA DEBE escribir la auditoría desde triggers o funciones del servidor, no desde el cliente.
 
 ### AUD-02 — Auditoría inmutable `[NUEVO]`
@@ -605,14 +669,14 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Login | AUTH-01, AUTH-03, AUTH-06 |
 | Cambiar contraseña | AUTH-02 |
 | Abrir turno | TURNO-01, TURNO-02, TURNO-07 |
-| Venta | VENTA-01, PROD-02, VENTA-05, INV-04 |
-| Cobrar | VENTA-02, VENTA-03, VENTA-04, VENTA-06 |
+| Venta | VENTA-01, PROD-02, VENTA-05, INV-04, PROMO-03, PROMO-04 |
+| Cobrar | VENTA-02, VENTA-03, VENTA-04, VENTA-06, PROMO-03.5, PROMO-04.6 |
 | Mi turno | REP-05, MOV-01, ANUL-02, ANUL-03 |
 | Cerrar turno | TURNO-03, TURNO-04, TURNO-05, TURNO-06 |
 | Pendientes (admin) | REP-01, MOV-03, ANUL-02 |
 | Tablero (admin) | REP-02 |
 | Turnos (admin) | REP-03, TURNO-07 |
-| Productos (admin) | PROD-01 a PROD-05, INV-01.2 |
+| Productos (admin) | PROD-01 a PROD-05, INV-01.2, PROMO-01, PROMO-02 |
 | Inventario (todos; edición solo admin) `[NUEVO]` | INV-01 a INV-06 |
 | Exportar (admin) | REP-04 |
 | Auditoría (admin) `[NUEVO]` | AUD-03 |
@@ -632,6 +696,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P13 | ¿Qué nombre y colores usa la app? | **Kioski.** Tema claro y oscuro (por defecto el del dispositivo, con selector de íconos arriba a la derecha) y acento morado pastel; los estados conservan verde, rojo y ámbar. | NFR-14, NFR-02.1, REP-04.3 |
 | P15 | ¿Se pueden borrar los datos de prueba de producción? | **Sí, con un workflow manual:** confirmación escrita, aprobación del dueño, respaldo cifrado previo; se borra todo (incluidos productos y archivos) menos perfiles, usuarios y auditoría; la auditoría recibe un registro `datos_reiniciados` como constancia. | NFR-13, ANUL-04.2, INV-03.3 |
 | P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
+| P16 | ¿Se pueden configurar promociones? | **Sí, una por producto, con interruptor y sin fechas:** "Lleva N, paga M" (2x1, 3x2) o escala de precios por cantidad (por ejemplo, pulseras: 1 = $15.000, 2 = $28.000, 3 = $38.000; la fila de 1 es el precio establecido). Se cobra la combinación más barata; un toque en un 2x1 agrega 2; las unidades con rebaja van aparte y no cuentan para la promoción. | PROMO-01 a PROMO-05, VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
 
 ### 13.2 Pendientes

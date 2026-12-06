@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { formatoCOP } from '@caja/shared/cop';
+import { etiquetaPromocion } from '@caja/shared/promociones';
 import type { Producto } from '@caja/shared/tipos';
 import { FotoProducto } from '../productos/FotoProducto';
 
@@ -34,6 +35,7 @@ export function CuadriculaProductos({
     <section aria-label="Productos" className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2 sm:gap-3">
       {productos.map((p) => {
         const enCarrito = cantidades.get(p.id) ?? 0;
+        const promo = etiquetaPromocion(p.precio, p.promocion);
         return (
           <div
             key={p.id}
@@ -43,7 +45,7 @@ export function CuadriculaProductos({
           >
             <button
               type="button"
-              aria-label={`Agregar ${p.nombre}, ${formatoCOP(p.precio)}`}
+              aria-label={`Agregar ${p.nombre}, ${formatoCOP(p.precio)}${promo ? `, promoción ${promo}` : ''}`}
               onClick={() => alAgregar(p)}
               className="flex h-full min-h-11 w-full flex-col rounded-xl p-2 [--reserva-precio:5rem] @[13rem]/tarjeta:[--reserva-precio:7.75rem] text-left transition-transform duration-150 ease-out active:scale-[0.97]"
             >
@@ -56,6 +58,15 @@ export function CuadriculaProductos({
               >
                 <span data-testid="precio-tarjeta">{formatoCOP(p.precio)}</span>
               </span>
+              {promo && (
+                // PROMO-04.1: etiqueta con texto, arriba a la izquierda (el contador va a la derecha).
+                <span
+                  data-testid="etiqueta-promo"
+                  className="cifra absolute top-3 left-3 max-w-[calc(100%-4.5rem)] truncate rounded-md bg-marca px-1.5 py-0.5 text-xs font-semibold text-sobre-marca shadow-lg shadow-black/15 dark:shadow-black/40"
+                >
+                  {promo}
+                </span>
+              )}
               {enCarrito > 0 && (
                 <span className="cifra absolute top-3 right-3 flex h-7 min-w-7 items-center justify-center rounded-md bg-marca px-1.5 text-sm font-semibold text-sobre-marca shadow-lg shadow-black/15 dark:shadow-black/40">
                   {enCarrito}

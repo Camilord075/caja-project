@@ -24,7 +24,8 @@ import { marcarCobro } from '../../lib/cobroEnCurso';
 import { useSesion } from '../auth/useSesion';
 import { claves as clavesProductos } from '../productos/api';
 import { useCarrito } from './CarritoProvider';
-import { reducirCarrito, totalCarrito } from './carrito';
+import type { Promocion } from '@caja/shared/promociones';
+import { reducirCarrito, subtotalLinea, totalCarrito } from './carrito';
 
 const BILLETES = [2000, 5000, 10000, 20000, 50000, 100000];
 const METODOS: { valor: MetodoPago; texto: string }[] = [
@@ -64,7 +65,7 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
   const [aviso, setAviso] = useState<string | null>(null);
 
   // VENTA-06: una clave por intento de cobro; cambia solo si cambia el carrito.
-  const firmaCarrito = JSON.stringify(carrito.items.map((i) => [i.producto_id, i.cantidad, i.precio_lista, i.rebaja]));
+  const firmaCarrito = JSON.stringify(carrito.items.map((i) => [i.producto_id, i.cantidad, i.precio_lista, i.rebaja, subtotalLinea(i)]));
   const [clave, setClave] = useState(() => crypto.randomUUID());
   const firmaAnterior = useRef(firmaCarrito);
   useEffect(() => {
@@ -94,6 +95,8 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
             cantidad: i.cantidad,
             precio: i.precio_lista,
             ...(i.rebaja !== null ? { rebaja: i.rebaja } : {}),
+            // PROMO-03.5: el total esperado de la línea; el servidor lo recalcula con la promoción vigente.
+            subtotal: subtotalLinea(i),
           })),
           pagos: pagos.map((p) => ({
             metodo: p.metodo,
@@ -118,6 +121,14 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
         const cambios = (e.detalle as { cambios?: { producto_id: string; precio_actual: number }[] } | undefined)?.cambios ?? [];
         carrito.actualizarPrecios(cambios);
         const nuevoTotal = totalCarrito(reducirCarrito(carrito.items, { tipo: 'actualizarPrecios', cambios }));
+        setAviso(`Nuevo total: ${formatoCOP(nuevoTotal)}`);
+        void qc.invalidateQueries({ queryKey: clavesProductos.venta });
+      } else if (e instanceof ErrorApi && e.codigo === 'PROMOCION_CAMBIO') {
+        // PROMO-03.5: igual que PRECIO_CAMBIO, el cobro sigue abierto con el nuevo total para confirmarlo.
+        const cambios = (e.detalle as { cambios?: { producto_id: string; promocion: Promocion | null }[] } | undefined)?.cambios ?? [];
+        const promos = cambios.map((c) => ({ producto_id: c.producto_id, promocion: c.promocion }));
+        carrito.actualizarPromociones(promos);
+        const nuevoTotal = totalCarrito(reducirCarrito(carrito.items, { tipo: 'actualizarPromociones', cambios: promos }));
         setAviso(`Nuevo total: ${formatoCOP(nuevoTotal)}`);
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
       } else if (esRebajaInvalida(e)) {
@@ -178,16 +189,23 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
           <p data-testid="total-cobro" className="cifra text-4xl font-semibold tracking-tight">
             {formatoCOP(total)}
           </p>
-          {carrito.rebajado > 0 && (
-            // VENTA-08.8: total a precio establecido tachado y valor rebajado.
-            <p className="cifra mt-1 flex items-baseline justify-center gap-2 text-sm">
+          {(carrito.rebajado > 0 || carrito.promocionado > 0) && (
+            // VENTA-08.8, PROMO-04.6: total a precio establecido tachado, valor rebajado y descuento por promociones.
+            <p className="cifra mt-1 flex flex-wrap items-baseline justify-center gap-x-2 text-sm">
               <del className="line-through text-texto-tenue">
                 <span className="sr-only">antes </span>
-                {formatoCOP(total + carrito.rebajado)}
+                {formatoCOP(total + carrito.rebajado + carrito.promocionado)}
               </del>
-              <span data-testid="rebajado-cobro" className="text-marca-oscura">
-                Rebajas −{formatoCOP(carrito.rebajado)}
-              </span>
+              {carrito.rebajado > 0 && (
+                <span data-testid="rebajado-cobro" className="text-marca-oscura">
+                  Rebajas −{formatoCOP(carrito.rebajado)}
+                </span>
+              )}
+              {carrito.promocionado > 0 && (
+                <span data-testid="promocionado-cobro" className="text-marca-oscura">
+                  Promociones −{formatoCOP(carrito.promocionado)}
+                </span>
+              )}
             </p>
           )}
         </div>

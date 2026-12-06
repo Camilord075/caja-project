@@ -50,8 +50,8 @@ describe('CobrarModal: efectivo (VENTA-02.2, VENTA-05)', () => {
     expect(venta!.cuerpo).toEqual({
       clave: expect.stringMatching(/^[0-9a-f-]{36}$/),
       items: [
-        { producto_id: 'p1', cantidad: 1, precio: 3500 },
-        { producto_id: 'p2', cantidad: 1, precio: 5000 },
+        { producto_id: 'p1', cantidad: 1, precio: 3500, subtotal: 3500 },
+        { producto_id: 'p2', cantidad: 1, precio: 5000, subtotal: 5000 },
       ],
       pagos: [{ metodo: 'efectivo', monto: 8500 }],
     });
@@ -217,8 +217,8 @@ describe('CobrarModal con rebajas (VENTA-08.8)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const [venta] = llamadas(fetch, 'POST /ventas');
     expect((venta!.cuerpo as { items: unknown[] }).items).toEqual([
-      { producto_id: 'p1', cantidad: 1, precio: 3500 },
-      { producto_id: 'p2', cantidad: 1, precio: 5000, rebaja: 4000 },
+      { producto_id: 'p1', cantidad: 1, precio: 3500, subtotal: 3500 },
+      { producto_id: 'p2', cantidad: 1, precio: 5000, rebaja: 4000, subtotal: 4000 },
     ]);
   });
 

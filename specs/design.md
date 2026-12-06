@@ -1676,8 +1676,8 @@ Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en e
   - `subtotalLinea(i)` = `precioConPromocion(precio_lista, promocion, cantidad).total` si la línea es fija y la promoción está activa; si no, `precioCobrado(i) × cantidad`. `totalCarrito` pasa a sumar `subtotalLinea`.
   - `promocionadoCarrito(items)` = `Σ (cantidad × precio_lista − subtotalLinea)` de las líneas con promoción aplicada; `rebajadoCarrito` no cambia.
   - `agregar(producto, rebaja?)`: si no hay rebaja y la promoción activa es `lleva_paga`, suma `lleva` unidades; si no, 1 (PROMO-04.2, PROMO-04.3).
-  - `actualizarProductos(cambios)` reemplaza a `actualizarPrecios`: cambia `precio_lista` y/o `promocion` de las líneas de esos productos. Lo usan `PRECIO_CAMBIO`, `PROMOCION_CAMBIO` y el refresco de productos tras una venta.
-  - `esCarritoValido` acepta un carrito guardado sin `promocion` y lo completa con `null`: no se pierde lo que estaba en curso al actualizar la app.
+  - `actualizarPrecios` sigue igual y se suma `actualizarPromociones(cambios)`, que cambia la `promocion` de las líneas a precio establecido (si nada cambió, devuelve el mismo arreglo). Lo usan `PROMOCION_CAMBIO` y el refresco de la lista de productos (`actualizarExistencias` también pasa la promoción vigente).
+  - `promocion` es opcional en `ItemCarrito`: `esCarritoValido` acepta un carrito guardado sin ella, así que no se pierde lo que estaba en curso al actualizar la app.
 - **Tope (INV-04):** `puedeAgregar` recibe cuántas unidades se piden. En un 2x1 con 1 sola unidad disponible, agrega 1 y avisa "Solo quedan 1 unidades de «X»: la promoción no se completa" (con el plural correcto); con 0, el aviso de siempre.
 - **`CuadriculaProductos`:** insignia de texto en la esquina superior de la tarjeta (`etiquetaPromocion`), con `bg-marca` y texto `sobre-marca`; el nombre accesible del botón principal suma la oferta: "Agregar Pulsera, $ 15.000, promoción 3 por $ 38.000". En un 2x1, el contador de la tarjeta muestra las unidades reales.
 - **`PanelCarrito`:** en la línea con promoción aplicada:
@@ -1688,7 +1688,7 @@ Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en e
 - **`CobrarModal`:**
   - bajo el total, lo que aplique: "Precio establecido ~~$Y~~ · Rebajas −$X · Promociones −$Z";
   - envía `subtotal` en cada ítem; la firma de idempotencia lo incluye;
-  - `409 PROMOCION_CAMBIO` → `actualizarProductos(cambios)`, aviso "Nuevo total: $N" y el cobro sigue abierto para confirmar, igual que `PRECIO_CAMBIO`.
+  - `409 PROMOCION_CAMBIO` → `actualizarPromociones(cambios)`, aviso "Nuevo total: $N" y el cobro sigue abierto para confirmar, igual que `PRECIO_CAMBIO`.
 - **Producto, pestañas "Datos" y "Promoción"** (`ProductoFormPage`):
   - `role="tablist"` con dos `role="tab"` y flechas; la pestaña activa va en la URL (`?pestana=promocion`) para volver a ella al recargar.
   - En un producto nuevo, "Promoción" está deshabilitada con la pista "Guarda el producto para agregar una promoción".

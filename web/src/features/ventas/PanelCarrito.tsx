@@ -1,9 +1,10 @@
 import { formatoCOP } from '@caja/shared/cop';
+import { describirArmado, paquetesPromocion } from '@caja/shared/promociones';
 import { precioMinimoRebaja } from '@caja/shared/rebajas';
 import { useAvisos } from '../../components/Avisos';
 import { Insignia } from '../../components/Estados';
 import { useCarrito } from './CarritoProvider';
-import { claveLinea, etiquetaLinea, lineaInvalida, precioCobrado, textoQuedan } from './carrito';
+import { claveLinea, etiquetaLinea, lineaInvalida, precioCobrado, promocionDeLinea, subtotalLinea, textoQuedan } from './carrito';
 
 /** Botón para vaciar el carrito; va en el encabezado del panel o de la hoja. */
 export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
@@ -55,16 +56,34 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
             const nombre = etiquetaLinea(i);
             const invalida = lineaInvalida(i);
             const excedente = primeraLinea.get(i.producto_id) === clave ? excedentes.find((e) => e.producto_id === i.producto_id) : undefined;
+            // PROMO-04.5: con paquete aplicado, total tachado y cómo se armó; sin paquete, la pista del siguiente.
+            const promo = promocionDeLinea(i);
+            const aplicada = promo?.aplicada === true;
+            const siguiente = promo && !aplicada ? paquetesPromocion(i.precio_lista, i.promocion).reverse().find((pq) => pq.cantidad > i.cantidad) : undefined;
             return (
               <li key={clave} className="flex flex-col gap-1.5 px-2 py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="flex min-w-0 items-center gap-2 font-medium">
                     <span className="truncate">{i.nombre}</span>
                     {i.rebaja !== null && <Insignia tono={invalida ? 'peligro' : 'marca'}>Rebaja</Insignia>}
+                    {aplicada && <Insignia tono="marca">Promo</Insignia>}
                   </p>
-                  <p className="cifra shrink-0 font-medium">{formatoCOP(precioCobrado(i) * i.cantidad)}</p>
+                  <p data-testid="subtotal-linea" className="cifra shrink-0 font-medium">
+                    {formatoCOP(subtotalLinea(i))}
+                  </p>
                 </div>
                 <div className="flex items-center justify-between gap-2">
+                  {aplicada ? (
+                    <p className="cifra flex flex-wrap items-baseline gap-x-1.5 text-sm text-texto-tenue">
+                      <del className="line-through text-texto-tenue/80">
+                        <span className="sr-only">antes </span>
+                        {formatoCOP(i.precio_lista * i.cantidad)}
+                      </del>
+                      <span data-testid="armado" className="text-marca-oscura">
+                        {describirArmado(i.promocion, promo.armado)}
+                      </span>
+                    </p>
+                  ) : (
                   <p className="cifra flex flex-wrap items-baseline gap-x-1.5 text-sm text-texto-tenue">
                     {i.rebaja !== null && (
                       <del className="line-through text-texto-tenue/80">
@@ -75,6 +94,7 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                     <span className={i.rebaja !== null ? 'text-marca-oscura' : undefined}>{formatoCOP(precioCobrado(i))}</span>
                     <span>c/u</span>
                   </p>
+                  )}
                   <div className="flex items-center gap-1">
                     <div className="flex items-center rounded-lg border border-linea bg-superficie-2">
                       <button
@@ -111,6 +131,11 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                     </button>
                   </div>
                 </div>
+                {siguiente && (
+                  <p className="cifra text-sm text-marca-oscura">
+                    Lleva {siguiente.cantidad} por {formatoCOP(siguiente.precio)}
+                  </p>
+                )}
                 {excedente && (
                   <p role="alert" className="text-sm font-medium text-peligro">
                     {textoQuedan(excedente.nombre, excedente.disponible)}. Ajusta la cantidad.

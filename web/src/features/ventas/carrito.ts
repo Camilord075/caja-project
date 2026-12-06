@@ -6,6 +6,7 @@
 import { formatoCOP } from '@caja/shared/cop';
 import { claveLineaVenta } from '@caja/shared/esquemas';
 import { esRebajaValida } from '@caja/shared/rebajas';
+import { precioConPromocion, type Promocion, type PrecioPromocion } from '@caja/shared/promociones';
 
 export interface ItemCarrito {
   producto_id: string;
@@ -15,20 +16,24 @@ export interface ItemCarrito {
   /** Precio unitario de rebaja, o null si se cobra el precio establecido. */
   rebaja: number | null;
   cantidad: number;
+  /** Promoción del producto (PROMO-03); solo en la línea a precio establecido. Ausente en carritos anteriores. */
+  promocion?: Promocion | null;
 }
 
 export interface ProductoParaCarrito {
   id: string;
   nombre: string;
   precio: number;
+  promocion?: Promocion | null;
 }
 
 export type AccionCarrito =
-  | { tipo: 'agregar'; producto: ProductoParaCarrito; rebaja?: number | null }
+  | { tipo: 'agregar'; producto: ProductoParaCarrito; rebaja?: number | null; /** Unidades a sumar; por defecto unidadesAlAgregar. */ cantidad?: number }
   | { tipo: 'fijarCantidad'; clave: string; cantidad: number }
   | { tipo: 'quitar'; clave: string }
   | { tipo: 'vaciar' }
-  | { tipo: 'actualizarPrecios'; cambios: { producto_id: string; precio_actual: number }[] };
+  | { tipo: 'actualizarPrecios'; cambios: { producto_id: string; precio_actual: number }[] }
+  | { tipo: 'actualizarPromociones'; cambios: { producto_id: string; promocion: Promocion | null }[] };
 
 export const MAX_CANTIDAD = 999;
 export const carritoInicial: ItemCarrito[] = [];
@@ -44,17 +49,35 @@ export const hayLineasInvalidas = (items: readonly ItemCarrito[]) => items.some(
 /** Nombre visible y accesible de la línea: "Arepa" o "Arepa (rebaja $ 4.000)". */
 export const etiquetaLinea = (i: Pick<ItemCarrito, 'nombre' | 'rebaja'>) => (i.rebaja === null ? i.nombre : `${i.nombre} (rebaja ${formatoCOP(i.rebaja)})`);
 
+/** Unidades que suma un toque: N en un "Lleva N, paga M" activo sin rebaja; si no, 1 (PROMO-04.2, PROMO-04.3). */
+export function unidadesAlAgregar(producto: Pick<ProductoParaCarrito, 'promocion'>, rebaja?: number | null): number {
+  const promo = producto.promocion;
+  return rebaja == null && promo?.activa && promo.tipo === 'lleva_paga' && promo.lleva ? promo.lleva : 1;
+}
+
+/** Precio con promoción de una línea a precio establecido con promoción activa; null en las demás. */
+export function promocionDeLinea(i: ItemCarrito): PrecioPromocion | null {
+  return i.rebaja === null && i.promocion?.activa ? precioConPromocion(i.precio_lista, i.promocion, i.cantidad) : null;
+}
+
+/** Lo que se cobra por la línea: con la combinación más barata si tiene promoción (PROMO-03.1). */
+export const subtotalLinea = (i: ItemCarrito) => promocionDeLinea(i)?.total ?? precioCobrado(i) * i.cantidad;
+
 export function reducirCarrito(items: ItemCarrito[], accion: AccionCarrito): ItemCarrito[] {
   switch (accion.tipo) {
     case 'agregar': {
       const { id, nombre, precio } = accion.producto;
       const rebaja = accion.rebaja ?? null;
       if (rebaja !== null && !esRebajaValida(precio, rebaja)) return items;
+      const nuevas = accion.cantidad ?? unidadesAlAgregar(accion.producto, rebaja);
+      if (nuevas < 1) return items;
+      // La promoción solo va en la línea a precio establecido; se toma la vigente del producto.
+      const promocion = rebaja === null && accion.producto.promocion ? { promocion: accion.producto.promocion } : {};
       const clave = claveLinea({ producto_id: id, rebaja });
       if (items.some((i) => claveLinea(i) === clave)) {
-        return items.map((i) => (claveLinea(i) === clave ? { ...i, cantidad: acotar(i.cantidad + 1) } : i));
+        return items.map((i) => (claveLinea(i) === clave ? { ...i, ...promocion, cantidad: acotar(i.cantidad + nuevas) } : i));
       }
-      return [...items, { producto_id: id, nombre, precio_lista: precio, rebaja, cantidad: 1 }];
+      return [...items, { producto_id: id, nombre, precio_lista: precio, rebaja, cantidad: acotar(nuevas), ...promocion }];
     }
     case 'fijarCantidad':
       return items.map((i) => (claveLinea(i) === accion.clave ? { ...i, cantidad: acotar(accion.cantidad) } : i));
@@ -66,13 +89,28 @@ export function reducirCarrito(items: ItemCarrito[], accion: AccionCarrito): Ite
       const precios = new Map(accion.cambios.map((c) => [c.producto_id, c.precio_actual]));
       return items.map((i) => (precios.has(i.producto_id) ? { ...i, precio_lista: precios.get(i.producto_id)! } : i));
     }
+    case 'actualizarPromociones': {
+      const promos = new Map(accion.cambios.map((c) => [c.producto_id, c.promocion]));
+      let cambio = false;
+      const nuevos = items.map((i) => {
+        if (i.rebaja !== null || !promos.has(i.producto_id)) return i;
+        const promocion = promos.get(i.producto_id) ?? null;
+        if (JSON.stringify(promocion) === JSON.stringify(i.promocion ?? null)) return i;
+        cambio = true;
+        return { ...i, promocion };
+      });
+      return cambio ? nuevos : items;
+    }
   }
 }
 
-export const totalCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + precioCobrado(i) * i.cantidad, 0);
+export const totalCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + subtotalLinea(i), 0);
 export const unidadesCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + i.cantidad, 0);
 /** Valor rebajado: Σ (precio establecido − precio cobrado) × cantidad. */
 export const rebajadoCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + (i.precio_lista - precioCobrado(i)) * i.cantidad, 0);
+/** Descuento por promociones: Σ (cantidad × precio establecido − subtotal) de las líneas con promoción (PROMO-04.6). */
+export const promocionadoCarrito = (items: readonly ItemCarrito[]) =>
+  items.reduce((s, i) => (i.rebaja === null ? s + i.precio_lista * i.cantidad - subtotalLinea(i) : s), 0);
 
 // ---------- Tope por existencias (INV-04) ----------
 /** Unidades de un producto en el carrito, sumando todas sus líneas (precio establecido y rebajas). */
@@ -125,7 +163,8 @@ export function esCarritoValido(valor: unknown): valor is ItemCarrito[] {
         (i.rebaja === null || Number.isSafeInteger(i.rebaja)) &&
         Number.isSafeInteger(i.cantidad) &&
         i.cantidad >= 1 &&
-        i.cantidad <= MAX_CANTIDAD,
+        i.cantidad <= MAX_CANTIDAD &&
+        (i.promocion === undefined || i.promocion === null || (typeof i.promocion === 'object' && typeof i.promocion.tipo === 'string')),
     )
   );
 }

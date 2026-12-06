@@ -759,11 +759,11 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
     - la venta con `subtotal` y la traducción de `PROMOCION_CAMBIO` con su detalle;
     - `GET /v1/ventas/:id` y la exportación con `subtotal` y `promocion`.
 
-- [ ] **T13.05 — Web: promoción en la pantalla de venta y el cobro**
+- [x] **T13.05 — Web: promoción en la pantalla de venta y el cobro**
   - Requisitos: PROMO-03.2..3, PROMO-03.5, PROMO-04.1..6, INV-04
   - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx,CuadriculaProductos.tsx,PanelCarrito.tsx,CobrarModal.tsx,VentaPage.tsx}` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para:
-    - el reducer: un 2x1 agrega 2, la escala recalcula con cada unidad y con `fijarCantidad`, la rebaja va aparte y no cuenta, `actualizarProductos`, y un carrito guardado sin `promocion` se conserva;
+    - el reducer: un 2x1 agrega 2, la escala recalcula con cada unidad y con `fijarCantidad`, la rebaja va aparte y no cuenta, `actualizarPromociones`, y un carrito guardado sin `promocion` se conserva;
     - `totalCarrito`, `promocionadoCarrito` y el tope del 2x1 con 1 unidad (agrega 1 y avisa);
     - la insignia de la tarjeta y su nombre accesible;
     - la línea con promoción (insignia, tachado y armado) y la pista sin paquete;

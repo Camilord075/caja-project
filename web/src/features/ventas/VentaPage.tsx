@@ -37,6 +37,7 @@ export function VentaPage() {
   }, [consulta.data, actualizarExistencias]);
   const avisarTope = (r: ResultadoTope) => {
     if (!r.ok) mostrar('error', r.mensaje);
+    else if (r.aviso) mostrar('error', r.aviso);
   };
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);

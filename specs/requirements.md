@@ -278,7 +278,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### PROMO-02 — Pestaña Promoción del producto
 1. CUANDO el admin o el superadmin abre un producto ya guardado, EL SISTEMA DEBE mostrar dos pestañas, "Datos" y "Promoción". En un producto nuevo, la pestaña Promoción se habilita después de guardarlo.
-2. EL SISTEMA DEBE permitir en la pestaña Promoción crear, editar y quitar la promoción, y activarla o desactivarla con un interruptor, sin perder su configuración al desactivarla.
+2. EL SISTEMA DEBE permitir en la pestaña Promoción crear, editar y quitar la promoción, y activarla o desactivarla con un interruptor, sin perder su configuración al desactivarla. CUANDO el admin guarda o quita la promoción, EL SISTEMA DEBE volver a la lista de productos `[CAMBIO tras revisar la fase 13]`.
 3. EL SISTEMA DEBE mostrar en la pestaña una vista previa de lo que se cobraría por 1 a 6 unidades con la promoción activa, por ejemplo "4 unidades: $53.000 (ahorra $7.000)".
 4. SI un cajero intenta crear, editar, activar, desactivar o quitar una promoción, ENTONCES EL SISTEMA DEBE rechazarlo en el servidor con `SIN_PERMISO`.
 5. EL SISTEMA DEBE marcar en la lista de productos los que tienen promoción activa, con texto ("2x1", "3x2" o "Promo"), no solo con color.

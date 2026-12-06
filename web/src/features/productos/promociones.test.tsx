@@ -20,6 +20,7 @@ function montar(producto: Producto | null, rutas: RutasFalsas = {}, url = produc
     perfil: admin,
     ruta: producto ? '/admin/productos/:id' : '/admin/productos/nuevo',
     url,
+    otras: { '/admin/productos': <h1>Lista de productos</h1> },
     rutas: {
       'GET /productos': () => json(producto ? [producto] : []),
       'GET /productos/categorias': () => json(['Accesorios']),
@@ -75,6 +76,8 @@ describe('pestaña Promoción (PROMO-01, PROMO-02)', () => {
     await waitFor(() => expect(llamadas(fetch, 'PUT /productos/p1/promocion')).toHaveLength(1));
     expect(llamadas(fetch, 'PUT /productos/p1/promocion')[0]!.cuerpo).toEqual({ tipo: 'lleva_paga', lleva: 2, paga: 1, activa: true });
     expect(await screen.findByText('Promoción guardada.')).toBeInTheDocument();
+    // Al guardar se vuelve a la lista de productos.
+    expect(await screen.findByRole('heading', { name: 'Lista de productos' })).toBeInTheDocument();
   });
 
   it('escala: filas, precio por unidad, errores y guardar', async () => {
@@ -115,11 +118,8 @@ describe('pestaña Promoción (PROMO-01, PROMO-02)', () => {
     expect(panel.getByRole('button', { name: 'Agregar fila' })).toBeEnabled();
   });
 
-  it('carga la promoción existente, el interruptor la desactiva y se puede quitar con confirmación', async () => {
-    const { fetch } = montar(pulsera(PROMOS_DE_PRUEBA.pulseras), {
-      'PUT /productos/p1/promocion': (c) => json(c),
-      'DELETE /productos/p1/promocion': () => new Response(null, { status: 204 }),
-    });
+  it('carga la promoción existente y el interruptor la desactiva', async () => {
+    const { fetch } = montar(pulsera(PROMOS_DE_PRUEBA.pulseras), { 'PUT /productos/p1/promocion': (c) => json(c) });
     const panel = within(await screen.findByRole('tabpanel', { name: 'Promoción' }));
     expect(panel.getByLabelText('Precio total de la fila 2')).toHaveValue('38.000');
     const interruptor = panel.getByRole('switch', { name: 'Promoción activa' });
@@ -128,11 +128,17 @@ describe('pestaña Promoción (PROMO-01, PROMO-02)', () => {
     expect(interruptor).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(panel.getByRole('button', { name: 'Guardar promoción' }));
     await waitFor(() => expect(llamadas(fetch, 'PUT /productos/p1/promocion')[0]!.cuerpo).toMatchObject({ activa: false }));
+    expect(await screen.findByRole('heading', { name: 'Lista de productos' })).toBeInTheDocument();
+  });
 
+  it('se quita con confirmación y vuelve a la lista', async () => {
+    const { fetch } = montar(pulsera(PROMOS_DE_PRUEBA.pulseras), { 'DELETE /productos/p1/promocion': () => new Response(null, { status: 204 }) });
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Promoción' }));
     await userEvent.click(panel.getByRole('button', { name: 'Quitar promoción' }));
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Quitar promoción' })).getByRole('button', { name: 'Quitar' }));
     await waitFor(() => expect(llamadas(fetch, 'DELETE /productos/p1/promocion')).toHaveLength(1));
     expect(await screen.findByText('Promoción quitada.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lista de productos' })).toBeInTheDocument();
   });
 
   it('el error del servidor se muestra', async () => {

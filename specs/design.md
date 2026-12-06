@@ -1699,7 +1699,7 @@ Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en e
   - Interruptor "Promoción activa" (`role="switch"`).
   - **Vista previa** (PROMO-02.3): tabla de 1 a 6 unidades con total, armado y ahorro, calculada con `precioConPromocion`.
   - "Guardar" (deshabilitado mientras haya errores) y "Quitar promoción" con confirmación.
-  - Al guardar, invalida las consultas de productos (lista y venta).
+  - Al guardar o quitar, invalida las consultas de productos (lista y venta) y vuelve a la lista de productos, igual que al guardar los datos `[CAMBIO tras revisar la fase 13]`.
 - **Lista de productos:** insignia "2x1", "3x2" o "Promo" en los que tienen promoción activa (PROMO-02.5).
 - **Formulario Datos:** si guardar el precio devuelve `PROMOCION_INVALIDA`, muestra "La promoción tiene filas que quedarían más caras que el precio nuevo: ajústalas primero" con enlace a la pestaña Promoción.
 - **`DetalleVenta`:** las líneas con `promocion` muestran la insignia "Promo", el subtotal, el total a precio establecido tachado y el armado guardado.

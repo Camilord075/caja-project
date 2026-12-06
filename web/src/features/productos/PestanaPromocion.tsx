@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { formatoCOP } from '@caja/shared/cop';
 import {
   CANTIDAD_ESCALA_MAX,
@@ -43,6 +44,7 @@ export function PestanaPromocion({ producto }: { producto: Producto }) {
   const { cliente } = useSesion();
   const qc = useQueryClient();
   const { mostrar } = useAvisos();
+  const navegar = useNavigate();
   const inicial = producto.promocion;
   const siguiente = useRef((inicial?.escala?.length ?? 1) + 1);
   const idActiva = useId();
@@ -103,6 +105,8 @@ export function PestanaPromocion({ producto }: { producto: Producto }) {
       setError(null);
       mostrar('exito', 'Promoción guardada.');
       void qc.invalidateQueries({ queryKey: claves.todos });
+      // Igual que al guardar los datos: se vuelve a la lista de productos.
+      navegar('/admin/productos');
     },
     onError: (e) => setError(mensajeDeError(e)),
   });
@@ -111,12 +115,9 @@ export function PestanaPromocion({ producto }: { producto: Producto }) {
     mutationFn: () => apiProductos.quitarPromocion(cliente, producto.id),
     onSuccess: () => {
       setConfirmarQuitar(false);
-      setError(null);
-      setTipo(null);
-      setFilas([{ clave: siguiente.current++, cantidad: null, precio: null }]);
-      setActiva(true);
       mostrar('exito', 'Promoción quitada.');
       void qc.invalidateQueries({ queryKey: claves.todos });
+      navegar('/admin/productos');
     },
     onError: (e) => {
       setConfirmarQuitar(false);

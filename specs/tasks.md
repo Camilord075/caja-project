@@ -798,3 +798,8 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
     - la guía trae los pasos para verificar a mano cada caso (pulseras 1 a 6, 2x1 con y sin existencias, rebaja junto a promoción, promoción cambiada durante el cobro, tablero, Excel y auditoría);
     - `reinicio-datos.md` menciona las promociones entre lo que se borra.
 
+- [x] **T13.09 — Volver a la lista al guardar o quitar la promoción** (pedido tras revisar la fase 13)
+  - Requisitos: PROMO-02.2
+  - Archivos: `web/src/features/productos/PestanaPromocion.tsx`, sus pruebas, `specs/verificacion-promociones.md`
+  - Terminado cuando: hay pruebas que pasan para volver a la lista de productos después de guardar (también al desactivar) y de quitar la promoción, con su aviso; pasan `npm run verificar` y el E2E de promociones.
+

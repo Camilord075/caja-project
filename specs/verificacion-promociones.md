@@ -28,16 +28,14 @@ Sigue estos pasos en el celular y en el computador. Cada uno dice qué debes ver
 6. **Cantidad repetida:** escribe la misma cantidad en dos filas.
    **Debes ver:** "Esa cantidad ya está en otra fila." Corrígela.
 7. **Guarda:** toca **Guardar promoción**.
-   **Debes ver:** "Promoción guardada."
-8. **Lista de productos:** vuelve a **Productos**.
-   **Debes ver:** la insignia **Promo** en la pulsera.
+   **Debes ver:** "Promoción guardada." y vuelves a la lista de productos, con la insignia **Promo** en la pulsera.
 
 ## 2. Configurar un 2x1 (PROMO-01.1)
 
 1. **Elige el atajo:** en "Gorra" → **Promoción**, toca **Lleva N, paga M** y luego **2x1**.
    **Debes ver:** Lleva = 2, Paga = 1 y la vista previa con 2 = $15.000 y 3 = $30.000.
 2. **Guarda:** toca **Guardar promoción**.
-   **Debes ver:** en la lista, la insignia **2x1**.
+   **Debes ver:** vuelves a la lista, con la insignia **2x1** en la gorra.
 
 ## 3. Vender con la escala (PROMO-03, PROMO-04)
 
@@ -87,7 +85,7 @@ Sigue estos pasos en el celular y en el computador. Cada uno dice qué debes ver
 ## 9. Quitar y permisos (PROMO-02)
 
 1. **Quitar:** en la gorra, toca **Quitar promoción** y confirma.
-   **Debes ver:** "Promoción quitada."; la insignia desaparece de la lista y de la tarjeta de Venta.
+   **Debes ver:** "Promoción quitada." y vuelves a la lista; la insignia desaparece de la lista y de la tarjeta de Venta.
 2. **Permisos:** como cajero, la pestaña **Productos** no aparece. Las promociones solo se configuran como admin o superadmin.
 
 ## 10. Tablero, Excel y auditoría (PROMO-05, PROMO-02.6)

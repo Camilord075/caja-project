@@ -1695,7 +1695,7 @@ Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en e
 - **`PestanaPromocion`** (nueva, `features/productos/PestanaPromocion.tsx`):
   - Sin promoción: dos botones, "Lleva N, paga M" y "Precio por cantidad".
   - **Lleva N, paga M:** atajos "2x1" y "3x2" y dos campos numéricos (N 2–10, M 1–N−1).
-  - **Precio por cantidad:** la fila "1 unidad = precio establecido" fija, filas editables (cantidad y `CampoMonto` precio total), "Agregar fila" (máximo 10) y quitar fila. Cada fila muestra su precio por unidad ("$ 12.667 c/u") y el error en línea si no cumple PROMO-01.2, con el máximo.
+  - **Precio por cantidad:** la fila "1 unidad = precio establecido" fija, filas editables (cantidad y `CampoMonto` precio total), "Agregar fila" (máximo 10) y quitar fila. Un solo encabezado visible ("Cantidad", "Precio total") sobre una grilla fija (`5.5rem · 1fr · 44 px`); las etiquetas por fila ("Cantidad de la fila N") quedan solo para lectores de pantalla (`Campo` con `etiquetaOculta`), así no se parten en dos líneas y las columnas quedan alineadas `[CAMBIO tras revisar la fase 13]`. Cada fila muestra su precio por unidad ("$ 12.667 c/u") y el error en línea si no cumple PROMO-01.2, con el máximo.
   - Interruptor "Promoción activa" (`role="switch"`).
   - **Vista previa** (PROMO-02.3): tabla de 1 a 6 unidades con total, armado y ahorro, calculada con `precioConPromocion`.
   - "Guardar" (deshabilitado mientras haya errores) y "Quitar promoción" con confirmación.

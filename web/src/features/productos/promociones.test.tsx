@@ -107,7 +107,21 @@ describe('pestaña Promoción (PROMO-01, PROMO-02)', () => {
     });
   });
 
-  it('máximo 10 filas y se pueden quitar', async () => {
+  it('la escala tiene un solo encabezado visible y cada campo conserva su nombre completo', async () => {
+    montar(pulsera());
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Promoción' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Precio por cantidad' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Agregar fila' }));
+    const encabezado = panel.getByTestId('encabezado-escala');
+    expect(encabezado.textContent).toBe('CantidadPrecio total');
+    // Las etiquetas por fila quedan solo para lectores de pantalla: no se parten en dos líneas.
+    for (const nombre of ['Cantidad de la fila 1', 'Precio total de la fila 1', 'Cantidad de la fila 2']) {
+      expect(panel.getByText(nombre)).toHaveClass('sr-only');
+      expect(panel.getByLabelText(nombre)).toBeInTheDocument();
+    }
+  });
+
+    it('máximo 10 filas y se pueden quitar', async () => {
     montar(pulsera());
     const panel = within(await screen.findByRole('tabpanel', { name: 'Promoción' }));
     await userEvent.click(panel.getByRole('button', { name: 'Precio por cantidad' }));

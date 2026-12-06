@@ -33,6 +33,19 @@ test('promociones configuradas por el admin y aplicadas en la venta', async ({ p
   await panel.getByRole('button', { name: 'Agregar fila' }).click();
   await panel.getByLabel('Cantidad de la fila 2').fill('3');
   await panel.getByLabel('Precio total de la fila 2').fill('38000');
+  // Las filas de la escala quedan alineadas: cantidad, precio y quitar empiezan a la misma altura y con la misma altura.
+  for (const fila of [1, 2]) {
+    const cajas = await Promise.all(
+      [panel.getByLabel(`Cantidad de la fila ${fila}`), panel.getByLabel(`Precio total de la fila ${fila}`), panel.getByRole('button', { name: `Quitar fila ${fila}` })].map((l) =>
+        l.boundingBox(),
+      ),
+    );
+    expect(new Set(cajas.map((c) => Math.round(c!.y))).size, `fila ${fila}`).toBe(1);
+    expect(new Set(cajas.map((c) => Math.round(c!.height))).size, `fila ${fila}`).toBe(1);
+    // Nada se sale del panel en celular.
+    const panelCaja = (await panel.boundingBox())!;
+    expect(cajas.every((c) => c!.x + c!.width <= panelCaja.x + panelCaja.width + 0.5)).toBe(true);
+  }
   const previa = panel.getByRole('table', { name: 'Vista previa' });
   expect(n(await previa.getByRole('row').nth(4).textContent())).toContain('$ 53.000');
   await panel.getByRole('button', { name: 'Guardar promoción' }).click();

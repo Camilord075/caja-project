@@ -803,3 +803,8 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
   - Archivos: `web/src/features/productos/PestanaPromocion.tsx`, sus pruebas, `specs/verificacion-promociones.md`
   - Terminado cuando: hay pruebas que pasan para volver a la lista de productos después de guardar (también al desactivar) y de quitar la promoción, con su aviso; pasan `npm run verificar` y el E2E de promociones.
 
+- [x] **T13.10 — Filas de la escala alineadas en celular y escritorio** (pedido tras desplegar la fase 13)
+  - Requisitos: PROMO-01.1, NFR-05
+  - Archivos: `web/src/components/Campo.tsx` (`etiquetaOculta`), `web/src/features/productos/PestanaPromocion.tsx`, sus pruebas, `e2e/promociones.spec.ts`
+  - Terminado cuando: hay pruebas que pasan para el encabezado único y los nombres accesibles por fila; el E2E mide en móvil y escritorio que cantidad, precio y quitar quedan a la misma altura, con la misma altura y dentro del panel.
+

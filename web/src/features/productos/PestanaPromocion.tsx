@@ -30,6 +30,8 @@ interface Fila {
 }
 
 const UNIDADES_VISTA_PREVIA = [1, 2, 3, 4, 5, 6];
+/** Columnas de la escala: cantidad, precio total y quitar (44 px). */
+const GRILLA_ESCALA = 'grid grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] gap-2';
 const ATAJOS = [
   { texto: '2x1', lleva: 2, paga: 1 },
   { texto: '3x2', lleva: 3, paga: 2 },
@@ -177,14 +179,27 @@ export function PestanaPromocion({ producto }: { producto: Producto }) {
       {tipo === 'escala' && (
         <div className="flex flex-col gap-3">
           <p className="cifra text-sm text-texto-suave">1 unidad · {formatoCOP(precio)} (precio del producto)</p>
+          {/* Un solo encabezado visible; cada campo conserva su nombre completo para lectores de pantalla.
+              La misma grilla en encabezado y filas mantiene las columnas alineadas en celular y escritorio. */}
+          <div data-testid="encabezado-escala" aria-hidden="true" className={`${GRILLA_ESCALA} text-sm font-medium text-texto-suave`}>
+            <span>Cantidad</span>
+            <span>Precio total</span>
+          </div>
           {filas.map((f, k) => {
             const e = erroresFila[k]!;
             const porUnidad = f.cantidad !== null && f.precio !== null && !e.cantidad && !e.precio ? Math.round(f.precio / f.cantidad) : null;
             return (
-              <div key={f.clave} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-start gap-2">
-                <CampoMonto etiqueta={`Cantidad de la fila ${k + 1}`} valor={f.cantidad} alCambiar={(cantidad) => cambiarFila(f.clave, { cantidad })} error={e.cantidad} />
+              <div key={f.clave} className={`${GRILLA_ESCALA} items-start`}>
+                <CampoMonto
+                  etiqueta={`Cantidad de la fila ${k + 1}`}
+                  etiquetaOculta
+                  valor={f.cantidad}
+                  alCambiar={(cantidad) => cambiarFila(f.clave, { cantidad })}
+                  error={e.cantidad}
+                />
                 <CampoMonto
                   etiqueta={`Precio total de la fila ${k + 1}`}
+                  etiquetaOculta
                   valor={f.precio}
                   alCambiar={(p) => cambiarFila(f.clave, { precio: p })}
                   error={e.precio}
@@ -192,7 +207,7 @@ export function PestanaPromocion({ producto }: { producto: Producto }) {
                 />
                 <Boton
                   variante="fantasma"
-                  className="mt-6"
+                  className="size-11 px-0!"
                   aria-label={`Quitar fila ${k + 1}`}
                   disabled={filas.length === 1}
                   onClick={() => setFilas((fs) => fs.filter((x) => x.clave !== f.clave))}

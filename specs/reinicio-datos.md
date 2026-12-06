@@ -7,7 +7,7 @@ El workflow **Reiniciar datos de producción** borra los datos de operación y d
 | Ventas, ítems y pagos | Perfiles (nombre, rol, estado) |
 | Turnos | Usuarios y contraseñas |
 | Egresos, ingresos y devoluciones | **Toda la auditoría** |
-| Productos y su inventario | La configuración de la app y de los buckets |
+| Productos, su inventario y sus promociones | La configuración de la app y de los buckets |
 | Fotos de productos y recibos | |
 
 Al terminar:
@@ -56,7 +56,7 @@ En GitHub, entra al repositorio **caja-project → Settings**.
 
 1. **Auditoría (admin):** el primer registro dice **"Reinicio completo de datos por @tu-usuario · N ventas, N productos, N turnos, … borrados"**. Los registros anteriores siguen ahí.
 2. **Tablero:** con el rango "Este mes", todo en $0 y sin ventas.
-3. **Productos e Inventario:** las listas están vacías.
+3. **Productos e Inventario:** las listas están vacías y no queda ninguna promoción.
 4. **Usuarios (superadmin):** los mismos usuarios, roles y estados de antes. Todos entran con su contraseña de siempre.
 5. **Turnos:** el historial está vacío. Un cajero que entra ve **Abrir turno**.
 

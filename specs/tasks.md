@@ -789,7 +789,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
     - las columnas "Total línea", "Promoción" y "Descuento promoción" del Excel;
     - los textos de `promocion_cambiada` (creada, editada, desactivada, quitada).
 
-- [ ] **T13.08 — E2E, cierre de calidad y guía de verificación manual**
+- [x] **T13.08 — E2E, cierre de calidad y guía de verificación manual**
   - Requisitos: todos los de la fase
   - Archivos: `e2e/promociones.spec.ts`, `e2e/ayudas.ts`, `specs/verificacion-promociones.md`, `specs/reinicio-datos.md`
   - Terminado cuando:

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CASOS_PROMOCION,
@@ -118,5 +120,15 @@ describe('validez (PROMO-01.2)', () => {
     expect(esPromocionValida(15000, { ...dosPorUno, lleva: 11, paga: 1 })).toBe(false);
     expect(esPromocionValida(15000, { ...dosPorUno, lleva: 2, paga: 2 })).toBe(false);
     expect(esPromocionValida(15000, { ...dosPorUno, lleva: 2, paga: 0 })).toBe(false);
+  });
+});
+
+describe('la tabla de casos también corre en pgTAP', () => {
+  it('16_promociones.test.sql tiene cada caso', () => {
+    const sql = readFileSync(join(__dirname, '../../supabase/tests/16_promociones.test.sql'), 'utf8');
+    for (const [promo, precio, cantidad, total, armado] of CASOS_PROMOCION) {
+      const fila = `('${promo}', ${precio}, ${cantidad}, ${total}, '${JSON.stringify(armado)}')`;
+      expect(sql, fila).toContain(fila);
+    }
   });
 });

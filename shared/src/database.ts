@@ -161,6 +161,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"promociones": {
+                  Row: {
+                    "activa": boolean,"actualizada_en": string,"actualizada_por": string | null,"escala": Json | null,"lleva": number | null,"paga": number | null,"producto_id": string,"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activa"?: boolean,"actualizada_en"?: string,"actualizada_por"?: string | null,"escala"?: Json | null,"lleva"?: number | null,"paga"?: number | null,"producto_id": string,"tipo": string
+                  }
+                  Update: {
+                    "activa"?: boolean,"actualizada_en"?: string,"actualizada_por"?: string | null,"escala"?: Json | null,"lleva"?: number | null,"paga"?: number | null,"producto_id"?: string,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "promociones_actualizada_por_fkey"
+      columns: ["actualizada_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "promociones_producto_id_fkey"
+      columns: ["producto_id"]
+isOneToOne: true
+      referencedRelation: "productos"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"turnos": {
                   Row: {
                     "abierto_en": string,"base": number,"cerrado_en": string | null,"diferencia": number | null,"efectivo_contado": number | null,"efectivo_esperado": number | null,"estado": Database["public"]['Enums']["estado_turno"],"id": string,"usuario_id": string
@@ -346,6 +372,26 @@ isOneToOne: false
                            },
 "contar_pendientes":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"guardar_promocion":
+{ Args: { "p_activa": boolean,"p_escala": Json,"p_lleva": number,"p_paga": number,"p_producto_id": string,"p_tipo": string }; Returns: {
+              "activa": boolean,
+"actualizada_en": string,
+"actualizada_por": string | null,
+"escala": Json | null,
+"lleva": number | null,
+"paga": number | null,
+"producto_id": string,
+"tipo": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "promociones"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"quitar_promocion":
+{ Args: { "p_producto_id": string }; Returns: undefined
                            },
 "registrar_entrada":
 { Args: { "p_cantidad": number,"p_nota"?: string,"p_producto_id": string }; Returns: Json

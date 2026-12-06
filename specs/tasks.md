@@ -726,7 +726,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
 
     (`Producto.promocion` entra en T13.04, junto con la API, para que cada commit compile.)
 
-- [ ] **T13.02 — Migración: tabla, funciones de promoción y trigger del precio**
+- [x] **T13.02 — Migración: tabla, funciones de promoción y trigger del precio**
   - Requisitos: PROMO-01, PROMO-02.2, PROMO-02.4, PROMO-02.6, PROMO-03.1, AUD-01, NFR-13
   - Archivos: `supabase/migrations/20261201001200_promociones.sql`, `supabase/tests/16_promociones.test.sql`, `supabase/tests/15_reinicio.test.sql`, `supabase/tests/_ayudas.psql`, `shared/src/database.ts`
   - Terminado cuando: hay pgTAP que pasa para:

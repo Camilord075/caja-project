@@ -89,4 +89,16 @@ returns uuid language sql as $$
   insert into public.turnos (usuario_id, base) values (p_usuario, p_base) returning id
 $$;
 
+-- Fila de promoción sin guardar, para probar el cálculo (§18.2). Mismos ejemplos que PROMOS_DE_PRUEBA (shared/promociones.ts).
+create or replace function pruebas.promo(p_nombre text) returns public.promociones language sql as $$
+  select row(null, x.tipo, x.lleva, x.paga, x.escala, x.activa, now(), null)::public.promociones
+    from (values
+      ('pulseras',   'escala',     null::integer, null::integer, '[{"cantidad":2,"precio":28000},{"cantidad":3,"precio":38000}]'::jsonb, true),
+      ('dosPorUno',  'lleva_paga', 2, 1, null, true),
+      ('tresPorDos', 'lleva_paga', 3, 2, null, true),
+      ('inactiva',   'escala',     null, null, '[{"cantidad":2,"precio":28000}]'::jsonb, false)
+    ) as x(nombre, tipo, lleva, paga, escala, activa)
+   where x.nombre = p_nombre
+$$;
+
 grant execute on all functions in schema pruebas to anon, authenticated, service_role;

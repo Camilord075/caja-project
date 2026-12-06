@@ -209,14 +209,14 @@ isOneToOne: false
                   ]
                 },"venta_items": {
                   Row: {
-                    "cantidad": number,"id": string,"nombre_producto": string,"precio_lista": number,"precio_unitario": number,"producto_id": string,"subtotal": number,"venta_id": string
+                    "cantidad": number,"id": string,"nombre_producto": string,"precio_lista": number,"precio_unitario": number,"producto_id": string,"promocion": Json | null,"subtotal": number,"venta_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cantidad": number,"id"?: string,"nombre_producto": string,"precio_lista": number,"precio_unitario": number,"producto_id": string,"subtotal": number,"venta_id": string
+                    "cantidad": number,"id"?: string,"nombre_producto": string,"precio_lista": number,"precio_unitario": number,"producto_id": string,"promocion"?: Json | null,"subtotal": number,"venta_id": string
                   }
                   Update: {
-                    "cantidad"?: number,"id"?: string,"nombre_producto"?: string,"precio_lista"?: number,"precio_unitario"?: number,"producto_id"?: string,"subtotal"?: number,"venta_id"?: string
+                    "cantidad"?: number,"id"?: string,"nombre_producto"?: string,"precio_lista"?: number,"precio_unitario"?: number,"producto_id"?: string,"promocion"?: Json | null,"subtotal"?: number,"venta_id"?: string
                   }
                   Relationships: [
                     {

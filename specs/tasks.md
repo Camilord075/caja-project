@@ -737,7 +737,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
     - `interno.precio_con_promocion` con los mismos casos de `CASOS_PROMOCION` (una prueba de `shared` comprueba que el archivo pgTAP los trae todos);
     - `interno.reiniciar_datos` vacía y cuenta `promociones`.
 
-- [ ] **T13.03 — Migración: venta con promoción y tablero**
+- [x] **T13.03 — Migración: venta con promoción y tablero**
   - Requisitos: PROMO-03.2..6, PROMO-05.1..3, VENTA-04.3, REP-02.6
   - Archivos: `supabase/migrations/20261201001200_promociones.sql`, `supabase/tests/16_promociones.test.sql`, `shared/src/database.ts`
   - Terminado cuando: hay pgTAP que pasa para:

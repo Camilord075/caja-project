@@ -2,11 +2,18 @@
  * Exportación a Excel en el navegador (REP-04, design.md §8.8). exceljs se carga con import() dinámico
  * desde ExportarPage, así que queda en un chunk aparte (NFR-08.2).
  */
+import { describirArmado, type PartidaArmado, type Promocion } from '@caja/shared/promociones';
 import ExcelJS from 'exceljs';
 import type { ClienteApi } from '../../lib/api';
 import type { Rango } from '../../lib/fechas';
 
 type Tipo = 'texto' | 'numero' | 'moneda';
+/** Armado de la promoción guardada en la línea (venta_items.promocion), o vacío. */
+function textoPromocion(v: unknown): string {
+  const p = v as (Pick<Promocion, 'tipo' | 'lleva' | 'paga'> & { armado?: PartidaArmado[] }) | null | undefined;
+  return p?.armado ? describirArmado(p, p.armado) : '';
+}
+
 interface Columna {
   clave: string;
   titulo: string;
@@ -47,7 +54,16 @@ export const HOJAS: Record<Tabla, { nombre: string; columnas: Columna[] }> = {
       { clave: 'precio_unitario', titulo: 'Precio cobrado', tipo: 'moneda', ancho: 15 },
       // REP-04.5: rebaja por unidad
       { clave: 'rebaja', titulo: 'Rebaja', tipo: 'moneda', ancho: 12, valor: (f) => Number(f.precio_lista) - Number(f.precio_unitario) },
-      { clave: 'subtotal', titulo: 'Subtotal', tipo: 'moneda', ancho: 14 },
+      { clave: 'subtotal', titulo: 'Total línea', tipo: 'moneda', ancho: 14 },
+      // PROMO-05.4: cómo se armó el precio y lo que se descontó en la línea.
+      { clave: 'promocion', titulo: 'Promoción', ancho: 34, valor: (f) => textoPromocion(f.promocion) },
+      {
+        clave: 'descuento_promocion',
+        titulo: 'Descuento promoción',
+        tipo: 'moneda',
+        ancho: 18,
+        valor: (f) => (f.promocion ? Number(f.cantidad) * Number(f.precio_lista) - Number(f.subtotal) : 0),
+      },
       { clave: 'estado_venta', titulo: 'Estado de la venta', ancho: 22 },
     ],
   },

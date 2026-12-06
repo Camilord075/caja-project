@@ -1,3 +1,4 @@
+import { etiquetaPromocion, type Promocion } from '@caja/shared/promociones';
 import { formatoCOP } from '@caja/shared/cop';
 
 /** Acciones registradas en la auditoría (design.md §2.3) con su nombre para el filtro. */
@@ -20,6 +21,7 @@ export const ACCIONES: Record<string, string> = {
   venta_con_rebaja: 'Venta con rebaja',
   inventario_entrada: 'Entrada de inventario',
   inventario_ajuste: 'Ajuste de inventario',
+  promocion_cambiada: 'Promoción cambiada',
   datos_reiniciados: 'Reinicio completo de datos',
   turno_recalculado: 'Turno recalculado',
 };
@@ -34,6 +36,23 @@ const nota = (v: unknown) => (typeof v === 'string' && v ? ` · ${v}` : '');
 const cuenta = (n: unknown, uno: string, varios: string) => `${Number(n) || 0} ${Number(n) === 1 ? uno : varios}`;
 
 /** "120 ventas, 8 productos, 15 turnos, 1 movimiento de caja y 400 movimientos de inventario" (NFR-13.10). */
+/** PROMO-02.6: "2x1", "2 por $ 28.000, 3 por $ 38.000"; sin estado. */
+function resumenPromocion(p: Promocion): string {
+  if (p.tipo === 'lleva_paga') return etiquetaPromocion(0, { ...p, activa: true }) ?? '';
+  return (p.escala ?? []).map((f) => `${f.cantidad} por ${formatoCOP(f.precio)}`).join(', ');
+}
+
+function cambioPromocion(d: Detalle): string {
+  const antes = (d.anterior ?? null) as Promocion | null;
+  const despues = (d.nueva ?? null) as Promocion | null;
+  const conEstado = (p: Promocion | null) => (p ? `${resumenPromocion(p)} (${p.activa ? 'activa' : 'inactiva'})` : 'sin promoción');
+  // Solo se prendió o apagó.
+  if (antes && despues && resumenPromocion(antes) === resumenPromocion(despues) && antes.activa !== despues.activa) {
+    return `${resumenPromocion(despues)} ${despues.activa ? 'activada' : 'desactivada'}`;
+  }
+  return `${conEstado(antes)} → ${conEstado(despues)}`;
+}
+
 function borrados(v: unknown): string {
   const b = (v ?? {}) as Detalle;
   const partes = [
@@ -42,6 +61,8 @@ function borrados(v: unknown): string {
     cuenta(b.turnos, 'turno', 'turnos'),
     cuenta(b.movimientos, 'movimiento de caja', 'movimientos de caja'),
     cuenta(b.inventario_movimientos, 'movimiento de inventario', 'movimientos de inventario'),
+    // Los reinicios desde PROMO (§18.3) también cuentan las promociones.
+    ...(b.promociones === undefined ? [] : [cuenta(b.promociones, 'promoción', 'promociones')]),
   ];
   return `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
 }
@@ -131,6 +152,8 @@ export function describirAuditoria(accion: string, d: Detalle): string {
       return `Entrada de inventario · ${texto(d.nombre)}: ${conSigno(d.cantidad)} (${String(d.antes)} → ${String(d.despues)})${nota(d.nota)}`;
     case 'inventario_ajuste':
       return `Ajuste de inventario · ${texto(d.nombre)}: ${String(d.antes)} → ${String(d.despues)} (${conSigno(d.diferencia)})${nota(d.motivo)}`;
+    case 'promocion_cambiada':
+      return `Promoción de «${texto(d.nombre)}»: ${cambioPromocion(d)}`;
     case 'datos_reiniciados':
       return `Reinicio completo de datos por @${texto(d.ejecutado_por)} · ${borrados(d.borrados)} borrados${nota(d.corrida)}`;
     case 'turno_recalculado':

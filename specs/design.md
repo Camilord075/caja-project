@@ -1704,7 +1704,7 @@ Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en e
 - **Formulario Datos:** si guardar el precio devuelve `PROMOCION_INVALIDA`, muestra "La promoción tiene filas que quedarían más caras que el precio nuevo: ajústalas primero" con enlace a la pestaña Promoción.
 - **`DetalleVenta`:** las líneas con `promocion` muestran la insignia "Promo", el subtotal, el total a precio establecido tachado y el armado guardado.
 - **Tablero:** indicador "Promociones" con `$X` y "N unidades", junto al de rebajas.
-- **Exportar:** la hoja Ítems suma "Total línea" (`subtotal`), "Promoción" (`describirArmado` de la copia guardada) y "Descuento promoción".
+- **Exportar:** en la hoja Ítems, la columna "Subtotal" pasa a llamarse "Total línea" (`subtotal`), y se suman "Promoción" (`describirArmado` de la copia guardada) y "Descuento promoción".
 - **Auditoría:** `ACCIONES.promocion_cambiada = 'Promoción cambiada'`. `describirAuditoria` arma "Pulsera · sin promoción → 2 por $ 28.000, 3 por $ 38.000 (activa)" o "Pulsera · 2x1 desactivada".
 
 ### 18.7 Pruebas

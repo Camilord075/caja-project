@@ -18,6 +18,7 @@ const tablero = {
   egresos: { aprobados: { num: 1, valor: 2000 }, pendientes: { num: 1, valor: 500 }, rechazados: { num: 0, valor: 0 } },
   ingresos: { num: 1, valor: 10000 },
   rebajas: { unidades: 4, valor: 5000 },
+  promociones: { unidades: 0, valor: 0 },
 };
 const n = (s: string | null | undefined) => (s ?? '').replace(/\u00a0/g, ' ');
 

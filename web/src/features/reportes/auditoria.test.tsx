@@ -35,6 +35,12 @@ const ejemplos: Record<string, Record<string, unknown>> = {
   inventario_entrada: { nombre: 'Arepa', cantidad: 10, antes: 5, despues: 15, nota: 'Compra' },
   inventario_ajuste: { nombre: 'Arepa', antes: 15, despues: 12, diferencia: -3, motivo: 'Conteo físico' },
   datos_reiniciados: { ejecutado_por: 'camilo', corrida: 'https://x', borrados: { ventas: 1, productos: 2, turnos: 1, movimientos: 0, inventario_movimientos: 3 } },
+  promocion_cambiada: {
+    nombre: 'Pulsera',
+    precio: 15000,
+    anterior: null,
+    nueva: { tipo: 'escala', lleva: null, paga: null, escala: [{ cantidad: 2, precio: 28000 }, { cantidad: 3, precio: 38000 }], activa: true },
+  },
   turno_recalculado: { esperado_antes: 62000, esperado_despues: 65000, diferencia_antes: -1000, diferencia_despues: -4000 },
 };
 
@@ -56,6 +62,7 @@ describe('textos de auditoría (AUD-03)', () => {
     ['turno_recalculado', 'Recalculó el turno: esperado de $ 62.000 a $ 65.000; diferencia de -$ 1.000 a -$ 4.000'],
     ['producto_actualizado', 'Actualizó un producto: activo: sí → no · categoría: Comida → Postres'],
     ['inventario_entrada', 'Entrada de inventario · Arepa: +10 (5 → 15) · Compra'],
+    ['promocion_cambiada', 'Promoción de «Pulsera»: sin promoción → 2 por $ 28.000, 3 por $ 38.000 (activa)'],
     ['inventario_ajuste', 'Ajuste de inventario · Arepa: 15 → 12 (−3) · Conteo físico'],
     ['venta_con_rebaja', 'Venta #31 con rebaja · Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %) · Tinto ×1 a $ 2.900 (antes $ 3.000, −3,3 %)'],
   ])('%s', (accion, texto) => {
@@ -123,3 +130,24 @@ describe('AuditoriaPage', () => {
     });
   });
 });
+
+describe('textos de promociones (PROMO-02.6)', () => {
+  const dosPorUno = { tipo: 'lleva_paga', lleva: 2, paga: 1, escala: null, activa: true };
+  it.each([
+    [{ anterior: dosPorUno, nueva: { ...dosPorUno, activa: false } }, 'Promoción de «Gorra»: 2x1 desactivada'],
+    [{ anterior: { ...dosPorUno, activa: false }, nueva: dosPorUno }, 'Promoción de «Gorra»: 2x1 activada'],
+    [{ anterior: dosPorUno, nueva: null }, 'Promoción de «Gorra»: 2x1 (activa) → sin promoción'],
+    [{ anterior: dosPorUno, nueva: { ...dosPorUno, lleva: 3, paga: 2 } }, 'Promoción de «Gorra»: 2x1 (activa) → 3x2 (activa)'],
+  ])('%#', (cambio, esperado) => {
+    expect(n(describirAuditoria('promocion_cambiada', { nombre: 'Gorra', precio: 15000, ...cambio }))).toBe(esperado);
+  });
+});
+
+it('el reinicio cuenta las promociones cuando vienen en el detalle (§18.3)', () => {
+  const texto = describirAuditoria('datos_reiniciados', {
+    ejecutado_por: 'camilo', corrida: 'https://x',
+    borrados: { ventas: 1, productos: 2, turnos: 1, movimientos: 0, inventario_movimientos: 3, promociones: 1 },
+  });
+  expect(texto).toContain('3 movimientos de inventario y 1 promoción borrados');
+});
+

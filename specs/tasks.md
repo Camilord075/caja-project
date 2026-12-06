@@ -780,7 +780,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
     - la insignia en la lista de productos;
     - el aviso con enlace cuando el precio nuevo choca con la escala.
 
-- [ ] **T13.07 — Web: detalle de venta, tablero, exportación y auditoría**
+- [x] **T13.07 — Web: detalle de venta, tablero, exportación y auditoría**
   - Requisitos: PROMO-04.7, PROMO-05.3..4, PROMO-02.6
   - Archivos: `web/src/features/ventas/DetalleVenta.tsx`, `web/src/features/reportes/{TableroPage.tsx,exportar.ts,textosAuditoria.ts}`, sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { formatoCOP } from '@caja/shared/cop';
+import { describirArmado } from '@caja/shared/promociones';
 import type { Pago, Venta, VentaItem } from '@caja/shared/tipos';
 import { ErrorCarga } from '../../components/ErrorCarga';
 import { Cargando, Insignia } from '../../components/Estados';
@@ -37,11 +38,19 @@ export function DetalleVenta({ ventaId, numero, mostrarPagos = false, alCerrar }
                   <span className="flex items-center gap-2 font-medium">
                     {i.nombre_producto}
                     {i.precio_unitario < i.precio_lista && <Insignia tono="marca">Rebaja</Insignia>}
+                    {i.promocion && <Insignia tono="marca">Promo</Insignia>}
                   </span>
                   <span className="cifra flex flex-wrap items-baseline gap-x-1.5 text-sm text-texto-suave">
+                    {/* PROMO-04.7: la línea con promoción muestra cómo se armó y el total a precio establecido tachado. */}
                     <span>
-                      {i.cantidad} × {formatoCOP(i.precio_unitario)}
+                      {i.cantidad} × {i.promocion ? describirArmado(i.promocion, i.promocion.armado) : formatoCOP(i.precio_unitario)}
                     </span>
+                    {i.promocion && (
+                      <del className="line-through text-texto-tenue">
+                        <span className="sr-only">antes </span>
+                        {formatoCOP(i.cantidad * i.precio_lista)}
+                      </del>
+                    )}
                     {i.precio_unitario < i.precio_lista && (
                       <del className="line-through text-texto-tenue">
                         <span className="sr-only">antes </span>

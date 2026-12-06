@@ -16,6 +16,8 @@ interface Tablero {
   egresos: Record<'aprobados' | 'pendientes' | 'rechazados', { num: number; valor: number }>;
   ingresos: { num: number; valor: number };
   rebajas: { unidades: number; valor: number };
+  /** PROMO-05.3 */
+  promociones: { unidades: number; valor: number };
 }
 
 const METODO: Record<string, string> = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' };
@@ -96,6 +98,13 @@ export function TableroPage() {
               titulo="Rebajas"
               valor={formatoCOP(t.rebajas.valor)}
               detalle={`${t.rebajas.unidades} ${t.rebajas.unidades === 1 ? 'unidad' : 'unidades'}`}
+            />
+            {/* PROMO-05.3: aparte de las rebajas */}
+            <Indicador
+              prueba="kpi-promociones"
+              titulo="Promociones"
+              valor={formatoCOP(t.promociones.valor)}
+              detalle={`${t.promociones.unidades} ${t.promociones.unidades === 1 ? 'unidad' : 'unidades'}`}
             />
           </div>
 

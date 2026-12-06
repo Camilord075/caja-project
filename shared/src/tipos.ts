@@ -1,5 +1,6 @@
 /** Tipos del contrato HTTP entre la API y la web (design.md §7.2). */
 import type { MetodoPago, SubtipoTransferencia } from './pagos';
+import type { PartidaArmado, Promocion } from './promociones';
 
 export type Rol = 'cajero' | 'admin' | 'superadmin';
 export type EstadoTurno = 'abierto' | 'cerrado_pendiente' | 'cerrado';
@@ -75,6 +76,8 @@ export interface VentaItem {
   /** Precio cobrado: igual al establecido o el de rebaja. */
   precio_unitario: number;
   subtotal: number;
+  /** Copia de la promoción aplicada y cómo se armó el precio, o null (PROMO-05.1). */
+  promocion: (Promocion & { armado: PartidaArmado[] }) | null;
 }
 
 export interface Pago {
@@ -118,6 +121,8 @@ export interface Producto {
   foto_url: string | null;
   /** Unidades disponibles para vender (INV-01). */
   existencias: number;
+  /** Promoción del producto, activa o no; null si no tiene (PROMO-01). */
+  promocion: Promocion | null;
 }
 
 /** Resumen visible al cajero mientras su turno está abierto (TURNO-03.1). */

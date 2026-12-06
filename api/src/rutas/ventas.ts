@@ -39,7 +39,7 @@ ventas.get('/ventas/:id', async (c) => {
   const db = c.get('db');
   const [venta, items, perfil] = await Promise.all([
     db.from('ventas').select(COLUMNAS_VENTA).eq('id', id).maybeSingle(),
-    db.from('venta_items').select('id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal').eq('venta_id', id).order('nombre_producto'),
+    db.from('venta_items').select('id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal, promocion').eq('venta_id', id).order('nombre_producto'),
     leerPerfil(db, subDelToken(c.get('token'))),
   ]);
   if (venta.error) throw desdePostgrest(venta.error);

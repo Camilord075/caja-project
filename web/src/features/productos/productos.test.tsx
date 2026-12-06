@@ -13,9 +13,9 @@ vi.mock('../../lib/imagenes', () => ({
 
 const admin = perfilDePrueba({ rol: 'admin', usuario: 'admin1' });
 const catalogo: Producto[] = [
-  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: 'http://x/productos/p1/a.webp', existencias: 100 },
-  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 100 },
-  { id: 'p3', nombre: 'Café viejo', categoria: 'Bebidas', precio: 1500, activo: false, foto_url: null, existencias: 100 },
+  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: 'http://x/productos/p1/a.webp', existencias: 100, promocion: null },
+  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 100, promocion: null },
+  { id: 'p3', nombre: 'Café viejo', categoria: 'Bebidas', precio: 1500, activo: false, foto_url: null, existencias: 100, promocion: null },
 ];
 
 beforeEach(() => vi.clearAllMocks());
@@ -123,7 +123,7 @@ describe('ProductoFormPage: crear (PROD-01)', () => {
 
   it('envía las existencias iniciales si se indican (INV-01.2)', async () => {
     const { fetch } = montarFormulario('/admin/productos/nuevo', {
-      'POST /productos': (cuerpo) => json({ ...(cuerpo as object), foto_url: null, existencias: 12 }, 201),
+      'POST /productos': (cuerpo) => json({ ...(cuerpo as object), foto_url: null, existencias: 12, promocion: null }, 201),
     });
     await esperarTitulo('Nuevo producto');
     await userEvent.type(screen.getByLabelText('Nombre'), 'Pandebono');

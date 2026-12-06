@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { esquemaActualizarProducto, esquemaProducto } from '@caja/shared/esquemas';
+import { esquemaActualizarProducto, esquemaProducto, esquemaPromocion } from '@caja/shared/esquemas';
+import type { FilaEscala, Promocion } from '@caja/shared/promociones';
 import type { Producto } from '@caja/shared/tipos';
+import type { Json } from '@caja/shared/database';
 import type { Bindings, ClienteDb, Entorno } from '../env';
 import { ErrorApi, desdePostgrest } from '../lib/errores';
 import { desdeStorage, leerImagen } from '../lib/imagenes';
@@ -9,7 +11,9 @@ import { validar } from '../lib/validar';
 import { autenticacion } from '../middleware/autenticacion';
 import { requiereRol } from '../middleware/rol';
 
-export const COLUMNAS_PRODUCTO = 'id, nombre, categoria, precio, activo, foto_path, existencias';
+// La promoción viaja embebida (relación 1 a 1 por producto_id): objeto o null (PROMO-04, design.md §18.5).
+export const COLUMNAS_PROMOCION = 'tipo, lleva, paga, escala, activa';
+export const COLUMNAS_PRODUCTO = `id, nombre, categoria, precio, activo, foto_path, existencias, promocion:promociones(${COLUMNAS_PROMOCION})`;
 
 interface FilaProducto {
   id: string;
@@ -19,6 +23,27 @@ interface FilaProducto {
   activo: boolean;
   foto_path: string | null;
   existencias: number;
+  promocion: FilaPromocion | FilaPromocion[] | null;
+}
+
+interface FilaPromocion {
+  tipo: string;
+  lleva: number | null;
+  paga: number | null;
+  escala: unknown;
+  activa: boolean;
+}
+
+export function aPromocion(f: FilaPromocion | FilaPromocion[] | null | undefined): Promocion | null {
+  const fila = Array.isArray(f) ? f[0] : f;
+  if (!fila) return null;
+  return {
+    tipo: fila.tipo as Promocion['tipo'],
+    lleva: fila.lleva,
+    paga: fila.paga,
+    escala: (fila.escala as FilaEscala[] | null) ?? null,
+    activa: fila.activa,
+  };
 }
 
 export function urlFoto(env: Bindings, ruta: string | null): string | null {
@@ -26,8 +51,8 @@ export function urlFoto(env: Bindings, ruta: string | null): string | null {
 }
 
 export function aProducto(env: Bindings, f: FilaProducto): Producto {
-  const { foto_path, ...resto } = f;
-  return { ...resto, foto_url: urlFoto(env, foto_path) };
+  const { foto_path, promocion, ...resto } = f;
+  return { ...resto, foto_url: urlFoto(env, foto_path), promocion: aPromocion(promocion) };
 }
 
 export async function leerProducto(db: ClienteDb, id: string): Promise<FilaProducto> {
@@ -96,6 +121,30 @@ productos.patch('/productos/:id', requiereRol('admin'), async (c) => {
   if (error) throw desdePostgrest(error);
   if (!data) throw new ErrorApi('NO_ENCONTRADO');
   return c.json(aProducto(c.env, data));
+});
+
+// PROMO-02: la función SQL exige admin, bloquea el producto, valida contra el precio y audita.
+productos.put('/productos/:id/promocion', requiereRol('admin'), async (c) => {
+  const id = idProducto(c.req.param('id'));
+  const promo = validar(esquemaPromocion, await c.req.json());
+  const { data, error } = await c.get('db').rpc('guardar_promocion', {
+    p_producto_id: id,
+    p_tipo: promo.tipo,
+    // null en lleva/paga (escala) o en escala (lleva_paga): la función SQL los recibe como null.
+    p_lleva: promo.lleva as number,
+    p_paga: promo.paga as number,
+    p_escala: promo.escala as unknown as Json,
+    p_activa: promo.activa,
+  });
+  if (error) throw desdePostgrest(error);
+  return c.json(aPromocion(data as FilaPromocion));
+});
+
+productos.delete('/productos/:id/promocion', requiereRol('admin'), async (c) => {
+  const id = idProducto(c.req.param('id'));
+  const { error } = await c.get('db').rpc('quitar_promocion', { p_producto_id: id });
+  if (error) throw desdePostgrest(error);
+  return c.body(null, 204);
 });
 
 // PROD-03: foto comprimida en el navegador; nombre único por subida para caché larga.

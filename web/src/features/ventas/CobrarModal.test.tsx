@@ -11,8 +11,8 @@ import { VentaPage } from './VentaPage';
 const cop = (s: string) => s.replace(/ /g, '\u00a0');
 
 const productos: Producto[] = [
-  { id: 'p1', nombre: 'Empanada', categoria: 'Comida', precio: 3500, activo: true, foto_url: null, existencias: 100 },
-  { id: 'p2', nombre: 'Jugo', categoria: 'Bebidas', precio: 5000, activo: true, foto_url: null, existencias: 100 },
+  { id: 'p1', nombre: 'Empanada', categoria: 'Comida', precio: 3500, activo: true, foto_url: null, existencias: 100, promocion: null },
+  { id: 'p2', nombre: 'Jugo', categoria: 'Bebidas', precio: 5000, activo: true, foto_url: null, existencias: 100, promocion: null },
 ];
 
 const ventaOk = (cuerpo: unknown) => json({ venta_id: 'v1', numero: 152, total: (cuerpo as { pagos: { monto: number }[] }).pagos.reduce((s, p) => s + p.monto, 0), repetida: false }, 201);

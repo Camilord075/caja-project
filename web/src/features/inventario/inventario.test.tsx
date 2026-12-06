@@ -7,10 +7,10 @@ import { error, json, perfilDePrueba, type RutasFalsas } from '../../pruebas/ser
 import { InventarioPage } from './InventarioPage';
 
 const activos: Producto[] = [
-  { id: 'p1', nombre: 'Arepa con queso', categoria: 'Comida', precio: 5000, activo: true, foto_url: null, existencias: 15 },
-  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 0 },
+  { id: 'p1', nombre: 'Arepa con queso', categoria: 'Comida', precio: 5000, activo: true, foto_url: null, existencias: 15, promocion: null },
+  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 0, promocion: null },
 ];
-const inactivo: Producto = { id: 'p3', nombre: 'Café viejo', categoria: 'Bebidas', precio: 1500, activo: false, foto_url: null, existencias: 4 };
+const inactivo: Producto = { id: 'p3', nombre: 'Café viejo', categoria: 'Bebidas', precio: 1500, activo: false, foto_url: null, existencias: 4, promocion: null };
 
 function montar(rol: 'cajero' | 'admin', rutas: RutasFalsas = {}) {
   let lista = rol === 'admin' ? [...activos, inactivo] : activos;

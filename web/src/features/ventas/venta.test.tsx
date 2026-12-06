@@ -9,9 +9,9 @@ import { tamanoPrecio } from './CuadriculaProductos';
 import { VentaPage } from './VentaPage';
 
 const productos: Producto[] = [
-  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: null, existencias: 999 },
-  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 999 },
-  { id: 'p3', nombre: 'Tinto', categoria: 'Bebidas', precio: 1500, activo: true, foto_url: null, existencias: 999 },
+  { id: 'p1', nombre: 'Empanada de carne', categoria: 'Comida', precio: 3500, activo: true, foto_url: null, existencias: 999, promocion: null },
+  { id: 'p2', nombre: 'Jugo de limón', categoria: 'Bebidas', precio: 4000, activo: true, foto_url: null, existencias: 999, promocion: null },
+  { id: 'p3', nombre: 'Tinto', categoria: 'Bebidas', precio: 1500, activo: true, foto_url: null, existencias: 999, promocion: null },
 ];
 
 function montar() {

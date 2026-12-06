@@ -40,8 +40,8 @@ describe('tope por existencias: funciones puras (INV-04.1, INV-04.2)', () => {
 });
 
 const productos: Producto[] = [
-  { id: 'p1', nombre: 'Arepa', categoria: 'Comida', precio: 5000, activo: true, foto_url: null, existencias: 2 },
-  { id: 'p2', nombre: 'Tinto', categoria: 'Bebidas', precio: 1500, activo: true, foto_url: null, existencias: 0 },
+  { id: 'p1', nombre: 'Arepa', categoria: 'Comida', precio: 5000, activo: true, foto_url: null, existencias: 2, promocion: null },
+  { id: 'p2', nombre: 'Tinto', categoria: 'Bebidas', precio: 1500, activo: true, foto_url: null, existencias: 0, promocion: null },
 ];
 
 function montar(rutas: RutasFalsas = {}, lista: Producto[] = productos) {

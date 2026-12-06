@@ -749,7 +749,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
 
     Las pruebas anteriores (`13_rebajas`, `14_inventario`) siguen pasando.
 
-- [ ] **T13.04 — Microservicio: rutas de promoción, productos, ventas y exportación**
+- [x] **T13.04 — Microservicio: rutas de promoción, productos, ventas y exportación**
   - Requisitos: PROMO-02.1..4, PROMO-03.4..5, PROMO-05.1, PROMO-05.4
   - Archivos: `api/src/rutas/productos.ts`, `api/src/rutas/ventas.ts`, `api/src/rutas/reportes.ts`, `shared/src/tipos.ts`, `api/test/*`, ajustes mínimos de tipos en `web/`
   - Terminado cuando: hay pruebas que pasan para:

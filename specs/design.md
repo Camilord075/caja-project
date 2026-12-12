@@ -1066,6 +1066,7 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | NFR-13 | 16 |
 | NFR-14 | 17 (reemplaza los valores de §8.11) |
 | PROMO-01..05 (y sus cambios en VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01, NFR-13) | 18 |
+| NOTIF-01..05 (y sus cambios en NFR-11.4, NFR-13.6, REP-01) | 19 |
 
 ---
 
@@ -1727,3 +1728,228 @@ Se agregan a `shared/errores.ts`; la prueba de cobertura los exige en SQL y en e
   - `CuadriculaProductos`, `PanelCarrito`, `CobrarModal` (`PROMOCION_CAMBIO`), `DetalleVenta`, tablero, exportación y textos de auditoría.
 - **API:** rutas de promoción (admin sí, cajero `SIN_PERMISO`), producto con `promocion` embebida, `subtotal` en la venta y traducción de los dos errores.
 - **E2E `promociones.spec.ts`** (móvil y escritorio): el admin configura la escala de pulseras y un 2x1 en otro producto → en Venta, 4 pulseras = $53.000 y un toque en el 2x1 agrega 2 por el precio de 1 → cobrar → el detalle muestra las promociones → el tablero muestra el descuento.
+
+---
+
+## 19. Notificaciones a los admins — [NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01]
+
+Cambio pedido después de la fase 13. Va en una migración nueva, `20261201001300_notificaciones.sql`; las ya aplicadas no se editan. Tres piezas:
+
+```
+cajero ──POST /movimientos o /solicitar-anulacion──▶ caja-api ──RPC──▶ Postgres
+                                                        │          trigger: una fila en `notificaciones`
+                                                        │          por admin (misma transacción, NOTIF-01.4)
+                                                        └─ waitUntil: enviarPush() ──▶ servicio push del navegador
+                                                                                        (FCM, Mozilla, Apple)
+admin ◀── service worker: showNotification ──────────────────────────────────────────────┘
+  └─ toca ──▶ /admin/pendientes?notificacion=<id> ──▶ resalta la solicitud (NOTIF-04)
+  └─ campana (polling 60 s, junto al contador de pendientes) ──▶ GET /v1/notificaciones
+```
+
+### 19.1 Modelo de datos
+```sql
+create table public.notificaciones (
+  id              uuid primary key default gen_random_uuid(),
+  destinatario_id uuid not null references public.perfiles(id),
+  tipo            text not null check (tipo in ('egreso_pendiente', 'anulacion_solicitada')),
+  movimiento_id   uuid references public.movimientos(id),
+  venta_id        uuid references public.ventas(id),
+  origen_id       uuid not null references public.perfiles(id),   -- quien registró o solicitó
+  titulo          text not null,                                  -- "Egreso pendiente"
+  cuerpo          text not null,                                  -- "$ 25.000 · Bolsa de hielo · Andrés Ríos"
+  creada_en       timestamptz not null default now(),
+  leida_en        timestamptz,
+  resuelta_en     timestamptz,                                    -- copia del resultado de la solicitud
+  resultado       text check (resultado in ('aprobada', 'rechazada')),
+  resuelta_por    uuid references public.perfiles(id),
+  push_enviado_en timestamptz,                                    -- marca del envío (19.4)
+  constraint notificaciones_solicitud check (
+    (tipo = 'egreso_pendiente' and movimiento_id is not null and venta_id is null)
+    or (tipo = 'anulacion_solicitada' and venta_id is not null and movimiento_id is null)),
+  constraint notificaciones_resuelta check ((resuelta_en is null) = (resultado is null))
+);
+create index notificaciones_bandeja_idx on public.notificaciones (destinatario_id, creada_en desc);
+create index notificaciones_movimiento_idx on public.notificaciones (movimiento_id) where movimiento_id is not null;
+create index notificaciones_venta_idx on public.notificaciones (venta_id) where venta_id is not null;
+create index notificaciones_creada_idx on public.notificaciones (creada_en);
+
+create table public.suscripciones_push (
+  id          uuid primary key default gen_random_uuid(),
+  usuario_id  uuid not null references public.perfiles(id),
+  endpoint    text not null unique check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  p256dh      text not null check (char_length(p256dh) between 80 and 100),
+  auth        text not null check (char_length(auth) between 16 and 30),
+  creada_en   timestamptz not null default now()
+);
+create index suscripciones_push_usuario_idx on public.suscripciones_push (usuario_id);
+```
+- El resultado se **copia** en la notificación en lugar de leerse de la solicitud. Una anulación rechazada que se vuelve a pedir (NOTIF-01.6) reutiliza la misma venta, así que su estado actual no dice nada de la notificación vieja. Con la copia, cada notificación guarda el resultado de su propia solicitud.
+- El texto se arma una sola vez en SQL. `interno.formato_cop(bigint) returns text` da `$ 25.000`: separador de miles con punto, sin depender de `lc_numeric`.
+  - Cuerpo de un egreso: `<monto> · <concepto> · <nombre>`.
+  - Cuerpo de una anulación: `Venta #<numero> · <total> · <motivo> · <nombre>`.
+  - El concepto y el motivo se recortan a 80 caracteres con "…".
+
+### 19.2 Triggers y funciones
+- **`interno.notificar_admins(p_tipo, p_movimiento_id, p_venta_id, p_origen_id, p_titulo, p_cuerpo)`**:
+  - inserta una fila por cada perfil con `rol in ('admin','superadmin') and activo` y `id <> p_origen_id`;
+  - antes borra las notificaciones con `creada_en < now() - interval '30 days'` (NOTIF-05.5). No hace falta `pg_cron` y se aprovecha el índice por fecha.
+- **Disparadores** (`security definer`, `set search_path = ''`):
+  - `after insert on movimientos` cuando `new.tipo = 'egreso' and new.estado = 'pendiente'` → `egreso_pendiente` (NOTIF-01.1). Un egreso autoaprobado de un admin nace `aprobado` y no dispara nada (NOTIF-01.3). Las devoluciones de un cajero son egresos pendientes, así que también notifican.
+  - `after update of estado on ventas` cuando pasa a `anulacion_solicitada` → `anulacion_solicitada`, excluyendo a `new.solicitada_por` (NOTIF-01.2, NOTIF-01.6).
+  - `after update of estado on movimientos` cuando `old.estado = 'pendiente'` y `after update of estado on ventas` cuando `old.estado = 'anulacion_solicitada'`:
+    - ponen `resuelta_en`, `resultado`, `resuelta_por` y `leida_en = coalesce(leida_en, now())` en las notificaciones sin resolver de esa solicitud, para todos los destinatarios (NOTIF-02.6);
+    - `resuelta_por` sale de `revisado_por`; en una anulación aprobada sale de `anulada_por` y en una rechazada de `rechazada_por`.
+  - `after update of rol, activo on perfiles` cuando deja de ser admin activo → borra sus `suscripciones_push` (NOTIF-03.8). Sus notificaciones quedan, pero la RLS ya no se las muestra.
+- **RPC** (`public`, `security definer`, todas con `interno.usuario_operativo()` + `interno.exigir_admin` salvo la indicada):
+
+| Función | Qué hace |
+| --- | --- |
+| `mis_notificaciones(p_limite int default 30) returns jsonb` | Últimas `p_limite` (1–50) del llamador, con `origen_nombre`, `resuelta_por_nombre`, `numero` de la venta, y `sin_leer` total. |
+| `notificacion(p_id uuid) returns jsonb` | Una notificación del llamador (o `NO_ENCONTRADO`); la usa Pendientes al llegar desde un toque. |
+| `marcar_notificaciones_leidas(p_ids uuid[] default null) returns integer` | `null` = todas las del llamador. Solo filas propias; devuelve cuántas cambió. |
+| `contar_notificaciones() returns integer` | No leídas del llamador. |
+| `guardar_suscripcion_push(p_endpoint text, p_p256dh text, p_auth text) returns void` | Upsert por `endpoint`. Si el endpoint era de otro usuario (celular compartido), pasa a ser del llamador. |
+| `borrar_suscripcion_push(p_endpoint text) returns void` | **Cualquier usuario autenticado** (el cerrar sesión de un cajero no debe fallar). Borra solo si es suya; si no existe, no hace nada. |
+
+- **RLS:**
+  - `notificaciones`: `select` solo con `destinatario_id = auth.uid()` y rol admin activo; sin `insert`, `update` ni `delete` desde la API.
+  - `suscripciones_push`: RLS activada **sin ninguna política** para `authenticated`. Solo la escriben las funciones de arriba y solo la lee `service_role` (19.4). Así ninguna respuesta lleva suscripciones de otros (NFR-05.2).
+- **Reinicio (§16):** `interno.reiniciar_datos` agrega `public.notificaciones` al `truncate` y a los conteos. Va antes de `movimientos` y `ventas` por las claves foráneas. `suscripciones_push` se conserva (NFR-13.6) y `specs/reinicio-datos.md` lo menciona.
+- Ninguna de estas tablas audita (NOTIF-05.7). `shared/src/database.ts` se regenera.
+
+### 19.3 Errores
+No hay códigos nuevos:
+- un cajero que llama a las RPC de notificaciones o a `guardar_suscripcion_push` recibe `SIN_PERMISO`;
+- una notificación ajena o inexistente da `NO_ENCONTRADO`;
+- las formas inválidas dan `VALIDACION`.
+
+### 19.4 Envío push desde el Worker
+- **Sin dependencias nuevas:** `api/src/lib/webpush.ts` implementa el estándar con Web Crypto, que existe en Workers y en Node 20:
+  - **VAPID (RFC 8292):** JWT ES256 con `aud` = origen del endpoint, `exp` = ahora + 12 h y `sub` = `VAPID_SUBJECT`. Cabecera `Authorization: vapid t=<jwt>, k=<llave pública>`.
+  - **Cifrado `aes128gcm` (RFC 8291):** ECDH P-256 con una llave efímera por mensaje y HKDF-SHA-256 → CEK y nonce, un solo registro con relleno `0x02`. Cabeceras `Content-Encoding: aes128gcm`, `TTL: 86400`, `Urgency: high` y `Topic: <tipo>-<id de la solicitud>`; el `Topic` reemplaza un mensaje pendiente de la misma solicitud (NOTIF-03.4).
+  - La función recibe la sal y la llave efímera inyectables, para probarla con el **vector de prueba del apéndice A de RFC 8291** byte a byte.
+- **Contenido** (JSON, cifrado):
+  `{ titulo, cuerpo, url: "/admin/pendientes?notificacion=<id>", tag: "<tipo>-<id de la solicitud>", notificacion_id }`
+- **`api/src/lib/notificar.ts` → `enviarPendientes(env, solicitud)`**, con `solicitud = { movimiento_id } | { venta_id }`:
+  1. Con `clienteServicio(env)` lee las notificaciones de esa solicitud con `push_enviado_en is null`, junto con las `suscripciones_push` de sus destinatarios. Es la única lectura nueva con `service_role` (NFR-11.4 `[CAMBIO: NOTIF]`). Ocurre solo después de que la RPC del usuario terminó bien, y filtra por la solicitud que esa RPC acaba de crear, nunca por datos del cliente.
+  2. Envía en paralelo con `Promise.allSettled` y un `AbortSignal.timeout(5000)` por envío.
+  3. Si la respuesta es 404 o 410, borra esa suscripción (NOTIF-03.6). Otro error solo se registra como `push_fallido` con el código HTTP y el host del endpoint, nunca el endpoint completo ni las llaves (NOTIF-05.4).
+  4. Pone `push_enviado_en = now()` en esas notificaciones, para que un reintento no las mande dos veces.
+- **Quién lo llama:**
+  - `POST /v1/movimientos` cuando la respuesta trae `tipo = 'egreso' and estado = 'pendiente'`;
+  - `POST /v1/ventas/:id/solicitar-anulacion` siempre que tenga éxito.
+  - Lo hacen con `c.executionCtx.waitUntil(enviarPendientes(...).catch(registrarFallo))`: la respuesta al cajero sale sin esperar el push y un fallo nunca la cambia (NOTIF-03.5). En las pruebas de Node, donde no hay `executionCtx`, un `alFondo(c, promesa)` la espera.
+  - Si faltan las llaves VAPID, como en un entorno local sin configurar, `enviarPendientes` no hace nada y la campana sigue funcionando.
+- **Llaves:**
+  - secretos del Worker `VAPID_PUBLIC_KEY` (base64url, 65 bytes sin comprimir) y `VAPID_PRIVATE_KEY` (base64url, 32 bytes `d`);
+  - variable `VAPID_SUBJECT = "https://caja-project.pages.dev"` en `wrangler.toml`, sin correo personal.
+  - `npm run vapid -w api` (`api/scripts/vapid.mjs`) genera un par e imprime los comandos `wrangler secret put`. Las de desarrollo van en `api/.dev.vars`, ignorado por git, y `.dev.vars.example` lleva solo los nombres.
+  - En producción, el dueño las sube una vez (§19.9). Si se cambian, las suscripciones existentes dejan de servir y cada admin debe activarlas otra vez.
+
+### 19.5 Microservicio (`caja-api`)
+- **`api/src/rutas/notificaciones.ts`** (todas con `autenticacion`):
+
+| Ruta | RPC | Respuesta |
+| --- | --- | --- |
+| `GET /v1/notificaciones` | `mis_notificaciones(30)` | `{ items: Notificacion[], sin_leer }` |
+| `GET /v1/notificaciones/:id` | `notificacion` | `Notificacion` |
+| `POST /v1/notificaciones/leidas` `{ ids?: uuid[] (1–50) }` | `marcar_notificaciones_leidas` | `{ cambiadas }` |
+| `GET /v1/push/llave` | — | `{ llave_publica }` o `{ llave_publica: null }` si no hay VAPID |
+| `PUT /v1/push/suscripcion` `{ endpoint, keys: { p256dh, auth } }` | `guardar_suscripcion_push` | 204 |
+| `DELETE /v1/push/suscripcion` `{ endpoint }` | `borrar_suscripcion_push` | 204 |
+
+- `GET /v1/reportes/pendientes/contador` pasa a responder `{ total, notificaciones }`, con `contar_pendientes` y `contar_notificaciones` en paralelo. Así la campana no suma peticiones al polling de 60 s que ya existe (§7.5). El cliente sigue leyendo `total`.
+- **Esquemas zod** (`shared/esquemas.ts`):
+  - `esquemaSuscripcionPush`: endpoint `https://`, a lo sumo 1000 caracteres, y llaves base64url con las longitudes del 19.1;
+  - `esquemaMarcarLeidas`.
+- **Tipos** (`shared/tipos.ts`): `Notificacion` = `{ id, tipo, movimiento_id, venta_id, numero, titulo, cuerpo, origen_nombre, creada_en, leida_en, resuelta_en, resultado, resuelta_por_nombre }`.
+- `Bindings` suma `VAPID_PUBLIC_KEY?`, `VAPID_PRIVATE_KEY?` y `VAPID_SUBJECT?`.
+- Los cuerpos con endpoints no se registran: el middleware `registro` ya omite cuerpos, y se agrega una prueba.
+
+### 19.6 Service worker
+- Se mantiene `generateSW`. Workbox carga un archivo propio con `workbox.importScripts: ['sw-notificaciones.js']`, servido desde `web/public/` y precargado.
+- **`web/public/sw-notificaciones.js`** (JavaScript plano, sin build):
+  - `push`:
+    - lee el JSON y hace `showNotification(titulo, { body: cuerpo, tag, renotify: true, icon: '/pwa-192x192.png', badge: '/pwa-64x64.png', data: { url } })`;
+    - en paralelo, `postMessage({ tipo: 'notificacion' })` a las ventanas abiertas, para refrescar la campana y la bandeja (NOTIF-03.9);
+    - si el JSON viene mal, muestra "Kioski · Tienes una solicitud pendiente" con `url = /admin/pendientes`.
+  - `notificationclick`:
+    - cierra la notificación y busca una ventana del mismo origen;
+    - si la hay, le hace `focus()` y `postMessage({ tipo: 'abrir', url })`, y la app navega dentro de la SPA sin recargar (NOTIF-04.2);
+    - si no la hay, `clients.openWindow(url)`.
+  - `pushsubscriptionchange`: vuelve a suscribirse con la misma llave y la registra con `PUT /v1/push/suscripcion`. Por eso el SW conoce la URL de la API: la app se la pasa con `postMessage({ tipo: 'config', api })` al registrarse.
+  - Si `pushsubscriptionchange` no puede registrar, la próxima vez que el admin abra la campana se detecta la suscripción nueva (19.7) y se vuelve a guardar.
+
+### 19.7 Web
+- **`features/notificaciones/`:**
+  - `api.ts`: `apiNotificaciones` y las claves de TanStack Query.
+  - `push.ts`: funciones puras más un envoltorio fino del navegador:
+    - `estadoPush()` → `'no-soportado' | 'ios-sin-instalar' | 'bloqueado' | 'inactivo' | 'activo'`. iOS se detecta por `navigator.standalone === false` en iPhone o iPad, o por la falta de `PushManager` fuera de modo standalone. Se prueba con un `navigator` falso.
+    - `activarPush(cliente)`: `Notification.requestPermission()` (solo desde el clic, NOTIF-03.2) → `GET /v1/push/llave` → `registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })` → `PUT /v1/push/suscripcion`.
+    - `desactivarPush(cliente)`: `subscription.unsubscribe()` → `DELETE`.
+    - `sincronizarPush(cliente)`: si el navegador tiene una suscripción, la vuelve a guardar. Es idempotente y se llama al abrir la campana.
+  - **`Campana.tsx`** en el encabezado de `AppShell`, a la izquierda del selector de tema, solo si `tieneRol(perfil.rol, 'admin')`:
+    - botón con ícono de campana, `aria-label="Notificaciones, N sin leer"` y un número sobre el ícono si `N > 0` (99+ como tope);
+    - abre un panel (popover en escritorio, hoja inferior a pantalla completa en móvil, con `Modal`) con:
+      - "Marcar todas como leídas";
+      - la lista: punto "Nueva" con texto oculto para lectores de pantalla, título, cuerpo, "hace 5 min" (`Intl.RelativeTimeFormat('es')`) y la insignia "Pendiente", o "Aprobada · Laura Gómez" / "Rechazada · Laura Gómez";
+      - "No tienes notificaciones" cuando está vacía;
+      - al pie, el bloque del estado push con el texto y la acción de NOTIF-03.7.
+    - La lista se pide al abrir (`GET /v1/notificaciones`), no en el polling.
+    - Tocar un ítem navega a `/admin/pendientes?notificacion=<id>` y cierra el panel.
+  - **Número:** sale del mismo `useQuery` del contador de pendientes (`clavesPendientes.contador`). Ya refresca cada 60 s y con `refetchOnWindowFocus` (NOTIF-02.2).
+  - **`EscuchaServiceWorker`**, montado en `AppShell`, escucha los mensajes del SW:
+    - `notificacion` → invalida las consultas `clavesPendientes.contador`, `clavesPendientes.lista` y `notificaciones`;
+    - `abrir` → `navigate(url)`. Si hay un cobro en curso (`cobroEnCurso`), espera a que termine, igual que el aviso de actualización (NFR-02.3).
+- **Pendientes** (`PendientesPage`) con `?notificacion=<id>`:
+  1. `GET /v1/notificaciones/:id` y `POST /leidas { ids: [id] }`.
+  2. Si sigue pendiente y está en la lista, resalta la fila: `ring-2 ring-marca`, la insignia "Nueva", `scrollIntoView({ block: 'center' })` y el foco en la fila (`tabIndex=-1`, `aria-describedby` hacia la insignia). La lista ya está ordenada; si la fila no ha llegado todavía, por ejemplo con la bandeja en caché, se refresca la lista una vez.
+  3. Si ya está resuelta, muestra el aviso `info` "Esta solicitud ya fue revisada por <nombre>: <aprobada | rechazada>." y deja la bandeja normal (NOTIF-04.4).
+  4. Si da `NO_ENCONTRADO`, por ejemplo porque se borró en un reinicio, muestra "La notificación ya no existe." y la bandeja.
+  5. El resaltado vive en el estado de la página: se va al resolver esa fila o al salir (NOTIF-04.6). Se quita `?notificacion` de la URL con `replace`, para que recargar no repita el aviso.
+- **Sin sesión** (NOTIF-04.3): `RequiereSesion` ya guarda `desde` con la búsqueda incluida y el ingreso vuelve allí. Un cajero que llega con esa URL cae en `RequiereRol` (NOTIF-04.5).
+- **Cerrar sesión** (`SesionProvider.salir`):
+  - antes de `apiAuth.salir`, hace `desactivarPush` con `catch` silencioso y un límite de 3 s, para no bloquear la salida (NOTIF-03.8);
+  - el servidor también borra las suscripciones si el usuario pierde el rol (19.2).
+- **`main.tsx`:** al registrar el SW, le envía `{ tipo: 'config', api: VITE_API_URL }`.
+
+### 19.8 Pruebas
+- **pgTAP `17_notificaciones.test.sql`:**
+  - forma y `check` de las tablas;
+  - egreso de cajero → una fila por admin y superadmin activo; ninguna para admins inactivos ni cajeros; el texto con `formato_cop`;
+  - egreso de admin (autoaprobado), ingreso, anulación directa y revisión → ninguna notificación (NOTIF-01.3);
+  - solicitud de anulación: excluye a quien la pide; volver a pedirla tras un rechazo crea filas nuevas y no toca las viejas (NOTIF-01.6);
+  - si la solicitud falla (`TURNO_CERRADO`), no queda ninguna fila (NOTIF-01.4);
+  - resolver un egreso o una anulación copia el resultado y `resuelta_por`, y marca leídas las de todos;
+  - RLS: un admin no ve las de otro; el cajero no ve nada y recibe `SIN_PERMISO` en las RPC;
+  - `marcar_notificaciones_leidas`: con ids ajenos no cambia nada;
+  - `suscripciones_push`: `authenticated` no puede leerla ni escribirla directamente; `guardar` hace upsert y reasigna el endpoint; un cajero no puede guardar pero sí borrar; pasar a cajero o desactivar borra las suscripciones;
+  - limpieza de más de 30 días;
+  - `15_reinicio`: vacía `notificaciones` y conserva `suscripciones_push`.
+- **API:**
+  - `webpush.test.ts`: el vector de RFC 8291, apéndice A (cifrado byte a byte con sal y llave efímera fijas), más un JWT VAPID verificado con la llave pública;
+  - `notificaciones.test.ts`, con un servidor push falso:
+    - rutas y permisos;
+    - un egreso de cajero produce un envío por cada suscripción de admin, con las cabeceras `TTL`, `Topic` y `Urgency`;
+    - un 410 borra la suscripción;
+    - un 500 o un tiempo agotado no cambia la respuesta 201;
+    - sin VAPID no se envía nada;
+    - `push_enviado_en` evita duplicados;
+    - el contador devuelve `notificaciones`;
+    - los logs no incluyen el endpoint.
+- **Web (Vitest):**
+  - `push.ts`: cada estado, activar y desactivar con fakes;
+  - `Campana`: número, accesibilidad, lista, marcar todas, estados push, oculta para el cajero;
+  - `PendientesPage` con `?notificacion`: resalta y enfoca, "ya revisada", "ya no existe";
+  - `EscuchaServiceWorker`;
+  - salir desactiva el push;
+  - `sw-notificaciones.js`, evaluado con un `self` falso: `push`, contenido inválido, clic con y sin ventana abierta.
+- **E2E `notificaciones.spec.ts`** (móvil y escritorio): el cajero registra un egreso → el admin, en otro contexto, ve "1" en la campana tras el refresco → abre la campana, toca la notificación → Pendientes con la fila resaltada y enfocada → la aprueba → en la campana aparece "Aprobada · …".
+  - El push real no se prueba en E2E: Playwright no tiene un servicio push.
+  - El flujo push se comprueba a mano en un celular, con la guía `specs/verificacion-notificaciones.md` (Android Chrome, iPhone instalado y PC).
+
+### 19.9 Despliegue
+- **Una vez, antes del primer despliegue con push:** `npm run vapid -w api` y luego `npx wrangler secret put VAPID_PUBLIC_KEY --env production` y `VAPID_PRIVATE_KEY`, como los secretos de Supabase (§12.1).
+  - Si no están, todo funciona salvo el envío push: la llave pública responde `null` y la campana dice "Notificaciones no disponibles todavía".
+  - El CI no necesita estas llaves: las pruebas generan las suyas.
+- El orden del CI/CD no cambia: migración → API → web.

@@ -45,6 +45,9 @@ Un emprendimiento en Colombia registra ventas, controla egresos y cuadra la caja
 | Ajuste | Conteo físico con el que el admin fija las existencias, con motivo. |
 | Promoción | Oferta por cantidad de un producto, configurada por el admin: "Lleva N, paga M" (2x1, 3x2) o "Precio por cantidad" (escala) (PROMO-01). |
 | Paquete | Cantidad de unidades con un precio total fijo dentro de una promoción, por ejemplo "3 por $38.000" o las 2 de un 2x1. |
+| Notificación | Aviso a un admin de que una solicitud (egreso pendiente o anulación solicitada) espera su revisión. Se ve en la campana de la app y, si el dispositivo lo activó, llega como notificación push (NOTIF). |
+| Notificación push | Notificación del sistema operativo (celular o PC) que llega aunque Kioski esté cerrado, mediante el estándar Web Push del navegador. |
+| Suscripción push | Permiso que un dispositivo concreto le da a Kioski para enviarle notificaciones push; pertenece a un usuario y a un navegador. |
 
 ### 1.3 Roles
 
@@ -64,6 +67,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Ver la pestaña Inventario (existencias por producto) `[NUEVO]` | Sí (solo lectura) | Sí | Sí |
 | Registrar entradas y ajustes de inventario y ver su historial `[NUEVO]` | No | Sí | Sí |
 | Consultar auditoría `[NUEVO]` | No | Sí | Sí |
+| Recibir notificaciones de solicitudes (campana y push) `[NUEVO]` | No | Sí | Sí |
 | Crear usuarios, cambiar rol, desactivar, restablecer contraseña | No | No | Sí |
 
 ### 1.4 Fuera de alcance (versión 1)
@@ -75,6 +79,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 - Descuentos por porcentaje o por total de la venta, propinas e impuestos discriminados. (El precio de rebaja por producto sí está en alcance: VENTA-08; las promociones por cantidad de un producto, también: PROMO.)
 - Promociones con fechas de vigencia, varias promociones por producto y combos entre productos distintos ("lleva A y B").
 - Varias sedes o varias cajas físicas compartidas por usuarios distintos.
+- Notificaciones al cajero (por ejemplo, "tu egreso fue aprobado"), notificaciones de otros eventos (cierres, faltantes, inventario bajo), preferencias de notificación por tipo, y avisos por correo, SMS o WhatsApp. Las notificaciones de esta versión son solo para admins y solo de solicitudes que esperan revisión (NOTIF).
 
 ---
 
@@ -530,6 +535,63 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ---
 
+## 9A. NOTIF — Notificaciones a los admins `[NUEVO]`
+
+**Historia:** Como admin, quiero enterarme en el momento en que un cajero registra un egreso o pide anular una venta, y llegar con un toque a la solicitud en Pendientes, para revisarla de una vez sin estar pendiente de la bandeja.
+
+### NOTIF-01 — Qué se notifica y a quién
+1. CUANDO se crea un egreso en estado `pendiente` (MOV-02.1), EL SISTEMA DEBE crear una notificación para cada admin y superadmin activo.
+2. CUANDO una venta pasa a `anulacion_solicitada` (ANUL-02.1), EL SISTEMA DEBE crear una notificación para cada admin y superadmin activo, excepto quien hizo la solicitud.
+3. EL SISTEMA NO DEBE notificar lo que no espera revisión: egresos e ingresos autoaprobados de un admin (MOV-02.2, MOV-04.1), anulaciones directas (ANUL-02.3), devoluciones autoaprobadas ni aprobaciones o rechazos.
+4. EL SISTEMA DEBE crear las notificaciones en el servidor, en la misma transacción que el egreso o la solicitud (NFR-01): si la solicitud falla, no queda ninguna notificación, y el cliente no puede crear, enviar ni modificar notificaciones de otros.
+5. EL SISTEMA DEBE guardar en cada notificación el tipo, la solicitud a la que apunta, quién la originó y un texto legible, por ejemplo:
+   - "Egreso pendiente · $25.000 · Bolsa de hielo · Andrés Ríos"
+   - "Solicitud de anulación · Venta #42 · $41.000 · Cliente pagó dos veces · Andrés Ríos"
+6. SI una solicitud se vuelve a pedir después de un rechazo (ANUL-02.4), ENTONCES EL SISTEMA DEBE notificarla otra vez, como una solicitud nueva.
+
+### NOTIF-02 — Campana en la app
+1. EL SISTEMA DEBE mostrar a admins y superadmins, en el encabezado de todas las pantallas y junto al selector de tema, una campana con nombre accesible y el número de notificaciones no leídas (por ejemplo, "Notificaciones, 3 sin leer"); con 0 no muestra número. El cajero no ve la campana.
+2. EL SISTEMA DEBE actualizar el número al menos cada 60 segundos, al volver a la app y al recibir una notificación push con la app abierta.
+3. CUANDO el admin abre la campana, EL SISTEMA DEBE listar sus notificaciones de la más reciente a la más antigua (las últimas 30), con el texto, hace cuánto llegó ("hace 5 min"), una marca de no leída y el estado actual de la solicitud: "Pendiente", o "Ya revisada" con el resultado si la resolvió él u otro admin.
+4. CUANDO el admin toca una notificación, EL SISTEMA DEBE marcarla como leída y llevarlo a la solicitud en Pendientes (NOTIF-04).
+5. EL SISTEMA DEBE ofrecer "Marcar todas como leídas".
+6. CUANDO cualquier admin resuelve una solicitud, EL SISTEMA DEBE marcar como leídas las notificaciones de esa solicitud para todos los admins, porque ya no requieren acción.
+7. MIENTRAS no haya notificaciones, EL SISTEMA DEBE mostrar "No tienes notificaciones".
+
+### NOTIF-03 — Notificaciones push en el dispositivo
+1. EL SISTEMA DEBE ofrecer al admin, dentro de la campana, "Activar notificaciones en este dispositivo". CUANDO lo toca, EL SISTEMA DEBE pedir el permiso del navegador y, si lo concede, registrar la suscripción de ese dispositivo a su nombre.
+2. EL SISTEMA NO DEBE pedir el permiso del navegador sin que el admin toque esa opción (ni al entrar ni al cargar la app).
+3. CUANDO se crea una notificación (NOTIF-01), EL SISTEMA DEBE enviar una notificación push a cada dispositivo suscrito de cada destinatario, con el título ("Egreso pendiente" o "Solicitud de anulación") y el texto de NOTIF-01.5.
+4. EL SISTEMA DEBE agrupar las notificaciones push por solicitud, de modo que un reenvío no muestre dos avisos iguales en el mismo dispositivo.
+5. SI el envío push falla o tarda, ENTONCES EL SISTEMA NO DEBE hacer fallar ni demorar el registro del egreso o de la solicitud; la notificación igual queda en la campana.
+6. SI el servicio push del navegador responde que la suscripción ya no existe (expiró o el usuario revocó el permiso), ENTONCES EL SISTEMA DEBE borrar esa suscripción.
+7. EL SISTEMA DEBE mostrar en la campana el estado del dispositivo y la acción que corresponda:
+   - "Notificaciones activas en este dispositivo" con la opción "Desactivar";
+   - "Bloqueadas en el navegador" con instrucciones para habilitarlas en los ajustes;
+   - en iPhone o iPad sin instalar, "Instala Kioski en la pantalla de inicio para recibir notificaciones" (Safari solo permite push a apps instaladas, iOS 16.4 o posterior);
+   - "Este navegador no admite notificaciones" cuando no hay soporte.
+8. CUANDO el admin cierra sesión, o su cuenta pasa a cajero o se desactiva (USR-02), EL SISTEMA DEBE borrar sus suscripciones de ese dispositivo o de todos, respectivamente, para que un celular compartido no siga recibiendo avisos de admin.
+9. CUANDO llega una notificación push con Kioski abierto y visible, EL SISTEMA DEBE actualizar la campana y la bandeja de Pendientes en ese momento, además de mostrar el aviso del sistema.
+
+### NOTIF-04 — Al tocar la notificación
+1. CUANDO el admin toca una notificación (en la campana o la notificación push), EL SISTEMA DEBE abrir Kioski en "Pendientes" con esa solicitud resaltada (borde de acento y etiqueta "Nueva" con texto, no solo color), desplazada a la vista y con el foco del teclado en ella, lista para aprobar, rechazar, ver el recibo o el detalle de la venta (REP-01.4).
+2. CUANDO la notificación push se toca con Kioski ya abierto en el dispositivo, EL SISTEMA DEBE usar esa ventana en lugar de abrir otra.
+3. SI la sesión expiró, ENTONCES EL SISTEMA DEBE pedir el ingreso y, después, llevarlo a la solicitud resaltada.
+4. SI la solicitud ya fue revisada cuando se abre, ENTONCES EL SISTEMA DEBE avisar "Esta solicitud ya fue revisada por <nombre>: <aprobada | rechazada>" y mostrar la bandeja con el resto de pendientes.
+5. SI quien toca la notificación ya no es admin o está inactivo, ENTONCES EL SISTEMA DEBE aplicar las guardas de ruta de AUTH-04 y no mostrar la solicitud.
+6. EL SISTEMA DEBE quitar el resaltado cuando la solicitud se resuelve o al salir de Pendientes.
+
+### NOTIF-05 — Privacidad, seguridad y costo
+1. EL SISTEMA DEBE permitir a cada usuario leer y marcar solo sus propias notificaciones y gestionar solo sus propias suscripciones (RLS). SI un cajero intenta leer notificaciones o registrar una suscripción, ENTONCES EL SISTEMA DEBE rechazarlo con `SIN_PERMISO`.
+2. EL SISTEMA NO DEBE entregar al cliente las suscripciones push de otros usuarios en ninguna respuesta.
+3. EL SISTEMA DEBE firmar los envíos push con un par de llaves VAPID cuya llave privada vive solo como secreto del microservicio (NFR-06); el frontend obtiene la llave pública desde la API, sin variables de entorno nuevas.
+4. EL SISTEMA NO DEBE registrar en los logs de la API los endpoints ni las llaves de las suscripciones (NFR-11.8).
+5. EL SISTEMA DEBE borrar las notificaciones de más de 30 días para mantenerse dentro del plan Free (NFR-03).
+6. EL SISTEMA DEBE usar solo servicios gratuitos: Web Push estándar desde el Worker, sin servicios de mensajería de pago.
+7. EL SISTEMA NO DEBE escribir en `auditoria` las notificaciones ni las suscripciones: la solicitud que las origina ya queda auditada (AUD-01).
+
+---
+
 ## 10. AUD — Auditoría
 
 ### AUD-01 — Qué se registra
@@ -585,7 +647,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 1. EL SISTEMA DEBE enrutar todas las peticiones del frontend (autenticación, lecturas, escrituras y subida de archivos) a través de una API HTTP/JSON versionada (`/v1`) desplegada en Cloudflare Workers (plan gratuito).
 2. EL SISTEMA DEBE permitir una sola excepción: el frontend descarga directamente del CDN de Supabase Storage las fotos públicas de productos, cuyas URLs le entrega la API, para no gastar peticiones del Worker.
 3. EL SISTEMA DEBE mantener las operaciones de caja como funciones SQL transaccionales y RLS como segunda defensa. La API reenvía el JWT del usuario a Supabase, así los permisos se aplican en Postgres aunque la API tuviera un error (NFR-01).
-4. EL SISTEMA DEBE usar la llave `service_role` en la API solo para la gestión de usuarios y el cambio de contraseña, después de verificar al llamador.
+4. EL SISTEMA DEBE usar la llave `service_role` en la API solo para la gestión de usuarios, el cambio de contraseña y la lectura de las suscripciones push de los destinatarios al enviar una notificación (NOTIF-03.3), siempre después de verificar al llamador `[CAMBIO: NOTIF]`.
 5. SI la API recibe una petición desde un origen no autorizado, ENTONCES EL SISTEMA DEBE rechazarla por CORS.
 6. EL SISTEMA DEBE responder los errores siempre como `{ codigo, mensaje }`, con el mensaje en español y el código HTTP adecuado.
 7. EL SISTEMA DEBE validar la forma de cada petición en la API antes de llamar a la base de datos.
@@ -650,7 +712,8 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 5. SI el respaldo falla, ENTONCES EL SISTEMA NO DEBE borrar nada.
 6. CUANDO se confirma, EL SISTEMA DEBE borrar en una sola transacción:
    - ventas, ítems, pagos, turnos y movimientos de caja;
-   - productos y movimientos de inventario.
+   - productos y movimientos de inventario;
+   - notificaciones (NOTIF) `[CAMBIO: NOTIF]`. Las suscripciones push se conservan, porque pertenecen a los dispositivos de los usuarios.
 
    También DEBE reiniciar los consecutivos, de modo que la siguiente venta sea la #1.
 7. EL SISTEMA NO DEBE borrar ni modificar `perfiles`, los usuarios de autenticación ni la `auditoria`: nombres, roles, estado, contraseñas y todo el historial de auditoría se conservan (AUD-02).
@@ -673,7 +736,8 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Cobrar | VENTA-02, VENTA-03, VENTA-04, VENTA-06, PROMO-03.5, PROMO-04.6 |
 | Mi turno | REP-05, MOV-01, ANUL-02, ANUL-03 |
 | Cerrar turno | TURNO-03, TURNO-04, TURNO-05, TURNO-06 |
-| Pendientes (admin) | REP-01, MOV-03, ANUL-02 |
+| Pendientes (admin) | REP-01, MOV-03, ANUL-02, NOTIF-04 |
+| Campana de notificaciones (admin) `[NUEVO]` | NOTIF-02, NOTIF-03, NOTIF-05 |
 | Tablero (admin) | REP-02 |
 | Turnos (admin) | REP-03, TURNO-07 |
 | Productos (admin) | PROD-01 a PROD-05, INV-01.2, PROMO-01, PROMO-02 |
@@ -697,6 +761,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P15 | ¿Se pueden borrar los datos de prueba de producción? | **Sí, con un workflow manual:** confirmación escrita, aprobación del dueño, respaldo cifrado previo; se borra todo (incluidos productos y archivos) menos perfiles, usuarios y auditoría; la auditoría recibe un registro `datos_reiniciados` como constancia. | NFR-13, ANUL-04.2, INV-03.3 |
 | P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
 | P16 | ¿Se pueden configurar promociones? | **Sí, una por producto, con interruptor y sin fechas:** "Lleva N, paga M" (2x1, 3x2) o escala de precios por cantidad (por ejemplo, pulseras: 1 = $15.000, 2 = $28.000, 3 = $38.000; la fila de 1 es el precio establecido). Se cobra la combinación más barata; un toque en un 2x1 agrega 2; las unidades con rebaja van aparte y no cuentan para la promoción. | PROMO-01 a PROMO-05, VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01 |
+| P17 | ¿Se notifica a los admins de egresos y anulaciones? | **Sí, push del sistema más campana en la app**, solo de lo que espera revisión (egresos pendientes y solicitudes de anulación). Cada admin activa el push en cada dispositivo. Al tocar, se abre Pendientes con la solicitud resaltada. Las notificaciones al cajero quedan para después. | NOTIF-01 a NOTIF-05, NFR-11.4, NFR-13.6, REP-01 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
 
 ### 13.2 Pendientes

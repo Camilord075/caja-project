@@ -808,3 +808,103 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
   - Archivos: `web/src/components/Campo.tsx` (`etiquetaOculta`), `web/src/features/productos/PestanaPromocion.tsx`, sus pruebas, `e2e/promociones.spec.ts`
   - Terminado cuando: hay pruebas que pasan para el encabezado único y los nombres accesibles por fila; el E2E mide en móvil y escritorio que cantidad, precio y quitar quedan a la misma altura, con la misma altura y dentro del panel.
 
+
+---
+
+## Fase 14 — Notificaciones a los admins (pedido después de la fase 13)
+
+Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea: pruebas primero, código, `- [x]` y commit con su ID. Al final de la fase, alto para revisión antes de subir a producción.
+
+- [ ] **T14.01 — Migración: tablas, triggers y funciones de notificaciones**
+  - Requisitos: NOTIF-01, NOTIF-02.6, NOTIF-03.8, NOTIF-05.1..2, NOTIF-05.5, NOTIF-05.7, NFR-13.6
+  - Archivos: `supabase/migrations/20261201001300_notificaciones.sql`, `supabase/tests/17_notificaciones.test.sql`, `supabase/tests/15_reinicio.test.sql`, `supabase/tests/_ayudas.psql`, `shared/src/database.ts`, `specs/reinicio-datos.md`
+  - Terminado cuando: hay pgTAP que pasa para:
+    - la forma y los `check` de `notificaciones` y `suscripciones_push`;
+    - `interno.formato_cop` (0, 900, 25.000, 1.234.567);
+    - un egreso de cajero crea una fila por admin y superadmin activo, sin admins inactivos ni cajeros, con título y cuerpo esperados (concepto recortado a 80 con "…");
+    - no notifican: el egreso de un admin, un ingreso, una anulación directa ni las revisiones;
+    - la solicitud de anulación excluye a quien la pide; volver a pedirla tras un rechazo crea filas nuevas y deja las viejas resueltas;
+    - si la solicitud falla, no queda ninguna fila;
+    - resolver un egreso o una anulación (aprobar y rechazar) copia `resultado` y `resuelta_por` y marca leídas las de todos;
+    - las RPC `mis_notificaciones`, `notificacion`, `marcar_notificaciones_leidas` y `contar_notificaciones` solo dan filas propias, y el cajero recibe `SIN_PERMISO`;
+    - `suscripciones_push`:
+      - `authenticated` no la lee ni la escribe directamente (`42501` o 0 filas);
+      - `guardar_suscripcion_push` hace upsert y reasigna el endpoint;
+      - el cajero no puede guardar pero sí borrar;
+      - pasar a cajero o desactivar a un admin borra sus suscripciones;
+    - la limpieza de notificaciones de más de 30 días;
+    - `interno.reiniciar_datos` vacía y cuenta `notificaciones` y conserva `suscripciones_push`.
+
+- [ ] **T14.02 — Web Push en el Worker: VAPID y cifrado aes128gcm**
+  - Requisitos: NOTIF-03.3..4, NOTIF-05.3, NOTIF-05.6
+  - Archivos: `api/src/lib/webpush.ts`, `api/test/webpush.test.ts`, `api/scripts/vapid.mjs`, `api/package.json` (`vapid`), `api/.dev.vars.example`, `api/src/env.ts`, `api/wrangler.toml` (`VAPID_SUBJECT`)
+  - Terminado cuando: hay pruebas que pasan para:
+    - el cifrado contra el vector de RFC 8291, apéndice A, byte a byte (sal y llave efímera inyectadas);
+    - el JWT VAPID (`aud`, `exp` ≤ 24 h, `sub`) verificado con la llave pública, y la cabecera `Authorization: vapid t=…, k=…`;
+    - las cabeceras `Content-Encoding`, `TTL`, `Urgency` y `Topic` (longitud y alfabeto válidos);
+    - que `npm run vapid -w api` genere un par que se pueda usar para firmar y verificar.
+
+- [ ] **T14.03 — Microservicio: rutas de notificaciones y envío al registrar solicitudes**
+  - Requisitos: NOTIF-02.2..5, NOTIF-03.1, NOTIF-03.3, NOTIF-03.5..6, NOTIF-05.1..4, NFR-11.4
+  - Archivos: `api/src/rutas/notificaciones.ts`, `api/src/lib/notificar.ts`, `api/src/app.ts`, `api/src/rutas/{movimientos.ts,ventas.ts,reportes.ts}`, `api/src/lib/supabase.ts` (comentario de `clienteServicio`), `shared/src/{esquemas.ts,tipos.ts}`, `api/test/notificaciones.test.ts`, `api/test/ayudas.ts`
+  - Terminado cuando: hay pruebas que pasan, con un servidor push falso, para:
+    - `GET /v1/notificaciones`, `GET /v1/notificaciones/:id` y `POST /v1/notificaciones/leidas` (admin sí; cajero `SIN_PERMISO`; ajena `NO_ENCONTRADO`);
+    - `GET /v1/push/llave` con y sin VAPID; `PUT` y `DELETE /v1/push/suscripcion` (validación zod; cajero no guarda pero sí borra);
+    - el contador de pendientes devuelve `{ total, notificaciones }`;
+    - un egreso de cajero o una solicitud de anulación envían un push por cada suscripción de admin, con contenido cifrado que se puede descifrar con la llave del suscriptor de prueba y que trae `url` y `tag`;
+    - no se envía push por un egreso de admin;
+    - un 410 borra la suscripción; un 500 o un tiempo agotado no cambian la respuesta 201;
+    - `push_enviado_en` evita reenvíos; sin VAPID no se envía nada;
+    - los logs no incluyen endpoints ni llaves.
+
+- [ ] **T14.04 — Service worker de notificaciones**
+  - Requisitos: NOTIF-03.3, NOTIF-03.9, NOTIF-04.1..2
+  - Archivos: `web/public/sw-notificaciones.js`, `web/vite.config.ts` (`importScripts`), `web/src/main.tsx` (mensaje `config`), `web/src/sw-notificaciones.test.ts`
+  - Terminado cuando: hay pruebas, que evalúan el archivo con un `self` falso, que pasan para:
+    - `push` muestra la notificación con título, cuerpo, `tag`, ícono y `data.url`, y avisa a las ventanas abiertas;
+    - un contenido inválido muestra el aviso genérico;
+    - el clic con una ventana abierta la enfoca y le manda `abrir`; sin ventana, llama a `openWindow(url)`;
+    - `pushsubscriptionchange` vuelve a registrar la suscripción con la URL de la API recibida en `config`;
+    - el build incluye `sw-notificaciones.js` en el `importScripts` del SW generado.
+
+- [ ] **T14.05 — Web: campana, estado push y escucha del service worker**
+  - Requisitos: NOTIF-02, NOTIF-03.1..2, NOTIF-03.7..9, NFR-05
+  - Archivos: `web/src/features/notificaciones/{api.ts,push.ts,Campana.tsx,EscuchaServiceWorker.tsx}` y sus pruebas, `web/src/components/AppShell.tsx`, `web/src/features/reportes/api.ts` (contador), `web/src/features/auth/SesionProvider.tsx`
+  - Terminado cuando: hay pruebas que pasan para:
+    - `estadoPush` en cada caso (no soportado, iPhone sin instalar, bloqueado, inactivo, activo, sin llave);
+    - `activarPush` pide permiso solo al llamarla, se suscribe y registra; `desactivarPush`; `sincronizarPush`;
+    - la campana:
+      - visible solo para admin y superadmin;
+      - número y nombre accesible ("Notificaciones, 3 sin leer"; sin número con 0; 99+);
+      - lista con "hace X", "Nueva", "Pendiente" o "Aprobada · nombre", vacía "No tienes notificaciones";
+      - "Marcar todas como leídas";
+      - tocar un ítem navega a Pendientes con `?notificacion=<id>`;
+      - el bloque de estado push con su acción;
+    - `EscuchaServiceWorker`: `notificacion` invalida las consultas; `abrir` navega, y espera si hay un cobro en curso;
+    - salir de la sesión desactiva el push sin bloquear la salida.
+
+- [ ] **T14.06 — Web: Pendientes con la solicitud resaltada**
+  - Requisitos: NOTIF-04, REP-01.3..4
+  - Archivos: `web/src/features/reportes/PendientesPage.tsx`, `web/src/features/reportes/pendientes.test.tsx`
+  - Terminado cuando: hay pruebas que pasan para:
+    - con `?notificacion=<id>` pendiente: la fila resaltada con "Nueva", visible, con el foco y la notificación marcada leída; `?notificacion` sale de la URL;
+    - ya resuelta: el aviso "Esta solicitud ya fue revisada por <nombre>: aprobada | rechazada" y la bandeja normal;
+    - inexistente: "La notificación ya no existe.";
+    - el resaltado se quita al resolver la fila;
+    - un cajero con esa URL es redirigido; sin sesión, el ingreso vuelve a la URL con `?notificacion`.
+
+- [ ] **T14.07 — E2E, cierre de calidad y guía de verificación manual**
+  - Requisitos: todos los de la fase
+  - Archivos: `e2e/notificaciones.spec.ts`, `e2e/ayudas.ts`, `specs/verificacion-notificaciones.md`
+  - Terminado cuando:
+    - pasa el E2E de §19.8 en móvil y escritorio (cajero registra egreso → campana del admin → Pendientes resaltada → aprobar → "Aprobada · …"), y otro con la solicitud de anulación;
+    - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite completa de Playwright, sin capturas;
+    - la guía trae:
+      - la configuración única de las llaves VAPID en producción;
+      - los pasos para activar el push y verificarlo a mano en Android (Chrome), iPhone (Kioski instalado, iOS 16.4+) y PC;
+      - la notificación con la app cerrada y abierta;
+      - tocarla con y sin sesión;
+      - la solicitud ya revisada por otro admin;
+      - permiso bloqueado;
+      - cerrar sesión (deja de llegar);
+      - pasar un admin a cajero.

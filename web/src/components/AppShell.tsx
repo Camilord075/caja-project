@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router';
 import { tieneRol, type Rol } from '@caja/shared/tipos';
 import { useSesion } from '../features/auth/useSesion';
+import { Campana } from '../features/notificaciones/Campana';
+import { EscuchaServiceWorker } from '../features/notificaciones/EscuchaServiceWorker';
 import { apiPendientes, clavesPendientes } from '../features/reportes/api';
 import { AvisoTurnoAntiguo } from '../features/turnos/AvisoTurnoAntiguo';
 import { useEsEscritorio } from '../lib/medios';
@@ -131,6 +133,8 @@ export function AppShell() {
       >
         <Marca />
         <div className="flex items-center gap-2">
+        {/* NOTIF-02.1: campana junto al selector de tema, solo para admins. */}
+        {!esEscritorio && esAdmin && <Campana />}
         {!esEscritorio && <SelectorTema />}
         <button
           ref={botonMenu}
@@ -235,7 +239,8 @@ export function AppShell() {
       <div className="min-w-0">
         {/* Escritorio: barra superior con el selector de tema a la derecha (NFR-14.3), alineada con la cabecera del menú */}
         {esEscritorio && (
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-end border-b border-linea bg-fondo/85 px-6 backdrop-blur">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-end gap-2 border-b border-linea bg-fondo/85 px-6 backdrop-blur">
+            {esAdmin && <Campana />}
             <SelectorTema />
           </header>
         )}
@@ -244,6 +249,8 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+
+      {esAdmin && <EscuchaServiceWorker />}
 
       <Confirmar
         abierto={confirmarSalida}

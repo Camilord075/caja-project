@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { mensajeDe } from '@caja/shared/errores';
 import { ErrorApi, api, eventosSesion, type ClienteApi } from '../../lib/api';
 import { CLAVE_YO, apiAuth } from './api';
+import { conLimite, desactivarPush } from '../notificaciones/push';
 import { Contexto, type ContextoSesion } from './useSesion';
 
 type EstadoTokens = 'cargando' | 'sin_sesion' | 'con_sesion';
@@ -62,9 +63,11 @@ export function SesionProvider({ cliente = api, children }: { cliente?: ClienteA
   }, [cliente]);
 
   const salir = useCallback(async () => {
+    // NOTIF-03.8: este dispositivo deja de recibir push; nunca bloquea la salida más de 3 s.
+    await conLimite(desactivarPush(cliente).catch(() => undefined), 3000);
     await salirDelServidor();
     terminar(null);
-  }, [salirDelServidor, terminar]);
+  }, [cliente, salirDelServidor, terminar]);
 
   // AUTH-03.3: perfil desactivado
   const inactivo = yo.data?.perfil.activo === false;

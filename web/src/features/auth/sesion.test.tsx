@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Avisos } from '../../components/Avisos';
 import { ErrorApi } from '../../lib/api';
 import { crearQueryClient } from '../../lib/consultas';
@@ -172,6 +172,55 @@ describe('SesionProvider', () => {
     expect(fetch.mock.calls.some(([u, i]) => String(u).endsWith('/auth/salir') && i?.method === 'POST')).toBe(true);
     expect(almacen.datos.size).toBe(0);
     expect(qc.getQueryData(['yo'])).toBeUndefined();
+  });
+
+  describe('cerrar sesión desactiva el push de este dispositivo (NOTIF-03.8)', () => {
+    function conServiceWorker(getRegistration: () => Promise<unknown>) {
+      Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistration }, configurable: true });
+      return () => Reflect.deleteProperty(navigator, 'serviceWorker');
+    }
+    function servidor() {
+      return servidorFalso(
+        {
+          'POST /auth/refrescar': () => json(tokensDePrueba()),
+          'GET /yo': () => json({ perfil: perfilDePrueba({ rol: 'admin' }), turno_actual: null }),
+          'POST /auth/salir': () => new Response(null, { status: 204 }),
+          'DELETE /push/suscripcion': () => new Response(null, { status: 204 }),
+        },
+        almacenMemoria({ 'caja:refresh': 'R0' }),
+      );
+    }
+
+    it('cancela la suscripción y la borra en el servidor antes de salir', async () => {
+      const unsubscribe = vi.fn(async () => true);
+      const quitar = conServiceWorker(async () => ({ pushManager: { getSubscription: async () => ({ endpoint: 'https://push.test/1', unsubscribe }) } }));
+      try {
+        const { cliente, fetch } = servidor();
+        montar(cliente, <Estado />, '/');
+        await userEvent.click(await screen.findByRole('button', { name: 'salir' }));
+        await waitFor(() => expect(screen.getByText('estado:sin_sesion')).toBeInTheDocument());
+        expect(unsubscribe).toHaveBeenCalled();
+        const metodos = fetch.mock.calls.map(([u, i]) => `${i?.method} ${new URL(String(u)).pathname}`);
+        expect(metodos.indexOf('DELETE /v1/push/suscripcion')).toBeGreaterThan(-1);
+        expect(metodos.indexOf('DELETE /v1/push/suscripcion')).toBeLessThan(metodos.indexOf('POST /v1/auth/salir'));
+      } finally {
+        quitar();
+      }
+    });
+
+    it('si el navegador falla, igual cierra la sesión', async () => {
+      const quitar = conServiceWorker(async () => {
+        throw new Error('sin service worker');
+      });
+      try {
+        const { cliente } = servidor();
+        montar(cliente, <Estado />, '/');
+        await userEvent.click(await screen.findByRole('button', { name: 'salir' }));
+        await waitFor(() => expect(screen.getByText('estado:sin_sesion')).toBeInTheDocument());
+      } finally {
+        quitar();
+      }
+    });
   });
 
   it('cuando el refresco falla durante el uso, vuelve al login con el aviso (AUTH-06.2)', async () => {

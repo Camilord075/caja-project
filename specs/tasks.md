@@ -868,7 +868,7 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - nunca abre otra URL que no sea una ruta propia;
     - el build incluye `sw-notificaciones.js` en el `importScripts` del SW generado.
 
-- [ ] **T14.05 — Web: campana, estado push y escucha del service worker**
+- [x] **T14.05 — Web: campana, estado push y escucha del service worker**
   - Requisitos: NOTIF-02, NOTIF-03.1..2, NOTIF-03.7..9, NFR-05
   - Archivos: `web/src/features/notificaciones/{api.ts,push.ts,Campana.tsx,EscuchaServiceWorker.tsx}` y sus pruebas, `web/src/components/AppShell.tsx`, `web/src/features/reportes/api.ts` (contador), `web/src/features/auth/SesionProvider.tsx`
   - Terminado cuando: hay pruebas que pasan para:

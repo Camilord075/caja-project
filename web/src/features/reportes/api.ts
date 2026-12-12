@@ -20,7 +20,8 @@ export const clavesPendientes = { lista: ['pendientes', 'lista'] as const, conta
 
 export const apiPendientes = {
   lista: (c: ClienteApi) => c.pedir<Pendiente[]>('GET', '/pendientes'),
-  contador: (c: ClienteApi) => c.pedir<{ total: number }>('GET', '/pendientes/contador'),
+  /** REP-01.2 y NOTIF-02.2: pendientes y notificaciones sin leer en una sola petición. */
+  contador: (c: ClienteApi) => c.pedir<{ total: number; notificaciones: number }>('GET', '/pendientes/contador'),
   resolver: (c: ClienteApi, p: Pendiente, aprobar: boolean, motivo?: string) =>
     p.tipo === 'egreso'
       ? c.pedir('POST', `/movimientos/${p.id}/revisar`, { cuerpo: { aprobar, ...(motivo ? { motivo } : {}) } })

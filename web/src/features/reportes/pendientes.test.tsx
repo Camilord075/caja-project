@@ -130,3 +130,103 @@ describe('contador de pendientes en el menú (REP-01.2)', () => {
     expect(llamadas(app.fetch, 'GET /pendientes/contador')).toHaveLength(0);
   });
 });
+
+describe('Pendientes desde una notificación (NOTIF-04)', () => {
+  const notif = (extra: Record<string, unknown> = {}) => ({
+    id: 'n1', tipo: 'anulacion_solicitada', movimiento_id: null, venta_id: 'v12', numero: 12, titulo: 'Solicitud de anulación',
+    cuerpo: 'Venta #12 · $ 8.000 · Cliente desistió · Carlos', origen_nombre: 'Carlos', creada_en: '2026-12-01T15:00:00Z',
+    leida_en: null, resuelta_en: null, resultado: null, resuelta_por_nombre: null, ...extra,
+  });
+
+  function montarDesde(n: ReturnType<typeof notif> | null, rutas: RutasFalsas = {}) {
+    let lista = pendientes();
+    return montarConSesion(<PendientesPage />, {
+      perfil: admin,
+      ruta: '/admin/pendientes',
+      url: '/admin/pendientes?notificacion=n1',
+      rutas: {
+        'GET /pendientes': () => json(lista),
+        'GET /pendientes/contador': () => json({ total: lista.length, notificaciones: 1 }),
+        'GET /notificaciones/n1': () => (n ? json(n) : error('NO_ENCONTRADO', 'No se encontró.', 404)),
+        'POST /notificaciones/leidas': () => json({ cambiadas: 1 }),
+        'POST /ventas/v12/resolver-anulacion': () => {
+          lista = lista.filter((p) => p.id !== 'v12');
+          return json({ id: 'v12', estado: 'anulada' });
+        },
+        ...rutas,
+      },
+    });
+  }
+
+  it('resalta la solicitud con "Nueva", le da el foco, la marca leída y limpia la URL', async () => {
+    const { fetch, router } = montarDesde(notif());
+    const fila = await screen.findByText('Nueva');
+    const li = fila.closest('li')!;
+    expect(li).toHaveAttribute('data-resaltada', 'true');
+    expect(within(li).getByText(/Anulación · Venta #12/)).toBeInTheDocument();
+    await waitFor(() => expect(li).toHaveFocus());
+    expect(li).toHaveAccessibleDescription('Nueva');
+    expect(items().filter((x) => x.hasAttribute('data-resaltada'))).toHaveLength(1);
+    await waitFor(() => expect(llamadas(fetch, 'POST /notificaciones/leidas')[0]!.cuerpo).toEqual({ ids: ['n1'] }));
+    expect(router.state.location.search).toBe('');
+    // Lista para revisar ahí mismo (REP-01.4).
+    expect(within(li).getByRole('button', { name: 'Aprobar' })).toBeInTheDocument();
+    expect(within(li).getByRole('button', { name: 'Ver venta' })).toBeInTheDocument();
+  });
+
+  it('el resaltado se quita al resolverla', async () => {
+    montarDesde(notif());
+    const li = (await screen.findByText('Nueva')).closest('li')!;
+    await userEvent.click(within(li).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => expect(screen.queryByText('Nueva')).not.toBeInTheDocument());
+    expect(screen.queryByText('Cliente desistió')).not.toBeInTheDocument();
+  });
+
+  it('un egreso se resalta igual', async () => {
+    montarDesde(notif({ tipo: 'egreso_pendiente', movimiento_id: 'm1', venta_id: null, numero: null }));
+    const li = (await screen.findByText('Nueva')).closest('li')!;
+    expect(within(li).getByText('Hielo')).toBeInTheDocument();
+  });
+
+  it('ya revisada por otro admin: lo avisa y deja la bandeja normal', async () => {
+    montarDesde(notif({ resultado: 'aprobada', resuelta_en: '2026-12-01T16:00:00Z', resuelta_por_nombre: 'Pedro Admin', leida_en: '2026-12-01T16:00:00Z' }));
+    expect(await screen.findByText('Esta solicitud ya fue revisada por Pedro Admin: aprobada.')).toBeInTheDocument();
+    await screen.findByText('Hielo');
+    expect(screen.queryByText('Nueva')).not.toBeInTheDocument();
+  });
+
+  it('inexistente: "La notificación ya no existe."', async () => {
+    montarDesde(null);
+    expect(await screen.findByText('La notificación ya no existe.')).toBeInTheDocument();
+    expect(await screen.findByText('Hielo')).toBeInTheDocument();
+  });
+
+  it('un cajero con esa URL no ve Pendientes (NOTIF-04.5)', async () => {
+    const { router } = await montarApp('/admin/pendientes?notificacion=n1', { rutas: { 'GET /pendientes': () => json([]) } });
+    await waitFor(() => expect(router.state.location.pathname).not.toBe('/admin/pendientes'));
+  });
+
+  it('sin sesión, el ingreso vuelve a la solicitud (NOTIF-04.3)', async () => {
+    const { crearRutas } = await import('../../router');
+    const { createMemoryRouter, RouterProvider } = await import('react-router');
+    const { QueryClientProvider } = await import('@tanstack/react-query');
+    const { render } = await import('@testing-library/react');
+    const { crearQueryClient } = await import('../../lib/consultas');
+    const { TemaProvider } = await import('../../lib/TemaProvider');
+    const { Avisos } = await import('../../components/Avisos');
+    const { servidorFalso, almacenMemoria } = await import('../../pruebas/servidorFalso');
+    const { cliente } = servidorFalso({}, almacenMemoria());
+    const router = createMemoryRouter(crearRutas(cliente), { initialEntries: ['/admin/pendientes?notificacion=n1'] });
+    render(
+      <TemaProvider almacen={almacenMemoria()}>
+        <QueryClientProvider client={crearQueryClient()}>
+          <Avisos>
+            <RouterProvider router={router} />
+          </Avisos>
+        </QueryClientProvider>
+      </TemaProvider>,
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(router.state.location.state).toEqual({ desde: '/admin/pendientes?notificacion=n1' });
+  });
+});

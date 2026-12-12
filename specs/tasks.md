@@ -884,7 +884,7 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - `EscuchaServiceWorker`: `notificacion` invalida las consultas; `abrir` navega, y espera si hay un cobro en curso; `suscripcion` y abrir la app sincronizan la suscripción;
     - salir de la sesión desactiva el push sin bloquear la salida.
 
-- [ ] **T14.06 — Web: Pendientes con la solicitud resaltada**
+- [x] **T14.06 — Web: Pendientes con la solicitud resaltada**
   - Requisitos: NOTIF-04, REP-01.3..4
   - Archivos: `web/src/features/reportes/PendientesPage.tsx`, `web/src/features/reportes/pendientes.test.tsx`
   - Terminado cuando: hay pruebas que pasan para:

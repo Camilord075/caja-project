@@ -1877,8 +1877,9 @@ No hay códigos nuevos:
     - cierra la notificación y busca una ventana del mismo origen;
     - si la hay, le hace `focus()` y `postMessage({ tipo: 'abrir', url })`, y la app navega dentro de la SPA sin recargar (NOTIF-04.2);
     - si no la hay, `clients.openWindow(url)`.
-  - `pushsubscriptionchange`: vuelve a suscribirse con la misma llave y la registra con `PUT /v1/push/suscripcion`. Por eso el SW conoce la URL de la API: la app se la pasa con `postMessage({ tipo: 'config', api })` al registrarse.
-  - Si `pushsubscriptionchange` no puede registrar, la próxima vez que el admin abra la campana se detecta la suscripción nueva (19.7) y se vuelve a guardar.
+  - `pushsubscriptionchange`: vuelve a suscribirse con la misma llave (`oldSubscription.options.applicationServerKey`) y avisa a las ventanas con `postMessage({ tipo: 'suscripcion' })`.
+    - El service worker no tiene la sesión del usuario (el token vive en la memoria de la app), así que **no llama a la API**. La app registra la suscripción nueva con `sincronizarPush` al recibir ese aviso o la próxima vez que se abra (19.7) `[CAMBIO en T14.04]`.
+  - Solo abre rutas propias (`/…`); si el contenido trae otra URL, abre `/admin/pendientes`.
 
 ### 19.7 Web
 - **`features/notificaciones/`:**
@@ -1901,6 +1902,8 @@ No hay códigos nuevos:
   - **`EscuchaServiceWorker`**, montado en `AppShell`, escucha los mensajes del SW:
     - `notificacion` → invalida las consultas `clavesPendientes.contador`, `clavesPendientes.lista` y `notificaciones`;
     - `abrir` → `navigate(url)`. Si hay un cobro en curso (`cobroEnCurso`), espera a que termine, igual que el aviso de actualización (NFR-02.3).
+    - `suscripcion` → `sincronizarPush`.
+  - **Al abrir la app** (montaje de `AppShell` de un admin), `sincronizarPush` vuelve a guardar la suscripción del navegador, si la hay. Es una petición por apertura y cubre las suscripciones renovadas con la app cerrada.
 - **Pendientes** (`PendientesPage`) con `?notificacion=<id>`:
   1. `GET /v1/notificaciones/:id` y `POST /leidas { ids: [id] }`.
   2. Si sigue pendiente y está en la lista, resalta la fila: `ring-2 ring-marca`, la insignia "Nueva", `scrollIntoView({ block: 'center' })` y el foco en la fila (`tabIndex=-1`, `aria-describedby` hacia la insignia). La lista ya está ordenada; si la fila no ha llegado todavía, por ejemplo con la bandeja en caché, se refresca la lista una vez.
@@ -1911,7 +1914,6 @@ No hay códigos nuevos:
 - **Cerrar sesión** (`SesionProvider.salir`):
   - antes de `apiAuth.salir`, hace `desactivarPush` con `catch` silencioso y un límite de 3 s, para no bloquear la salida (NOTIF-03.8);
   - el servidor también borra las suscripciones si el usuario pierde el rol (19.2).
-- **`main.tsx`:** al registrar el SW, le envía `{ tipo: 'config', api: VITE_API_URL }`.
 
 ### 19.8 Pruebas
 - **pgTAP `17_notificaciones.test.sql`:**

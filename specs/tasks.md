@@ -857,14 +857,15 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - `push_enviado_en` evita reenvíos; sin VAPID no se envía nada;
     - los logs no incluyen endpoints ni llaves.
 
-- [ ] **T14.04 — Service worker de notificaciones**
+- [x] **T14.04 — Service worker de notificaciones**
   - Requisitos: NOTIF-03.3, NOTIF-03.9, NOTIF-04.1..2
-  - Archivos: `web/public/sw-notificaciones.js`, `web/vite.config.ts` (`importScripts`), `web/src/main.tsx` (mensaje `config`), `web/src/sw-notificaciones.test.ts`
+  - Archivos: `web/public/sw-notificaciones.js`, `web/vite.config.ts` (`importScripts`), `web/src/sw-notificaciones.test.ts`
   - Terminado cuando: hay pruebas, que evalúan el archivo con un `self` falso, que pasan para:
     - `push` muestra la notificación con título, cuerpo, `tag`, ícono y `data.url`, y avisa a las ventanas abiertas;
     - un contenido inválido muestra el aviso genérico;
     - el clic con una ventana abierta la enfoca y le manda `abrir`; sin ventana, llama a `openWindow(url)`;
-    - `pushsubscriptionchange` vuelve a registrar la suscripción con la URL de la API recibida en `config`;
+    - `pushsubscriptionchange` se vuelve a suscribir con la misma llave y avisa a la app (`suscripcion`), que la registra con su sesión `[CAMBIO: el SW no tiene el token]`;
+    - nunca abre otra URL que no sea una ruta propia;
     - el build incluye `sw-notificaciones.js` en el `importScripts` del SW generado.
 
 - [ ] **T14.05 — Web: campana, estado push y escucha del service worker**
@@ -880,7 +881,7 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
       - "Marcar todas como leídas";
       - tocar un ítem navega a Pendientes con `?notificacion=<id>`;
       - el bloque de estado push con su acción;
-    - `EscuchaServiceWorker`: `notificacion` invalida las consultas; `abrir` navega, y espera si hay un cobro en curso;
+    - `EscuchaServiceWorker`: `notificacion` invalida las consultas; `abrir` navega, y espera si hay un cobro en curso; `suscripcion` y abrir la app sincronizan la suscripción;
     - salir de la sesión desactiva el push sin bloquear la salida.
 
 - [ ] **T14.06 — Web: Pendientes con la solicitud resaltada**

@@ -28,6 +28,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        // NOTIF-03, NOTIF-04: push y clic en la notificación (design.md §19.6). Va en public/ y se precarga.
+        importScripts: ['sw-notificaciones.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-wght-normal-*.woff2'],
         // exceljs (~260 KB gzip) solo lo usa el admin al exportar: no se precarga en cada instalación.
         // icono.png (~600 KB) es solo la fuente de los iconos generados: no se precarga.

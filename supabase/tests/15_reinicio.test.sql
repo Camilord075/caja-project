@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 \ir _ayudas.psql
 
-select plan(19);
+select plan(21);
 
 -- ---------- Datos de operación: venta con rebaja, egreso, devolución e inventario ----------
 select pruebas.crear_usuario('caj_rei') as caj \gset
@@ -26,6 +26,7 @@ select pruebas.reiniciar_rol();
 select pruebas.como(:'adm');
 select public.registrar_entrada(:'p2', 7, 'Compra');
 select public.guardar_promocion(:'p2', 'lleva_paga', 2, 1, null, true);
+select public.guardar_suscripcion_push('https://push.test/reinicio', repeat('B', 87), repeat('a', 22));
 select pruebas.reiniciar_rol();
 
 -- Conteos antes del reinicio
@@ -37,10 +38,11 @@ select count(*) as n_movs from public.movimientos \gset
 select count(*) as n_prod from public.productos \gset
 select count(*) as n_inv from public.inventario_movimientos \gset
 select count(*) as n_promo from public.promociones \gset
+select count(*) as n_notif from public.notificaciones \gset
 select count(*) as n_perfiles from public.perfiles \gset
 select count(*) as n_usuarios from auth.users \gset
 select count(*) as n_auditoria from public.auditoria \gset
-select ok(:n_ventas >= 1 and :n_items >= 2 and :n_turnos >= 2 and :n_movs >= 2 and :n_inv >= 3 and :n_promo >= 1, 'hay datos de operación antes del reinicio');
+select ok(:n_ventas >= 1 and :n_items >= 2 and :n_turnos >= 2 and :n_movs >= 2 and :n_inv >= 3 and :n_promo >= 1 and :n_notif >= 1, 'hay datos de operación antes del reinicio');
 
 -- ---------- Nadie de la API lo ejecuta (NFR-13.12) ----------
 select pruebas.como(:'adm');
@@ -60,15 +62,18 @@ select interno.reiniciar_datos('dueno-github', 'https://github.com/x/y/actions/r
 select is((:'r'::jsonb) -> 'borrados',
   jsonb_build_object('ventas', :n_ventas, 'venta_items', :n_items, 'pagos', :n_pagos, 'turnos', :n_turnos,
                      'movimientos', :n_movs, 'productos', :n_prod, 'inventario_movimientos', :n_inv,
-                     'promociones', :n_promo),
+                     'promociones', :n_promo, 'notificaciones', :n_notif),
   'devuelve cuántas filas borró de cada tabla');
 
 select is(
   (select count(*)::int from public.ventas) + (select count(*)::int from public.venta_items) + (select count(*)::int from public.pagos)
   + (select count(*)::int from public.turnos) + (select count(*)::int from public.movimientos)
   + (select count(*)::int from public.productos) + (select count(*)::int from public.inventario_movimientos)
-  + (select count(*)::int from public.promociones),
-  0, 'las 8 tablas de operación quedan vacías (con promociones, PROMO §18.3)');
+  + (select count(*)::int from public.promociones) + (select count(*)::int from public.notificaciones),
+  0, 'las 9 tablas de operación quedan vacías (con promociones y notificaciones, §18.3, §19.2)');
+select is((select count(*)::int from public.suscripciones_push where endpoint = 'https://push.test/reinicio'), 1,
+  'las suscripciones push se conservan (NFR-13.6)');
+select is((select count(*)::int from public.notificaciones), 0, 'no quedan notificaciones que apunten a ventas borradas');
 select is((select count(*) from public.perfiles), :n_perfiles::bigint, 'los perfiles se conservan');
 select is((select count(*) from auth.users), :n_usuarios::bigint, 'los usuarios de Auth se conservan');
 select is((select rol::text from public.perfiles where id = :'adm'), 'admin', 'con su rol intacto');

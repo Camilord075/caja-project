@@ -8,7 +8,8 @@ El workflow **Reiniciar datos de producción** borra los datos de operación y d
 | Turnos | Usuarios y contraseñas |
 | Egresos, ingresos y devoluciones | **Toda la auditoría** |
 | Productos, su inventario y sus promociones | La configuración de la app y de los buckets |
-| Fotos de productos y recibos | |
+| Fotos de productos y recibos | Los dispositivos con notificaciones activadas (suscripciones push) |
+| Notificaciones de la campana | |
 
 Al terminar:
 - la siguiente venta es la **#1**;

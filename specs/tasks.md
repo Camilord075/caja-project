@@ -815,7 +815,7 @@ Diseño: §18. Requisitos: PROMO-01..05. Cada tarea: pruebas primero, código, `
 
 Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea: pruebas primero, código, `- [x]` y commit con su ID. Al final de la fase, alto para revisión antes de subir a producción.
 
-- [ ] **T14.01 — Migración: tablas, triggers y funciones de notificaciones**
+- [x] **T14.01 — Migración: tablas, triggers y funciones de notificaciones**
   - Requisitos: NOTIF-01, NOTIF-02.6, NOTIF-03.8, NOTIF-05.1..2, NOTIF-05.5, NOTIF-05.7, NFR-13.6
   - Archivos: `supabase/migrations/20261201001300_notificaciones.sql`, `supabase/tests/17_notificaciones.test.sql`, `supabase/tests/15_reinicio.test.sql`, `supabase/tests/_ayudas.psql`, `shared/src/database.ts`, `specs/reinicio-datos.md`
   - Terminado cuando: hay pgTAP que pasa para:

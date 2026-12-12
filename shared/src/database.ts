@@ -113,6 +113,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notificaciones": {
+                  Row: {
+                    "creada_en": string,"cuerpo": string,"destinatario_id": string,"id": string,"leida_en": string | null,"movimiento_id": string | null,"origen_id": string,"push_enviado_en": string | null,"resuelta_en": string | null,"resuelta_por": string | null,"resultado": string | null,"tipo": string,"titulo": string,"venta_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creada_en"?: string,"cuerpo": string,"destinatario_id": string,"id"?: string,"leida_en"?: string | null,"movimiento_id"?: string | null,"origen_id": string,"push_enviado_en"?: string | null,"resuelta_en"?: string | null,"resuelta_por"?: string | null,"resultado"?: string | null,"tipo": string,"titulo": string,"venta_id"?: string | null
+                  }
+                  Update: {
+                    "creada_en"?: string,"cuerpo"?: string,"destinatario_id"?: string,"id"?: string,"leida_en"?: string | null,"movimiento_id"?: string | null,"origen_id"?: string,"push_enviado_en"?: string | null,"resuelta_en"?: string | null,"resuelta_por"?: string | null,"resultado"?: string | null,"tipo"?: string,"titulo"?: string,"venta_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notificaciones_destinatario_id_fkey"
+      columns: ["destinatario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_movimiento_id_fkey"
+      columns: ["movimiento_id"]
+isOneToOne: false
+      referencedRelation: "movimientos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_origen_id_fkey"
+      columns: ["origen_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_resuelta_por_fkey"
+      columns: ["resuelta_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notificaciones_venta_id_fkey"
+      columns: ["venta_id"]
+isOneToOne: false
+      referencedRelation: "ventas"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pagos": {
                   Row: {
                     "id": string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"referencia": string | null,"subtipo": Database["public"]['Enums']["subtipo_transferencia"] | null,"venta_id": string
@@ -184,6 +228,26 @@ isOneToOne: false
       columns: ["producto_id"]
 isOneToOne: true
       referencedRelation: "productos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"suscripciones_push": {
+                  Row: {
+                    "auth": string,"creada_en": string,"endpoint": string,"id": string,"p256dh": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"creada_en"?: string,"endpoint": string,"id"?: string,"p256dh": string,"usuario_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"creada_en"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suscripciones_push_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -367,8 +431,14 @@ isOneToOne: false
               "creado_en": string,"id": string,"metodo": Database["public"]['Enums']["metodo_pago"],"monto": number,"numero_venta": number,"soporte_path": string,"texto": string,"tipo": string,"turno_estado": Database["public"]['Enums']["estado_turno"],"turno_id": string,"usuario_nombre": string
             }[]
                            },
+"borrar_suscripcion_push":
+{ Args: { "p_endpoint": string }; Returns: undefined
+                           },
 "cerrar_turno":
 { Args: { "p_contado": number,"p_turno_id": string }; Returns: Json
+                           },
+"contar_notificaciones":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "contar_pendientes":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -390,6 +460,18 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"guardar_suscripcion_push":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
+                           },
+"marcar_notificaciones_leidas":
+{ Args: { "p_ids"?: (string)[] }; Returns: number
+                           },
+"mis_notificaciones":
+{ Args: { "p_limite"?: number }; Returns: Json
+                           },
+"notificacion":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "quitar_promocion":
 { Args: { "p_producto_id": string }; Returns: undefined
                            },

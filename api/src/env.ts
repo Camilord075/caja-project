@@ -9,6 +9,11 @@ export interface Bindings {
   SUPABASE_SERVICE_ROLE_KEY: string;
   /** Orígenes de la web separados por coma. */
   ORIGENES_PERMITIDOS: string;
+  /** Web Push (§19.4): sin estas llaves no se envía push, pero la campana sigue funcionando. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  /** Contacto para los servicios push (https: o mailto:), sin datos personales. */
+  VAPID_SUBJECT?: string;
 }
 
 export type ClienteDb = SupabaseClient<Database>;

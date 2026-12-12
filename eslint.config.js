@@ -27,7 +27,7 @@ export default tseslint.config(
     // Scripts de Node (e2e, scripts/)
     files: ['**/*.mjs'],
     languageOptions: {
-      globals: { URL: 'readonly', console: 'readonly', process: 'readonly', fetch: 'readonly' },
+      globals: { URL: 'readonly', console: 'readonly', process: 'readonly', fetch: 'readonly', crypto: 'readonly', Buffer: 'readonly' },
     },
   },
   {

@@ -2,3 +2,6 @@
 SUPABASE_URL=http://127.0.0.1:54321
 SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
+# Notificaciones push (opcional en desarrollo): genera el par con  npm run vapid -w api
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=

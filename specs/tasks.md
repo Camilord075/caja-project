@@ -835,7 +835,7 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - la limpieza de notificaciones de más de 30 días;
     - `interno.reiniciar_datos` vacía y cuenta `notificaciones` y conserva `suscripciones_push`.
 
-- [ ] **T14.02 — Web Push en el Worker: VAPID y cifrado aes128gcm**
+- [x] **T14.02 — Web Push en el Worker: VAPID y cifrado aes128gcm**
   - Requisitos: NOTIF-03.3..4, NOTIF-05.3, NOTIF-05.6
   - Archivos: `api/src/lib/webpush.ts`, `api/test/webpush.test.ts`, `api/scripts/vapid.mjs`, `api/package.json` (`vapid`), `api/.dev.vars.example`, `api/src/env.ts`, `api/wrangler.toml` (`VAPID_SUBJECT`)
   - Terminado cuando: hay pruebas que pasan para:

@@ -6,11 +6,13 @@ placement = { mode = "smart" }
 
 [vars]
 ORIGENES_PERMITIDOS = "http://localhost:5173,http://localhost:4173"
+VAPID_SUBJECT = "https://caja-project.pages.dev"
 
-# Producción: SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY van como secretos:
+# Producción: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY van como secretos:
 #   npx wrangler secret put <NOMBRE> --env production
 [env.production]
 name = "caja-api"
 
 [env.production.vars]
 ORIGENES_PERMITIDOS = "https://caja-project.pages.dev"
+VAPID_SUBJECT = "https://caja-project.pages.dev"

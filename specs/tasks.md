@@ -894,7 +894,7 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - el resaltado se quita al resolver la fila;
     - un cajero con esa URL es redirigido; sin sesión, el ingreso vuelve a la URL con `?notificacion`.
 
-- [ ] **T14.07 — E2E, cierre de calidad y guía de verificación manual**
+- [x] **T14.07 — E2E, cierre de calidad y guía de verificación manual**
   - Requisitos: todos los de la fase
   - Archivos: `e2e/notificaciones.spec.ts`, `e2e/ayudas.ts`, `specs/verificacion-notificaciones.md`
   - Terminado cuando:

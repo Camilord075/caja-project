@@ -171,6 +171,8 @@ Para comprobarlo: en el panel, **Table Editor** debe mostrar `perfiles`, `produc
    ```
 
    Cada `secret put` pide el valor. Pégalo y presiona Enter: así no queda en ningún archivo.
+
+   **Notificaciones push (opcional, NOTIF):** `npm run vapid -w api` genera un par de llaves VAPID; súbelas con `npx wrangler secret put VAPID_PUBLIC_KEY --env production` y `VAPID_PRIVATE_KEY`. Sin ellas todo funciona menos el aviso del sistema. Pasos completos en `specs/verificacion-notificaciones.md`.
 3. Al terminar, wrangler muestra la URL de la API, del tipo `https://caja-api.<tu-subdominio>.workers.dev`. Ábrela con `/v1/salud` al final: debe responder `{"ok":true}`.
 
 ### 4.4 Desplegar la app en Cloudflare Pages

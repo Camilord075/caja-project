@@ -221,6 +221,20 @@ export function erroresDeCampos(error: z.ZodError): Record<string, string> {
   return campos;
 }
 
+// ---------- Notificaciones (NOTIF, design.md §19.5) ----------
+const base64url = (min: number, max: number) =>
+  z.string(e('DATOS_INVALIDOS')).min(min, e('DATOS_INVALIDOS')).max(max, e('DATOS_INVALIDOS')).regex(/^[A-Za-z0-9_-]+$/, e('DATOS_INVALIDOS'));
+const endpointPush = z.string(e('DATOS_INVALIDOS')).max(1000, e('DATOS_INVALIDOS')).regex(/^https:\/\/[^\s]+$/, e('DATOS_INVALIDOS'));
+
+/** Suscripción de PushManager tal como la serializa el navegador (`subscription.toJSON()`). */
+export const esquemaSuscripcionPush = z.object({
+  endpoint: endpointPush,
+  keys: z.object({ p256dh: base64url(80, 100), auth: base64url(16, 30) }),
+});
+export const esquemaQuitarSuscripcion = z.object({ endpoint: endpointPush });
+export const MAX_IDS_LEIDAS = 50;
+export const esquemaMarcarLeidas = z.object({ ids: z.array(uuid).min(1, e('DATOS_INVALIDOS')).max(MAX_IDS_LEIDAS, e('DATOS_INVALIDOS')).optional() });
+
 /** Primer código de error de un ZodError (para la respuesta { codigo }). */
 export function codigoDeZod(error: z.ZodError): CodigoError {
   const codigo = error.issues[0]?.message;
@@ -239,3 +253,4 @@ export type DatosAjuste = z.infer<typeof esquemaAjuste>;
 export type EntradaNueva = z.input<typeof esquemaEntrada>;
 export type DatosCrearUsuario = z.infer<typeof esquemaCrearUsuario>;
 export type DatosActualizarUsuario = z.infer<typeof esquemaActualizarUsuario>;
+export type DatosSuscripcionPush = z.infer<typeof esquemaSuscripcionPush>;

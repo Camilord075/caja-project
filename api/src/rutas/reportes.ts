@@ -21,10 +21,13 @@ reportes.get('/pendientes', async (c) => {
 });
 
 // REP-01.2
+// NOTIF-02.2: el mismo polling trae las notificaciones sin leer, sin sumar peticiones.
 reportes.get('/pendientes/contador', async (c) => {
-  const { data, error } = await c.get('db').rpc('contar_pendientes');
-  if (error) throw desdePostgrest(error);
-  return c.json({ total: data });
+  const db = c.get('db');
+  const [pendientes, notificaciones] = await Promise.all([db.rpc('contar_pendientes'), db.rpc('contar_notificaciones')]);
+  if (pendientes.error) throw desdePostgrest(pendientes.error);
+  if (notificaciones.error) throw desdePostgrest(notificaciones.error);
+  return c.json({ total: pendientes.data, notificaciones: notificaciones.data });
 });
 
 // REP-02

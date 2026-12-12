@@ -844,7 +844,7 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - las cabeceras `Content-Encoding`, `TTL`, `Urgency` y `Topic` (longitud y alfabeto válidos);
     - que `npm run vapid -w api` genere un par que se pueda usar para firmar y verificar.
 
-- [ ] **T14.03 — Microservicio: rutas de notificaciones y envío al registrar solicitudes**
+- [x] **T14.03 — Microservicio: rutas de notificaciones y envío al registrar solicitudes**
   - Requisitos: NOTIF-02.2..5, NOTIF-03.1, NOTIF-03.3, NOTIF-03.5..6, NOTIF-05.1..4, NFR-11.4
   - Archivos: `api/src/rutas/notificaciones.ts`, `api/src/lib/notificar.ts`, `api/src/app.ts`, `api/src/rutas/{movimientos.ts,ventas.ts,reportes.ts}`, `api/src/lib/supabase.ts` (comentario de `clienteServicio`), `shared/src/{esquemas.ts,tipos.ts}`, `api/test/notificaciones.test.ts`, `api/test/ayudas.ts`
   - Terminado cuando: hay pruebas que pasan, con un servidor push falso, para:

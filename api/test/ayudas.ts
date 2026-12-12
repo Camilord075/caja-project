@@ -68,7 +68,15 @@ export const app = crearApp();
 export async function pedir(
   metodo: string,
   ruta: string,
-  opciones: { token?: string; cuerpo?: unknown; cabeceras?: Record<string, string> } = {},
+  opciones: {
+    token?: string;
+    cuerpo?: unknown;
+    cabeceras?: Record<string, string>;
+    /** Variables extra del Worker (por ejemplo, llaves VAPID). */
+    env?: Partial<Bindings>;
+    /** Contexto de ejecución del Worker (waitUntil); sin él, el trabajo de fondo se espera. */
+    ctx?: { waitUntil(p: Promise<unknown>): void; passThroughOnException(): void };
+  } = {},
 ) {
   const headers: Record<string, string> = { ...opciones.cabeceras };
   if (opciones.cuerpo !== undefined) headers['Content-Type'] = 'application/json';
@@ -76,7 +84,8 @@ export async function pedir(
   const r = await app.request(
     `/v1${ruta}`,
     { method: metodo, headers, body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo) },
-    envPrueba(),
+    envPrueba(opciones.env),
+    opciones.ctx as never,
   );
   const texto = await r.text();
   return { status: r.status, cuerpo: texto ? JSON.parse(texto) : null, headers: r.headers };

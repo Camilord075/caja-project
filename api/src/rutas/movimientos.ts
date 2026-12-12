@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { esquemaMovimiento, esquemaRevisarMovimiento } from '@caja/shared/esquemas';
 import type { Entorno } from '../env';
 import { ErrorApi, desdePostgrest } from '../lib/errores';
+import { alFondo, enviarPendientes } from '../lib/notificar';
 import { desdeStorage, leerImagen } from '../lib/imagenes';
 import { subDelToken } from '../lib/jwt';
 import { validar } from '../lib/validar';
@@ -32,6 +33,8 @@ movimientos.post('/movimientos', async (c) => {
     p_venta_devuelta_id: d.venta_devuelta_id ?? undefined,
   });
   if (error) throw desdePostgrest(error);
+  // NOTIF-01.1, NOTIF-03.3: solo el egreso que queda esperando revisión.
+  if (data.tipo === 'egreso' && data.estado === 'pendiente') await alFondo(c, () => enviarPendientes(c.env, { movimiento_id: data.id }));
   return c.json(data, 201);
 });
 

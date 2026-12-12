@@ -3,6 +3,7 @@ import { esquemaMotivo, esquemaRegistrarVenta, esquemaResolverAnulacion } from '
 import { tieneRol } from '@caja/shared/tipos';
 import type { Entorno } from '../env';
 import { ErrorApi, desdePostgrest } from '../lib/errores';
+import { alFondo, enviarPendientes } from '../lib/notificar';
 import { subDelToken } from '../lib/jwt';
 import { leerPerfil } from '../lib/perfiles';
 import { validar } from '../lib/validar';
@@ -58,6 +59,7 @@ ventas.post('/ventas/:id/solicitar-anulacion', async (c) => {
   const { motivo } = validar(esquemaMotivo, await c.req.json());
   const { data, error } = await c.get('db').rpc('solicitar_anulacion', { p_venta_id: id, p_motivo: motivo });
   if (error) throw desdePostgrest(error);
+  await alFondo(c, () => enviarPendientes(c.env, { venta_id: id })); // NOTIF-01.2, NOTIF-03.3
   return c.json(data);
 });
 

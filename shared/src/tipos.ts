@@ -169,3 +169,37 @@ export interface Pagina<T> {
 }
 
 export const TAMANO_PAGINA = 50;
+
+// ---------- Notificaciones (NOTIF, design.md §19.5) ----------
+export type TipoNotificacion = 'egreso_pendiente' | 'anulacion_solicitada';
+
+export interface Notificacion {
+  id: string;
+  tipo: TipoNotificacion;
+  movimiento_id: string | null;
+  venta_id: string | null;
+  /** Número legible de la venta (anulaciones). */
+  numero: number | null;
+  titulo: string;
+  cuerpo: string;
+  origen_nombre: string;
+  creada_en: string;
+  leida_en: string | null;
+  resuelta_en: string | null;
+  resultado: 'aprobada' | 'rechazada' | null;
+  resuelta_por_nombre: string | null;
+}
+
+export interface RespuestaNotificaciones {
+  items: Notificacion[];
+  sin_leer: number;
+}
+
+/** Contenido cifrado de cada notificación push (lo lee el service worker). */
+export interface ContenidoPush {
+  titulo: string;
+  cuerpo: string;
+  url: string;
+  tag: string;
+  notificacion_id: string;
+}

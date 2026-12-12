@@ -8,6 +8,7 @@ import { registro } from './middleware/registro';
 import { auth } from './rutas/auth';
 import { inventario } from './rutas/inventario';
 import { movimientos } from './rutas/movimientos';
+import { notificaciones } from './rutas/notificaciones';
 import { productos } from './rutas/productos';
 import { reportes } from './rutas/reportes';
 import { salud } from './rutas/salud';
@@ -42,6 +43,7 @@ export function crearApp(extender?: (app: Hono<Entorno>) => void) {
   app.route('/', ventas);
   app.route('/', movimientos);
   app.route('/', reportes);
+  app.route('/', notificaciones);
 
   extender?.(app);
 

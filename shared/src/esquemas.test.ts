@@ -12,6 +12,9 @@ import {
   esquemaCerrarTurno,
   esquemaCrearUsuario,
   esquemaLogin,
+  esquemaMarcarLeidas,
+  esquemaQuitarSuscripcion,
+  esquemaSuscripcionPush,
   esquemaMotivo,
   esquemaMovimiento,
   esquemaPagina,
@@ -300,5 +303,27 @@ describe('promociones (PROMO-01, design.md §18.5)', () => {
     expect(codigo(esquemaRegistrarVenta, venta(undefined))).toBe('OK');
     expect(codigo(esquemaRegistrarVenta, venta(0))).toBe('MONTO_INVALIDO');
     expect(codigo(esquemaRegistrarVenta, venta(1.5))).toBe('MONTO_INVALIDO');
+  });
+});
+
+describe('notificaciones (NOTIF, §19.5)', () => {
+  const p256dh = 'B' + 'x'.repeat(86);
+  const auth = 'a'.repeat(22);
+  it('acepta la suscripción que serializa el navegador', () => {
+    expect(codigo(esquemaSuscripcionPush, { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', expirationTime: null, keys: { p256dh, auth } })).toBe('OK');
+  });
+  it('rechaza endpoints sin https, muy largos y llaves inválidas', () => {
+    expect(codigo(esquemaSuscripcionPush, { endpoint: 'http://push.test/a', keys: { p256dh, auth } })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaSuscripcionPush, { endpoint: 'https://push.test/' + 'a'.repeat(1000), keys: { p256dh, auth } })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaSuscripcionPush, { endpoint: 'https://push.test/a', keys: { p256dh: 'corta', auth } })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaSuscripcionPush, { endpoint: 'https://push.test/a', keys: { p256dh, auth: 'a+b/'.repeat(5) } })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaQuitarSuscripcion, { endpoint: 'javascript:alert(1)' })).toBe('DATOS_INVALIDOS');
+  });
+  it('marcar leídas: todas (sin ids) o de 1 a 50 ids', () => {
+    expect(codigo(esquemaMarcarLeidas, {})).toBe('OK');
+    expect(codigo(esquemaMarcarLeidas, { ids: [U1, U2] })).toBe('OK');
+    expect(codigo(esquemaMarcarLeidas, { ids: [] })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaMarcarLeidas, { ids: ['x'] })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaMarcarLeidas, { ids: Array(51).fill(U1) })).toBe('DATOS_INVALIDOS');
   });
 });

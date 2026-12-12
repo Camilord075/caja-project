@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PREFERENCIAS, type Preferencia } from '../lib/tema';
 import { useTema } from '../lib/TemaProvider';
 
@@ -71,6 +71,121 @@ export function SelectorTema({ className = '' }: { className?: string }) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function Icono({ p, className = 'size-[1.125rem]' }: { p: Preferencia; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      {OPCIONES[p].icono}
+    </svg>
+  );
+}
+
+/**
+ * Selector de tema para la barra del celular (NFR-14.3 [CAMBIO tras la fase 14], design.md §17.4):
+ * un solo botón con el ícono del tema elegido que abre un menú con Sistema, Claro y Oscuro.
+ * Va agrupado con la campana; por eso no lleva borde propio.
+ */
+export function SelectorTemaCompacto({ className = '' }: { className?: string }) {
+  const { preferencia, tema, elegir } = useTema();
+  const [abierto, setAbierto] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  const contenedor = useRef<HTMLDivElement>(null);
+  const opciones = useRef<(HTMLButtonElement | null)[]>([]);
+  const idMenu = useId();
+  const nombre = OPCIONES[preferencia].texto;
+
+  function cerrar(devolverFoco = true) {
+    setAbierto(false);
+    if (devolverFoco) boton.current?.focus();
+  }
+
+  // Al abrir, el foco va a la opción elegida; tocar fuera cierra.
+  useEffect(() => {
+    if (!abierto) return;
+    opciones.current[PREFERENCIAS.indexOf(preferencia)]?.focus();
+    function alTocar(e: PointerEvent) {
+      if (!contenedor.current?.contains(e.target as Node)) setAbierto(false);
+    }
+    document.addEventListener('pointerdown', alTocar);
+    return () => document.removeEventListener('pointerdown', alTocar);
+    // Solo al abrir: elegir cierra el menú.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto]);
+
+  function teclaMenu(e: KeyboardEvent, indice: number) {
+    const n = PREFERENCIAS.length;
+    const destino =
+      e.key === 'ArrowDown' ? (indice + 1) % n : e.key === 'ArrowUp' ? (indice - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+    if (destino !== null) {
+      e.preventDefault();
+      opciones.current[destino]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cerrar();
+    } else if (e.key === 'Tab') {
+      cerrar(false);
+    }
+  }
+
+  return (
+    <div ref={contenedor} className={`relative ${className}`}>
+      <button
+        ref={boton}
+        type="button"
+        aria-label={`Tema: ${nombre}`}
+        title={preferencia === 'sistema' ? `${nombre} (ahora ${tema})` : nombre}
+        aria-haspopup="menu"
+        aria-expanded={abierto}
+        aria-controls={abierto ? idMenu : undefined}
+        onClick={() => setAbierto((a) => !a)}
+        className="inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-md px-2 text-marca-oscura transition-colors hover:bg-superficie-3"
+      >
+        <Icono p={preferencia} />
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-3 text-texto-tenue transition-transform ${abierto ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
+      {abierto && (
+        <div
+          id={idMenu}
+          role="menu"
+          aria-label="Tema"
+          className="absolute top-full right-0 z-50 mt-2 flex w-48 flex-col gap-0.5 rounded-lg border border-linea bg-superficie p-1 shadow-xl"
+        >
+          {PREFERENCIAS.map((p, i) => {
+            const activa = preferencia === p;
+            return (
+              <button
+                key={p}
+                ref={(b) => {
+                  opciones.current[i] = b;
+                }}
+                type="button"
+                role="menuitemradio"
+                aria-checked={activa}
+                tabIndex={-1}
+                onClick={() => {
+                  elegir(p);
+                  cerrar();
+                }}
+                onKeyDown={(e) => teclaMenu(e, i)}
+                className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-left text-sm ${
+                  activa ? 'bg-marca-suave font-medium text-marca-oscura' : 'text-texto hover:bg-superficie-2'
+                }`}
+              >
+                <Icono p={p} />
+                <span className="flex flex-col">
+                  {OPCIONES[p].texto}
+                  {p === 'sistema' && <span className="text-xs text-texto-tenue">ahora {tema}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -1533,6 +1533,11 @@ Los valores se comprobaron con la fórmula de WCAG:
   - la opción activa usa `bg-marca-suave text-marca-oscura`.
 - **Dónde va:**
   - **Celular (< 1024 px):** en la barra superior, a la derecha, entre la marca y "Menú". Por debajo de 380 px, el texto "Menú" se oculta a la vista; el botón conserva su nombre accesible y sus tres rayas.
+    - **`SelectorTemaCompacto`** `[CAMBIO tras desplegar la fase 14: con la campana, el radiogroup de 3 botones cortaba "Kioski" a 390 px]`: un solo botón de 44 px de alto con el ícono de la preferencia actual y una flecha, `aria-label="Tema: <nombre>"`, `title` como en el radiogroup, `aria-haspopup="menu"` y `aria-expanded`.
+      - Abre un `role="menu"` (`aria-label="Tema"`) bajo el botón, alineado a la derecha, con tres `role="menuitemradio"` (ícono + nombre; "Sistema" suma "ahora claro/oscuro") y `aria-checked` en la elegida.
+      - Al abrir, el foco va a la opción elegida; flechas arriba/abajo (y Inicio/Fin) mueven el foco; Enter, espacio o clic eligen y cierran; Esc, Tab o tocar fuera cierran. Al cerrar, el foco vuelve al botón.
+      - Campana (solo admins) y tema van en **un mismo grupo** con un borde y una línea divisoria entre los dos (`[🔔 | 🖥 ▾]`); dentro del grupo, los botones no llevan borde propio.
+    - El ingreso y el escritorio conservan el radiogroup de tres botones.
   - **Escritorio:** una barra superior delgada sobre el contenido (`h-16`, como la cabecera de la barra lateral, con borde inferior) con el selector a la derecha.
     - En Venta, el grid y la columna del carrito pasan de `h-dvh` a `h-[calc(100dvh-4rem)]` (`sticky top-16`), para que el total y "Cobrar" sigan visibles sin desplazar.
     - Un selector flotante taparía acciones que ya viven arriba a la derecha, como "Nuevo producto" o "Vaciar".

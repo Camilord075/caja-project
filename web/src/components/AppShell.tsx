@@ -9,7 +9,7 @@ import { apiPendientes, clavesPendientes } from '../features/reportes/api';
 import { AvisoTurnoAntiguo } from '../features/turnos/AvisoTurnoAntiguo';
 import { useEsEscritorio } from '../lib/medios';
 import { Confirmar } from './Confirmar';
-import { SelectorTema } from './SelectorTema';
+import { SelectorTema, SelectorTemaCompacto } from './SelectorTema';
 
 interface Opcion {
   a: string;
@@ -133,9 +133,18 @@ export function AppShell() {
       >
         <Marca />
         <div className="flex items-center gap-2">
-        {/* NOTIF-02.1: campana junto al selector de tema, solo para admins. */}
-        {!esEscritorio && esAdmin && <Campana />}
-        {!esEscritorio && <SelectorTema />}
+        {/* NFR-14.3 y NOTIF-02.1: en el celular, campana (solo admins) y tema van en un mismo grupo compacto. */}
+        {!esEscritorio && (
+          <div role="group" aria-label="Notificaciones y tema" className="flex shrink-0 items-center rounded-lg border border-linea bg-superficie-2">
+            {esAdmin && (
+              <>
+                <Campana enGrupo />
+                <span aria-hidden="true" className="h-6 w-px bg-linea" />
+              </>
+            )}
+            <SelectorTemaCompacto />
+          </div>
+        )}
         <button
           ref={botonMenu}
           type="button"

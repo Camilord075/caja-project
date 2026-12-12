@@ -112,3 +112,27 @@ test('el admin recibe la notificación, llega a la solicitud resaltada y la resu
   panel = adm.getByRole('dialog', { name: 'Notificaciones' });
   await expect(panel.getByRole('listitem').filter({ hasText: motivo })).toContainText(`Rechazada · E2E ${admin}`);
 });
+
+test('en el celular la marca se ve completa junto a la campana y el tema (NFR-14.3, NOTIF-02.1)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'Solo la barra del celular');
+  const admin = `admbar${Date.now().toString(36)}`;
+  await crearUsuario(admin, 'admin', 'clave1234', false);
+  await entrar(page, admin, 'clave1234');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  for (const ancho of [390, 360]) {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    const barra = page.locator('header').first();
+    const grupo = barra.getByRole('group', { name: 'Notificaciones y tema' });
+    await expect(grupo.getByRole('button', { name: /^Notificaciones/ })).toBeVisible();
+    await expect(grupo.getByRole('button', { name: /^Tema:/ })).toBeVisible();
+    await expect(barra.getByRole('radiogroup')).toHaveCount(0);
+    // La marca no queda tapada: termina antes del grupo, y nada se sale de la barra.
+    const marca = (await barra.getByText('Kioski', { exact: true }).boundingBox())!;
+    const cajaGrupo = (await grupo.boundingBox())!;
+    expect(marca.x + marca.width, `${ancho}px`).toBeLessThanOrEqual(cajaGrupo.x);
+    expect(await barra.getByText('Kioski', { exact: true }).evaluate((m) => m.scrollWidth <= m.clientWidth + 1), `marca completa a ${ancho}px`).toBe(true);
+    const menu = (await barra.getByRole('button', { name: 'Menú' }).boundingBox())!;
+    expect(menu.x + menu.width, `${ancho}px`).toBeLessThanOrEqual(ancho);
+    expect(await barra.evaluate((h) => h.scrollWidth <= h.clientWidth)).toBe(true);
+  }
+});

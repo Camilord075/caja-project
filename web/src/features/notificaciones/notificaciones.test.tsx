@@ -185,6 +185,37 @@ describe('AppShell: la campana es solo de admins (NOTIF-02.1)', () => {
   });
 });
 
+describe('barra del celular: campana y tema en un mismo grupo (NFR-14.3, NOTIF-02.1)', () => {
+  // < 1024 px: la consulta de escritorio no coincide.
+  const enCelular = () => vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} })));
+
+  it('el admin ve la campana y el botón de tema juntos, sin el radiogroup', async () => {
+    enCelular();
+    try {
+      montarConSesion(<AppShell />, { perfil: admin, rutas: { 'GET /pendientes/contador': () => json({ total: 0, notificaciones: 2 }) } });
+      const grupo = await screen.findByRole('group', { name: 'Notificaciones y tema' });
+      expect(await within(grupo).findByRole('button', { name: 'Notificaciones, 2 sin leer' })).toBeInTheDocument();
+      expect(within(grupo).getByRole('button', { name: 'Tema: Sistema' })).toBeInTheDocument();
+      expect(within(grupo).getAllByRole('button')).toHaveLength(2);
+      expect(screen.queryByRole('radiogroup', { name: 'Tema' })).not.toBeInTheDocument();
+      expect(grupo.closest('header')).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('el cajero solo tiene el botón de tema', async () => {
+    enCelular();
+    try {
+      montarConSesion(<AppShell />, { perfil: perfilDePrueba() });
+      const grupo = await screen.findByRole('group', { name: 'Notificaciones y tema' });
+      expect(within(grupo).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tema: Sistema']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('EscuchaServiceWorker (NOTIF-03.9, NOTIF-04.2)', () => {
   function montarEscucha() {
     const fuente = new EventTarget();

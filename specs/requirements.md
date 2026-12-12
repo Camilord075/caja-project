@@ -550,7 +550,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 6. SI una solicitud se vuelve a pedir después de un rechazo (ANUL-02.4), ENTONCES EL SISTEMA DEBE notificarla otra vez, como una solicitud nueva.
 
 ### NOTIF-02 — Campana en la app
-1. EL SISTEMA DEBE mostrar a admins y superadmins, en el encabezado de todas las pantallas y junto al selector de tema, una campana con nombre accesible y el número de notificaciones no leídas (por ejemplo, "Notificaciones, 3 sin leer"); con 0 no muestra número. El cajero no ve la campana.
+1. EL SISTEMA DEBE mostrar a admins y superadmins, en el encabezado de todas las pantallas y junto al selector de tema (en el celular, en un mismo grupo con él, NFR-14.3), una campana con nombre accesible y el número de notificaciones no leídas (por ejemplo, "Notificaciones, 3 sin leer"); con 0 no muestra número. El cajero no ve la campana.
 2. EL SISTEMA DEBE actualizar el número al menos cada 60 segundos, al volver a la app y al recibir una notificación push con la app abierta.
 3. CUANDO el admin abre la campana, EL SISTEMA DEBE listar sus notificaciones de la más reciente a la más antigua (las últimas 30), con el texto, hace cuánto llegó ("hace 5 min"), una marca de no leída y el estado actual de la solicitud: "Pendiente", o "Ya revisada" con el resultado si la resolvió él u otro admin.
 4. CUANDO el admin toca una notificación, EL SISTEMA DEBE marcarla como leída y llevarlo a la solicitud en Pendientes (NOTIF-04).
@@ -694,6 +694,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 1. EL SISTEMA DEBE ofrecer un tema claro y un tema oscuro con los mismos componentes, jerarquía y estados en los dos.
 2. MIENTRAS el usuario no haya elegido un tema, EL SISTEMA DEBE usar el del dispositivo (`prefers-color-scheme`) y, SI el dispositivo cambia de tema con la app abierta, ENTONCES DEBE cambiar en ese momento, sin recargar.
 3. EL SISTEMA DEBE ofrecer en la esquina superior derecha de todas las pantallas, también en la de ingreso, un selector solo con íconos (monitor = "Sistema", por defecto; sol = "Claro"; luna = "Oscuro"), con nombre accesible y descripción emergente en cada opción `[CAMBIO: antes en el menú]`.
+   En la barra del celular (menos de 1024 px) dentro de la app, el selector DEBE ser un solo botón con el ícono del tema elegido que abre esas tres opciones, agrupado con la campana de notificaciones (NOTIF-02.1), para que la marca "Kioski" no se corte `[CAMBIO tras desplegar la fase 14]`.
 4. CUANDO el usuario elige una opción, EL SISTEMA DEBE aplicarla de inmediato y recordarla en ese dispositivo (no en la cuenta), también para la pantalla de ingreso.
 5. EL SISTEMA DEBE aplicar el tema guardado antes de mostrar la primera pantalla, sin un destello del otro tema al abrir la app.
 6. EL SISTEMA DEBE usar como color de acento un morado pastel en lugar del verde menta: botones principales, elementos activos, enlaces, foco y cantidades destacadas, en los dos temas.

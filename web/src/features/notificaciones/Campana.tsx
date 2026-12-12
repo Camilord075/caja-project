@@ -40,7 +40,7 @@ function EstadoSolicitud({ n }: { n: Notificacion }) {
  * Campana de notificaciones para admins (NOTIF-02, NOTIF-03, design.md §19.7).
  * El número sale del contador de pendientes, que ya se refresca cada 60 s.
  */
-export function Campana({ entorno }: { entorno?: EntornoPush }) {
+export function Campana({ entorno, enGrupo = false }: { entorno?: EntornoPush; /** Dentro del grupo de la barra del celular: sin borde propio. */ enGrupo?: boolean }) {
   const { cliente } = useSesion();
   const qc = useQueryClient();
   const navegar = useNavigate();
@@ -117,7 +117,9 @@ export function Campana({ entorno }: { entorno?: EntornoPush }) {
         aria-label={nombre}
         title="Notificaciones"
         onClick={() => setAbierta(true)}
-        className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-linea bg-superficie-2 text-texto-suave transition-colors hover:bg-superficie-3 hover:text-texto"
+        className={`relative inline-flex size-11 shrink-0 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-superficie-3 hover:text-texto ${
+          enGrupo ? '' : 'border border-linea bg-superficie-2'
+        }`}
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[1.125rem]" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 6.5a4 4 0 0 1 8 0c0 3 1.2 4.3 1.5 4.8H2.5C2.8 10.8 4 9.5 4 6.5Z" />

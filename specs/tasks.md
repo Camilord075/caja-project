@@ -909,3 +909,12 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
       - permiso bloqueado;
       - cerrar sesión (deja de llegar);
       - pasar un admin a cajero.
+
+- [x] **T14.08 — Campana y tema juntos en la barra del celular** (pedido tras desplegar la fase 14)
+  - Requisitos: NFR-14.3, NOTIF-02.1, NFR-02.2, NFR-05
+  - Archivos: `web/src/components/SelectorTema.tsx` (`SelectorTemaCompacto`), `web/src/features/notificaciones/Campana.tsx` (`enGrupo`), `web/src/components/AppShell.tsx`, sus pruebas, `e2e/tema.spec.ts`, `e2e/notificaciones.spec.ts`
+  - Terminado cuando: hay pruebas que pasan para:
+    - el selector compacto: nombre accesible con el tema elegido, abre el menú con tres opciones y `aria-checked`, elige y cierra, Esc y tocar fuera cierran devolviendo el foco, las flechas mueven el foco;
+    - la barra del celular: campana y tema en un mismo grupo (el cajero, solo el tema), sin el radiogroup;
+    - el E2E en móvil (390 px y 360 px): la marca "Kioski" se ve completa, nada se sale de la barra y el tema se cambia desde el botón compacto; en escritorio sigue el radiogroup.
+

@@ -26,6 +26,31 @@ const fondoBody = (page: Page) => page.evaluate(() => getComputedStyle(document.
 /** El selector de tema está arriba a la derecha, fuera del menú (NFR-14.3). */
 const selector = (page: Page) => page.getByRole('radiogroup', { name: 'Tema' });
 
+/** En el celular el tema es un botón que abre un menú (NFR-14.3 [CAMBIO tras la fase 14]); en escritorio, el radiogroup. */
+async function enCelular(page: Page) {
+  return page.getByRole('button', { name: /^Tema:/ }).isVisible();
+}
+async function esperarElegido(page: Page, nombre: string, titulo?: string) {
+  if (await enCelular(page)) {
+    const boton = page.getByRole('button', { name: `Tema: ${nombre}` });
+    await expect(boton).toBeVisible();
+    if (titulo) await expect(boton).toHaveAttribute('title', titulo);
+    return;
+  }
+  const opcion = selector(page).getByRole('radio', { name: nombre });
+  await expect(opcion).toHaveAttribute('aria-checked', 'true');
+  if (titulo) await expect(opcion).toHaveAttribute('title', titulo);
+}
+async function elegir(page: Page, nombre: string) {
+  if (await enCelular(page)) {
+    await page.getByRole('button', { name: /^Tema:/ }).click();
+    await page.getByRole('menu', { name: 'Tema' }).getByRole('menuitemradio', { name: new RegExp(`^${nombre}`) }).click();
+    await expect(page.getByRole('menu', { name: 'Tema' })).toHaveCount(0);
+    return;
+  }
+  await selector(page).getByRole('radio', { name: nombre }).click();
+}
+
 test('sigue al dispositivo antes de pintar (NFR-14.2, NFR-14.5)', async ({ page }) => {
   await registrarTemaInicial(page);
   await page.emulateMedia({ colorScheme: 'light' });
@@ -51,10 +76,8 @@ test('la elección del selector se recuerda al recargar, sin pasar por el otro t
   await entrar(page, usuario, 'clave1234');
   await esperarTitulo(page, 'Abrir turno');
 
-  let grupo = selector(page);
-  await expect(grupo.getByRole('radio', { name: 'Sistema' })).toHaveAttribute('aria-checked', 'true');
-  await expect(grupo.getByRole('radio', { name: 'Sistema' })).toHaveAttribute('title', 'Sistema (ahora claro)');
-  await grupo.getByRole('radio', { name: 'Oscuro' }).click();
+  await esperarElegido(page, 'Sistema', 'Sistema (ahora claro)');
+  await elegir(page, 'Oscuro');
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro');
 
   await page.reload();
@@ -63,9 +86,8 @@ test('la elección del selector se recuerda al recargar, sin pasar por el otro t
   expect(await tema(page)).toBe('oscuro');
 
   // Volver a "Sistema" retoma el tema del dispositivo (claro).
-  grupo = selector(page);
-  await expect(grupo.getByRole('radio', { name: 'Oscuro' })).toHaveAttribute('aria-checked', 'true');
-  await grupo.getByRole('radio', { name: 'Sistema' }).click();
+  await esperarElegido(page, 'Oscuro');
+  await elegir(page, 'Sistema');
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
   await page.reload();
   await esperarTitulo(page, 'Abrir turno');

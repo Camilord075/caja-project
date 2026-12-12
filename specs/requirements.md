@@ -560,7 +560,8 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 
 ### NOTIF-03 — Notificaciones push en el dispositivo
 1. EL SISTEMA DEBE ofrecer al admin, dentro de la campana, "Activar notificaciones en este dispositivo". CUANDO lo toca, EL SISTEMA DEBE pedir el permiso del navegador y, si lo concede, registrar la suscripción de ese dispositivo a su nombre.
-2. EL SISTEMA NO DEBE pedir el permiso del navegador sin que el admin toque esa opción (ni al entrar ni al cargar la app).
+2. EL SISTEMA NO DEBE pedir el permiso del navegador sin que el admin toque una opción para activarlas (ni al entrar ni al cargar la app).
+10. CUANDO un admin abre la app en un dispositivo donde las notificaciones están inactivas y se pueden activar (hay soporte, no están bloqueadas y el servidor tiene llaves), EL SISTEMA DEBE mostrar una ventana "Activa las notificaciones" que explique para qué sirven, con "Activar" (pide el permiso en ese toque) y "Ahora no". CUANDO elige "Ahora no", EL SISTEMA NO DEBE volver a mostrarla en ese dispositivo durante 7 días; la campana sigue ofreciendo activarlas. EL SISTEMA NO DEBE mostrarla durante un cobro en curso `[NUEVO tras desplegar la fase 14]`.
 3. CUANDO se crea una notificación (NOTIF-01), EL SISTEMA DEBE enviar una notificación push a cada dispositivo suscrito de cada destinatario, con el título ("Egreso pendiente" o "Solicitud de anulación") y el texto de NOTIF-01.5.
 4. EL SISTEMA DEBE agrupar las notificaciones push por solicitud, de modo que un reenvío no muestre dos avisos iguales en el mismo dispositivo.
 5. SI el envío push falla o tarda, ENTONCES EL SISTEMA NO DEBE hacer fallar ni demorar el registro del egreso o de la solicitud; la notificación igual queda en la campana.

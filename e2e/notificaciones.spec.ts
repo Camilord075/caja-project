@@ -136,3 +136,29 @@ test('en el celular la marca se ve completa junto a la campana y el tema (NFR-14
     expect(await barra.evaluate((h) => h.scrollWidth <= h.clientWidth)).toBe(true);
   }
 });
+
+test('al entrar, el admin ve la invitación a activar las notificaciones y puede posponerla (NOTIF-03.10)', async ({ browser }, info) => {
+  const admin = `adminv${info.project.name}${Date.now().toString(36)}`;
+  await crearUsuario(admin, 'admin', 'clave1234', false);
+  const token = (await api(null, 'POST', '/auth/login', { usuario: admin, clave: 'clave1234' })).access_token as string;
+  const { llave_publica } = await api(token, 'GET', '/push/llave');
+  test.skip(!llave_publica, 'La API local no tiene llaves VAPID (npm run vapid -w api)');
+
+  // Chromium headless responde siempre "denied"; se simula un dispositivo que aún no decidió ("default"),
+  // que es cuando la invitación debe salir. El push real se verifica a mano (specs/verificacion-notificaciones.md).
+  const ctx = await browser.newContext({ ...info.project.use });
+  await ctx.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'default' }));
+  const page = await ctx.newPage();
+  await entrar(page, admin, 'clave1234');
+  const invitacion = page.getByRole('dialog', { name: 'Activa las notificaciones' });
+  await expect(invitacion).toBeVisible();
+  await expect(invitacion.getByRole('button', { name: 'Activar' })).toBeVisible();
+  await invitacion.getByRole('button', { name: 'Ahora no' }).click();
+  await expect(invitacion).toBeHidden();
+  // Pospuesta en este dispositivo: al recargar no vuelve a salir.
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Notificaciones/ })).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(invitacion).toHaveCount(0);
+  await ctx.close();
+});

@@ -918,3 +918,13 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - la barra del celular: campana y tema en un mismo grupo (el cajero, solo el tema), sin el radiogroup;
     - el E2E en móvil (390 px y 360 px): la marca "Kioski" se ve completa, nada se sale de la barra y el tema se cambia desde el botón compacto; en escritorio sigue el radiogroup.
 
+- [x] **T14.09 — Invitación a activar las notificaciones al entrar** (pedido tras desplegar la fase 14)
+  - Requisitos: NOTIF-03.2, NOTIF-03.10, NOTIF-02.5, NFR-05
+  - Archivos: `web/src/features/notificaciones/{InvitacionPush.tsx,Campana.tsx}`, `web/src/components/AppShell.tsx`, sus pruebas, `specs/verificacion-notificaciones.md`
+  - Terminado cuando: hay pruebas que pasan para:
+    - la invitación aparece para un admin con push inactivo y llave; no aparece con push activo, bloqueado, sin soporte, iPhone sin instalar, sin llave, pospuesta hace menos de 7 días, durante un cobro, ni para el cajero;
+    - "Activar" pide el permiso solo en el toque y se cierra con el aviso que corresponde (activo, bloqueado);
+    - "Ahora no" la pospone 7 días en el dispositivo y, pasado ese tiempo, vuelve a aparecer;
+    - "Marcar todas como leídas" solo con no leídas;
+    - la guía de verificación incluye la invitación en iPhone.
+

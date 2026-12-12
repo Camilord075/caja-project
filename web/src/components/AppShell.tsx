@@ -5,6 +5,7 @@ import { tieneRol, type Rol } from '@caja/shared/tipos';
 import { useSesion } from '../features/auth/useSesion';
 import { Campana } from '../features/notificaciones/Campana';
 import { EscuchaServiceWorker } from '../features/notificaciones/EscuchaServiceWorker';
+import { InvitacionPush } from '../features/notificaciones/InvitacionPush';
 import { apiPendientes, clavesPendientes } from '../features/reportes/api';
 import { AvisoTurnoAntiguo } from '../features/turnos/AvisoTurnoAntiguo';
 import { useEsEscritorio } from '../lib/medios';
@@ -260,6 +261,7 @@ export function AppShell() {
       </div>
 
       {esAdmin && <EscuchaServiceWorker />}
+      {esAdmin && <InvitacionPush />}
 
       <Confirmar
         abierto={confirmarSalida}

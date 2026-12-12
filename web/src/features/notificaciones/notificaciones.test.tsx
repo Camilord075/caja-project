@@ -121,6 +121,13 @@ describe('Campana (NOTIF-02)', () => {
     await waitFor(() => expect(marcar).toHaveBeenCalledWith({}));
   });
 
+  it('"Marcar todas como leídas" solo aparece si hay alguna sin leer', async () => {
+    montarCampana({ sinLeer: 0, items: [notificacion({ leida_en: hace(1) })] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Notificaciones' }));
+    await screen.findByRole('list', { name: 'Notificaciones recientes' });
+    expect(screen.queryByRole('button', { name: 'Marcar todas como leídas' })).not.toBeInTheDocument();
+  });
+
   it('tocar una notificación lleva a Pendientes con la solicitud', async () => {
     const { router } = montarCampana();
     await userEvent.click(await screen.findByRole('button', { name: /Notificaciones, 3/ }));

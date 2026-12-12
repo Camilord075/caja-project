@@ -1915,6 +1915,13 @@ No hay códigos nuevos:
   3. Si ya está resuelta, muestra el aviso `info` "Esta solicitud ya fue revisada por <nombre>: <aprobada | rechazada>." y deja la bandeja normal (NOTIF-04.4).
   4. Si da `NO_ENCONTRADO`, por ejemplo porque se borró en un reinicio, muestra "La notificación ya no existe." y la bandeja.
   5. El resaltado vive en el estado de la página: se va al resolver esa fila o al salir (NOTIF-04.6). Se quita `?notificacion` de la URL con `replace`, para que recargar no repita el aviso.
+- **`InvitacionPush`** (NOTIF-03.10 `[NUEVO tras desplegar la fase 14]`), montada en `AppShell` solo para admins:
+  - al montarse calcula `estadoPush()` y pide la llave (`clavesNotificaciones.llave`, la misma consulta de la campana);
+  - se muestra con `Modal` si el estado es `inactivo`, hay llave, no hay cobro en curso y `caja:push-pospuesto` (en `almacenLocal`, por dispositivo) no tiene una fecha de menos de 7 días;
+  - texto: "Te avisamos al momento cuando un cajero registre un egreso o pida anular una venta, aunque Kioski esté cerrado.";
+  - **Activar** llama a `activarPush` dentro del toque (iOS solo deja pedir el permiso así): `activo` → aviso de éxito; `bloqueado` → aviso "Las bloqueaste en el navegador: actívalas en los ajustes de Kioski."; `sin-llave` → aviso de no disponible. En todos los casos se cierra;
+  - **Ahora no** guarda la fecha en `caja:push-pospuesto` y se cierra; Esc o la X cuentan igual.
+- **Campana:** "Marcar todas como leídas" va en una línea (`text-sm`, sin partirse) y solo se muestra si hay alguna sin leer `[CAMBIO tras desplegar la fase 14]`.
 - **Sin sesión** (NOTIF-04.3): `RequiereSesion` ya guarda `desde` con la búsqueda incluida y el ingreso vuelve allí. Un cajero que llega con esa URL cae en `RequiereRol` (NOTIF-04.5).
 - **Cerrar sesión** (`SesionProvider.salir`):
   - antes de `apiAuth.salir`, hace `desactivarPush` con `catch` silencioso y un límite de 3 s, para no bloquear la salida (NOTIF-03.8);

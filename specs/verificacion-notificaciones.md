@@ -78,9 +78,14 @@ Si algún día cambias las llaves, cada admin debe volver a activar las notifica
 
 1. **Sin instalar:** abre Kioski en Safari y, como admin, abre la campana.
    **Debes ver:** "Instala Kioski en la pantalla de inicio para recibir notificaciones: en Safari, Compartir → Agregar a inicio (iOS 16.4 o posterior)."
-2. **Instala:** Compartir → **Agregar a inicio**, abre Kioski desde el ícono, entra como admin y toca **Activar notificaciones en este dispositivo**.
-   **Debes ver:** iOS pide permiso; al aceptar, "Notificaciones activas en este dispositivo."
-3. **Recibe y toca:** repite los pasos 3.2 y 3.3.
+2. **Instala y entra:** Compartir → **Agregar a inicio**, abre Kioski desde el ícono y entra como admin.
+   **Debes ver:** la ventana **"Activa las notificaciones"** con el texto "Te avisamos al momento cuando un cajero registre un egreso o pida anular una venta, aunque Kioski esté cerrado." y los botones **Ahora no** y **Activar** (NOTIF-03.10).
+3. **Activa:** toca **Activar**.
+   **Debes ver:** iOS pide permiso **en ese momento**; al aceptar, "Notificaciones activadas en este dispositivo." En la campana: "Notificaciones activas en este dispositivo."
+   Si tocas "No permitir", Kioski te dice que las actives en los ajustes: en el iPhone es **Ajustes → Notificaciones → Kioski → Permitir notificaciones**.
+4. **Recibe y toca:** repite los pasos 3.2 y 3.3.
+5. **Ahora no:** en otro dispositivo de admin sin notificaciones, toca **Ahora no** en la ventana.
+   **Debes ver:** se cierra y no vuelve a aparecer en ese dispositivo durante 7 días; la campana sigue ofreciendo **Activar**.
    **Debes ver:** el aviso en la pantalla bloqueada y, al tocarlo, Kioski en Pendientes con la solicitud resaltada.
 
 ## 5. Push en el computador (Chrome, Edge o Firefox)

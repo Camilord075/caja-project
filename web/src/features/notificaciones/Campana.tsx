@@ -139,11 +139,13 @@ export function Campana({ entorno, enGrupo = false }: { entorno?: EntornoPush; /
         variante={esEscritorio ? 'centro' : 'hoja'}
         pie={<BloquePush estado={estado} sinLlave={llave.data?.llave_publica === null} cambiando={cambiandoPush} alCambiar={(a) => void cambiarPush(a)} />}
       >
-        <div className="flex items-center justify-between gap-2 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pb-3">
           <p className="text-sm text-texto-suave">Egresos y anulaciones que esperan revisión.</p>
-          <Boton variante="fantasma" onClick={() => marcarTodas.mutate()} cargando={marcarTodas.isPending} disabled={!items.some((n) => !n.leida_en)}>
-            Marcar todas como leídas
-          </Boton>
+          {items.some((n) => !n.leida_en) && (
+            <Boton variante="fantasma" className="px-2 text-sm whitespace-nowrap" onClick={() => marcarTodas.mutate()} cargando={marcarTodas.isPending}>
+              Marcar todas como leídas
+            </Boton>
+          )}
         </div>
         {lista.isPending ? (
           <Cargando />

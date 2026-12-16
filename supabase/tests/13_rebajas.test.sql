@@ -94,7 +94,7 @@ select pruebas.reiniciar_rol();
 select throws_ok(format($$ insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal)
   values (%L, %L, 'X', 1, 5000, 2999, 2999) $$, (:'r'::jsonb) ->> 'venta_id', :'p2'), '23514', null, 'el check rechaza una rebaja de más del 40 %');
 select throws_ok(format($$ insert into public.venta_items (venta_id, producto_id, nombre_producto, cantidad, precio_lista, precio_unitario, subtotal)
-  values (%L, %L, 'X', 1, 5000, 5001, 5001) $$, (:'r'::jsonb) ->> 'venta_id', :'p2'), '23514', null, 'el check rechaza un precio cobrado mayor que el establecido');
+  values (%L, %L, 'X', 1, 5000, 10001, 10001) $$, (:'r'::jsonb) ->> 'venta_id', :'p2'), '23514', null, 'el check rechaza un precio cobrado de más del doble (VENTA-09.5)');
 
 -- ---------- Tablero (REP-02.5) ----------
 select pruebas.como(:'caj');

@@ -943,7 +943,7 @@ Diseño: §20. Requisitos: VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6. Cada 
     - `esquemaAjustes` acepta solo `{permitir_aumento: boolean}`;
     - el nuevo mensaje de `REBAJA_INVALIDA`.
 
-- [ ] **T15.02 — Migración: ajustes, venta con aumento y tablero**
+- [x] **T15.02 — Migración: ajustes, venta con aumento y tablero**
   - Requisitos: VENTA-09.1..3, VENTA-09.5, VENTA-09.8..9, REP-02.7, AUD-01, NFR-13.6
   - Archivos: `supabase/migrations/20261201001400_ajustes.sql`, `supabase/tests/18_ajustes.test.sql`, `shared/src/database.ts`
   - Terminado cuando: pasan las pruebas pgTAP de §20.6 y `supabase test db` completo (incluidas `13_rebajas`, `14_inventario` y `16_promociones`, que no deben cambiar de comportamiento).

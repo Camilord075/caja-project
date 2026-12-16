@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "auditoria": {
+            "ajustes": {
+                  Row: {
+                    "actualizado_en": string,"actualizado_por": string | null,"id": boolean,"permitir_aumento": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actualizado_en"?: string,"actualizado_por"?: string | null,"id"?: boolean,"permitir_aumento"?: boolean
+                  }
+                  Update: {
+                    "actualizado_en"?: string,"actualizado_por"?: string | null,"id"?: boolean,"permitir_aumento"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ajustes_actualizado_por_fkey"
+      columns: ["actualizado_por"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"auditoria": {
                   Row: {
                     "accion": string,"creado_en": string,"detalle": NonNullable<Json>,"entidad": string,"entidad_id": string | null,"id": string,"usuario_id": string | null
                   }
@@ -400,6 +420,9 @@ isOneToOne: false
 "ajustar_existencias":
 { Args: { "p_conteo": number,"p_motivo": string,"p_producto_id": string }; Returns: Json
                            },
+"ajustes_vigentes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "anular_venta":
 { Args: { "p_motivo": string,"p_venta_id": string }; Returns: {
               "anulada_en": string | null,
@@ -433,6 +456,9 @@ isOneToOne: false
                            },
 "borrar_suscripcion_push":
 { Args: { "p_endpoint": string }; Returns: undefined
+                           },
+"cambiar_ajustes":
+{ Args: { "p_permitir_aumento": boolean }; Returns: Json
                            },
 "cerrar_turno":
 { Args: { "p_contado": number,"p_turno_id": string }; Returns: Json

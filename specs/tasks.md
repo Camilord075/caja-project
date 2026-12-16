@@ -928,3 +928,56 @@ Diseño: §19. Requisitos: NOTIF-01..05, NFR-11.4, NFR-13.6, REP-01. Cada tarea:
     - "Marcar todas como leídas" solo con no leídas;
     - la guía de verificación incluye la invitación en iPhone.
 
+
+## Fase 15 — Cobrar por encima del precio establecido (pedido tras desplegar la fase 14)
+
+Diseño: §20. Requisitos: VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6. Cada tarea: pruebas primero, código, `- [x]` y commit con su ID. Al final de la fase, alto para revisión antes de subir a producción.
+
+- [x] **T15.01 — Regla compartida, esquemas y tipos**
+  - Requisitos: VENTA-09.5, VENTA-09.6
+  - Archivos: `shared/src/{rebajas.ts,esquemas.ts,tipos.ts,errores.ts}` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - `precioMaximoAumento` y `esPrecioEspecialValido` con casos compartidos con pgTAP (doble exacto sí, un peso más no, igual al precio no, rebaja de VENTA-08 igual que antes, aumento con el ajuste apagado no);
+    - `porcentajeAumento` con un decimal;
+    - el esquema del ítem acepta hasta el doble y rechaza más con `REBAJA_INVALIDA`;
+    - `esquemaAjustes` acepta solo `{permitir_aumento: boolean}`;
+    - el nuevo mensaje de `REBAJA_INVALIDA`.
+
+- [ ] **T15.02 — Migración: ajustes, venta con aumento y tablero**
+  - Requisitos: VENTA-09.1..3, VENTA-09.5, VENTA-09.8..9, REP-02.7, AUD-01, NFR-13.6
+  - Archivos: `supabase/migrations/20261201001400_ajustes.sql`, `supabase/tests/18_ajustes.test.sql`, `shared/src/database.ts`
+  - Terminado cuando: pasan las pruebas pgTAP de §20.6 y `supabase test db` completo (incluidas `13_rebajas`, `14_inventario` y `16_promociones`, que no deben cambiar de comportamiento).
+
+- [ ] **T15.03 — Microservicio: rutas de ajustes**
+  - Requisitos: VENTA-09.2, NFR-01
+  - Archivos: `api/src/rutas/ajustes.ts`, `api/src/app.ts`, `api/test/ajustes.test.ts`
+  - Terminado cuando: hay pruebas que pasan para `GET /ajustes` (cualquier usuario autenticado) y `PUT /ajustes` (superadmin sí; admin y cajero `SIN_PERMISO`; cuerpo inválido `VALIDACION`; sin token `NO_AUTENTICADO`), y para `POST /ventas` con un ítem al doble que llega a la base.
+
+- [ ] **T15.04 — Web: pantalla Ajustes**
+  - Requisitos: VENTA-09.1..3, AUTH-04, NFR-05
+  - Archivos: `web/src/features/ajustes/{api.ts,useAjustes.ts,AjustesPage.tsx}` y su prueba, rutas y `web/src/components/AppShell.tsx` (menú)
+  - Terminado cuando: hay pruebas que pasan para: el menú muestra "Ajustes" solo al superadmin; un admin que entra a `/superadmin/ajustes` es redirigido; el interruptor muestra el estado, lo cambia con `PUT /ajustes`, avisa "Ajuste guardado." y muestra el error si falla.
+
+- [ ] **T15.05 — Web: venta, carrito y cobro con aumento**
+  - Requisitos: VENTA-09.4..8
+  - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx,CuadriculaProductos.tsx,DialogoRebaja.tsx,PanelCarrito.tsx,CobrarModal.tsx,DetalleVenta.tsx,VentaPage.tsx}` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para:
+    - apagado: el botón "Rebaja" y el diálogo como antes;
+    - prendido: el botón "Precio" (`Cambiar precio de {nombre}`), el diálogo "Cambiar precio" con el rango completo y "Aumento de $X (N %)" en vivo; acepta el doble y rechaza más;
+    - la línea "Arepa (precio $ 20.000)" con la insignia "Aumento" y el establecido tachado, aparte de las de rebaja y precio establecido, sin promoción;
+    - el cobro con "Aumentos +$X" y el ítem enviado con `rebaja`;
+    - al apagarse el ajuste: línea marcada con "Ya no se permite cobrar por encima del precio establecido. Quítala." y "Cobrar" deshabilitado; `REBAJA_INVALIDA` refresca el ajuste;
+    - el detalle de la venta con la insignia "Aumento".
+
+- [ ] **T15.06 — Web: tablero, exportación y auditoría**
+  - Requisitos: REP-02.7, REP-04.5, AUD-01, VENTA-09.3, VENTA-09.9
+  - Archivos: `web/src/features/reportes/{TableroPage.tsx,exportar.ts,textosAuditoria.ts}` y sus pruebas
+  - Terminado cuando: hay pruebas que pasan para el indicador "Aumentos", las columnas "Rebaja" y "Aumento" del Excel (0 cuando no aplica) y los textos de `venta_con_aumento` y `ajuste_cambiado`.
+
+- [ ] **T15.07 — E2E, cierre de calidad y guía de verificación manual**
+  - Requisitos: todos los de la fase
+  - Archivos: `e2e/aumentos.spec.ts`, `specs/verificacion-aumentos.md`
+  - Terminado cuando:
+    - pasa el E2E de §20.6 en móvil y escritorio, y apaga el ajuste al final aunque falle;
+    - pasan `npm run verificar`, `supabase test db`, `npm run build` y la suite completa de Playwright, sin capturas;
+    - la guía trae los pasos para verificar a mano: prender y apagar el ajuste, cobrar por encima, el tope del doble, apagar con un carrito abierto, tablero, Excel y auditoría.

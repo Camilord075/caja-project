@@ -38,6 +38,8 @@ Un emprendimiento en Colombia registra ventas, controla egresos y cuadra la caja
 | Solicitud | Egreso pendiente o anulación solicitada que espera revisión de un admin. |
 | Precio establecido | El precio del producto definido por el admin (PROD-01). |
 | Precio de rebaja | Precio unitario menor que el establecido, con rebaja máxima del 40 %, que el usuario digita al agregar una unidad a la venta (VENTA-08). |
+| Aumento | Precio unitario mayor que el establecido, hasta el doble, que el usuario digita al agregar una unidad; solo se permite mientras el superadmin tenga prendido el ajuste (VENTA-09). |
+| Ajuste global | Opción de funcionamiento de Kioski que solo el superadmin cambia, desde la pantalla Ajustes (VENTA-09.2). |
 | Línea | Grupo de unidades de un mismo producto con el mismo precio cobrado dentro de una venta. |
 | Existencias | Unidades disponibles para vender de un producto (INV-01). |
 | Movimiento de inventario | Entrada, ajuste, venta o anulación que cambia las existencias de un producto (INV-03). No confundir con "Movimiento" de caja. |
@@ -438,6 +440,23 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 10. SI el precio establecido de un producto cambió desde que se cargó la pantalla, ENTONCES EL SISTEMA DEBE responder con `PRECIO_CAMBIO` (VENTA-04.5); las líneas con rebaja se conservan si su precio sigue dentro del rango nuevo y, si no, EL SISTEMA DEBE marcarlas para que el usuario las corrija antes de cobrar.
 11. CUANDO se registra una venta con al menos una línea con rebaja, EL SISTEMA DEBE escribir en `auditoria` la acción `venta_con_rebaja` con el número de venta, el usuario, el turno y, por cada línea rebajada, producto, cantidad, precio establecido, precio cobrado y porcentaje de rebaja (AUD-01).
 
+### VENTA-09 — Cobrar por encima del precio establecido `[NUEVO tras desplegar la fase 14]`
+**Historia:** Como superadmin, quiero poder permitir que se cobre un producto por encima de su precio establecido (por ejemplo, $18.000 → $20.000) y apagarlo cuando ya no lo necesite, sin cambiar el precio del producto.
+
+**Criterios de aceptación:**
+1. EL SISTEMA DEBE guardar un ajuste global "Permitir cobrar por encima del precio establecido", apagado por defecto. Con el ajuste apagado, la venta funciona exactamente como en VENTA-08.
+2. EL SISTEMA DEBE ofrecer al superadmin una pantalla **Ajustes** en el menú, con un interruptor para prender y apagar este ajuste. EL SISTEMA NO DEBE mostrar la pantalla a admins ni cajeros, y el servidor DEBE rechazar el cambio con `SIN_PERMISO` si no lo pide un superadmin activo.
+3. CUANDO el superadmin cambia el ajuste, EL SISTEMA DEBE escribir en `auditoria` la acción `ajuste_cambiado` con el valor anterior y el nuevo (AUD-01), que en la consulta de auditoría se lee "Cambio de ajustes".
+4. MIENTRAS el ajuste esté prendido, EL SISTEMA DEBE permitir a cualquier usuario con turno abierto (cajero, admin o superadmin), sin aprobación ni motivo, agregar una unidad con un precio mayor que el establecido desde el mismo botón de la tarjeta (VENTA-08.2). En ese caso:
+   - el botón dice **Precio** en lugar de "Rebaja" y el diálogo se titula **Cambiar precio**;
+   - el campo se llama "Precio a cobrar" e indica el rango completo, por ejemplo "Entre $ 10.800 y $ 36.000 · rebaja máxima 40 % · aumento máximo 100 %";
+   - el diálogo muestra, según el precio digitado, "Rebaja de $ X (N %)" o "Aumento de $ X (N %)".
+5. EL SISTEMA DEBE aceptar como precio mayor solo un entero mayor que el precio establecido y menor o igual al doble de él (aumento máximo del 100 %). SI está fuera de rango, o es mayor que el establecido con el ajuste apagado, ENTONCES EL SISTEMA DEBE impedir agregarlo y el servidor DEBE rechazar la venta con `REBAJA_INVALIDA`. Las rebajas siguen con el límite de VENTA-08.5.
+6. EL SISTEMA DEBE tratar las unidades con precio mayor igual que las rebajadas: van en su propia línea por producto y precio cobrado (VENTA-08.4), por ejemplo "Arepa (precio $ 20.000)", y no cuentan para promociones (PROMO-03.3).
+7. EL SISTEMA DEBE marcar esas líneas con la insignia **Aumento** en el carrito y en el detalle de la venta, con el precio establecido tachado junto al cobrado; en el cobro, DEBE mostrar el valor total aumentado ("Aumentos +$ X") aparte del rebajado, y el total a precio establecido tachado solo si es distinto del total a cobrar.
+8. SI el superadmin apaga el ajuste mientras un carrito tiene líneas con precio mayor, ENTONCES EL SISTEMA DEBE rechazar el cobro con `REBAJA_INVALIDA`, marcar esas líneas con "Ya no se permite cobrar por encima del precio establecido. Quítala." y deshabilitar "Cobrar" hasta que se quiten (igual que VENTA-08.10). Las ventas ya registradas no cambian.
+9. CUANDO se registra una venta con al menos una línea con precio mayor, EL SISTEMA DEBE escribir en `auditoria` la acción `venta_con_aumento` con el número de venta, el usuario, el turno y, por cada línea aumentada, producto, cantidad, precio establecido, precio cobrado y porcentaje de aumento (AUD-01). Una venta con rebajas y aumentos deja las dos filas.
+
 ---
 
 ## 7. MOV — Egresos e ingresos
@@ -514,6 +533,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 4. EL SISTEMA DEBE ofrecer atajos de rango: hoy, ayer, últimos 7 días, este mes `[NUEVO]`.
 5. EL SISTEMA DEBE mostrar en el tablero el valor total rebajado en el rango (suma de `(precio_lista − precio_unitario) × cantidad` de ventas no anuladas) y cuántos ítems llevaron rebaja `[NUEVO: VENTA-08]`.
 6. EL SISTEMA DEBE mostrar el valor descontado por promociones y las unidades vendidas con promoción (PROMO-05.3) `[NUEVO: PROMO]`.
+7. EL SISTEMA DEBE mostrar aparte el valor total aumentado en el rango (suma de `(precio_unitario − precio_lista) × cantidad` de ventas no anuladas con precio mayor) y cuántos ítems llevaron aumento; las rebajas de REP-02.5 no incluyen los aumentos `[NUEVO: VENTA-09]`.
 
 ### REP-03 — Historial de turnos
 1. EL SISTEMA DEBE listar los turnos con usuario, apertura, cierre, base, esperado, contado, diferencia y estado, filtrables por fecha, usuario y estado.
@@ -525,7 +545,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 2. EL SISTEMA DEBE escribir los montos como números enteros con formato de pesos y las fechas en hora Bogotá.
 3. EL SISTEMA DEBE nombrar el archivo `kioski_<desde>_<hasta>.xlsx` `[CAMBIO: nombre Kioski]`.
 4. SI el rango no tiene datos, ENTONCES EL SISTEMA DEBE avisar en lugar de descargar un archivo vacío.
-5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado" y "Rebaja" (`precio_lista − precio_unitario` por unidad) `[NUEVO: VENTA-08]`, más "Total línea", "Promoción" y "Descuento promoción" (PROMO-05.4) `[NUEVO: PROMO]`.
+5. EL SISTEMA DEBE incluir en la hoja Ítems las columnas "Precio establecido", "Precio cobrado", "Rebaja" (`precio_lista − precio_unitario` por unidad, 0 si no hubo) `[NUEVO: VENTA-08]` y "Aumento" (`precio_unitario − precio_lista` por unidad, 0 si no hubo) `[NUEVO: VENTA-09]`, más "Total línea", "Promoción" y "Descuento promoción" (PROMO-05.4) `[NUEVO: PROMO]`.
 6. EL SISTEMA DEBE agregar la hoja "Inventario" con los movimientos de inventario del rango (fecha, producto, tipo, cantidad, existencias resultantes, usuario, nota o venta) y la hoja "Existencias" con las existencias actuales de cada producto `[NUEVO: INV]`.
 
 ### REP-05 — Vista del cajero
@@ -596,7 +616,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 ## 10. AUD — Auditoría
 
 ### AUD-01 — Qué se registra
-1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, entradas y ajustes de inventario (INV-02.6) `[NUEVO]`, cambios de promociones (PROMO-02.6) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
+1. EL SISTEMA DEBE registrar en `auditoria` (usuario, acción, entidad, id, detalle `jsonb` con valores anteriores y nuevos, fecha): ventas con precio de rebaja (VENTA-08.11) `[NUEVO]`, ventas con aumento y cambios de ajustes (VENTA-09.3, VENTA-09.9) `[NUEVO]`, entradas y ajustes de inventario (INV-02.6) `[NUEVO]`, cambios de promociones (PROMO-02.6) `[NUEVO]`, cambios de precio, cambios de producto, anulaciones y sus solicitudes y rechazos, aprobaciones y rechazos de egresos, egresos e ingresos autoaprobados, creación y cambios de usuarios, y recálculos de turnos.
 2. EL SISTEMA DEBE escribir la auditoría desde triggers o funciones del servidor, no desde el cliente.
 
 ### AUD-02 — Auditoría inmutable `[NUEVO]`
@@ -715,7 +735,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 6. CUANDO se confirma, EL SISTEMA DEBE borrar en una sola transacción:
    - ventas, ítems, pagos, turnos y movimientos de caja;
    - productos y movimientos de inventario;
-   - notificaciones (NOTIF) `[CAMBIO: NOTIF]`. Las suscripciones push se conservan, porque pertenecen a los dispositivos de los usuarios.
+   - notificaciones (NOTIF) `[CAMBIO: NOTIF]`. Las suscripciones push se conservan, porque pertenecen a los dispositivos de los usuarios. Los ajustes globales (VENTA-09) también se conservan `[CAMBIO: VENTA-09]`.
 
    También DEBE reiniciar los consecutivos, de modo que la siguiente venta sea la #1.
 7. EL SISTEMA NO DEBE borrar ni modificar `perfiles`, los usuarios de autenticación ni la `auditoria`: nombres, roles, estado, contraseñas y todo el historial de auditoría se conservan (AUD-02).
@@ -734,7 +754,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Login | AUTH-01, AUTH-03, AUTH-06 |
 | Cambiar contraseña | AUTH-02 |
 | Abrir turno | TURNO-01, TURNO-02, TURNO-07 |
-| Venta | VENTA-01, PROD-02, VENTA-05, INV-04, PROMO-03, PROMO-04 |
+| Venta | VENTA-01, PROD-02, VENTA-05, VENTA-08, VENTA-09, INV-04, PROMO-03, PROMO-04 |
 | Cobrar | VENTA-02, VENTA-03, VENTA-04, VENTA-06, PROMO-03.5, PROMO-04.6 |
 | Mi turno | REP-05, MOV-01, ANUL-02, ANUL-03 |
 | Cerrar turno | TURNO-03, TURNO-04, TURNO-05, TURNO-06 |
@@ -747,6 +767,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | Exportar (admin) | REP-04 |
 | Auditoría (admin) `[NUEVO]` | AUD-03 |
 | Usuarios (superadmin) | USR-01 a USR-06 |
+| Ajustes (superadmin) `[NUEVO]` | VENTA-09.1 a VENTA-09.3 |
 
 ---
 
@@ -764,6 +785,7 @@ Tres roles acumulativos: `cajero` ⊂ `admin` ⊂ `superadmin`. El rol se guarda
 | P14 | ¿Se lleva inventario? | **Sí:** todos los productos controlan existencias (los existentes empiezan en 0); el admin registra entradas y ajustes con historial y auditoría; la venta no puede superar las existencias; la anulación devuelve unidades y la devolución no; el cajero ve el inventario en solo lectura; las tarjetas de venta no muestran el número, solo aplican el tope. | INV-01 a INV-06, VENTA-01.3, VENTA-04.1, ANUL-04.1, REP-04.6, AUD-01, NFR-07 |
 | P16 | ¿Se pueden configurar promociones? | **Sí, una por producto, con interruptor y sin fechas:** "Lleva N, paga M" (2x1, 3x2) o escala de precios por cantidad (por ejemplo, pulseras: 1 = $15.000, 2 = $28.000, 3 = $38.000; la fila de 1 es el precio establecido). Se cobra la combinación más barata; un toque en un 2x1 agrega 2; las unidades con rebaja van aparte y no cuentan para la promoción. | PROMO-01 a PROMO-05, VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01 |
 | P17 | ¿Se notifica a los admins de egresos y anulaciones? | **Sí, push del sistema más campana en la app**, solo de lo que espera revisión (egresos pendientes y solicitudes de anulación). Cada admin activa el push en cada dispositivo. Al tocar, se abre Pendientes con la solicitud resaltada. Las notificaciones al cajero quedan para después. | NOTIF-01 a NOTIF-05, NFR-11.4, NFR-13.6, REP-01 |
+| P18 | ¿Se puede cobrar un producto por encima de su precio establecido? | **Sí, con un ajuste global que solo el superadmin prende o apaga** (apagado por defecto). Mientras está prendido, cualquier usuario con turno abierto puede cobrar hasta el doble del precio establecido desde el botón de la tarjeta, sin aprobación; queda en auditoría y en el tablero aparte de las rebajas. | VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6 |
 | P4 | ¿Un admin puede registrar ingresos o egresos en el turno de otro usuario? | **No.** Cada movimiento va al turno abierto de quien lo registra. El sencillo se cambia del efectivo de la base. | MOV-04.3, MOV-04.4 |
 
 ### 13.2 Pendientes

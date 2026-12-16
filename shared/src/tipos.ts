@@ -73,7 +73,7 @@ export interface VentaItem {
   cantidad: number;
   /** Precio establecido al momento de la venta (VENTA-08.9). */
   precio_lista: number;
-  /** Precio cobrado: igual al establecido o el de rebaja. */
+  /** Precio cobrado: igual al establecido, el de rebaja (VENTA-08) o el aumentado (VENTA-09). */
   precio_unitario: number;
   subtotal: number;
   /** Copia de la promoción aplicada y cómo se armó el precio, o null (PROMO-05.1). */
@@ -202,4 +202,10 @@ export interface ContenidoPush {
   url: string;
   tag: string;
   notificacion_id: string;
+}
+
+/** Ajustes globales que solo cambia el superadmin (VENTA-09, design.md §20.4). */
+export interface Ajustes {
+  /** Permite cobrar una unidad por encima del precio establecido, hasta el doble. */
+  permitir_aumento: boolean;
 }

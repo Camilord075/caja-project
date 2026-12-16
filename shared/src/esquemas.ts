@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { esCodigoError, mensajeDe, type CodigoError } from './errores';
-import { esRebajaValida } from './rebajas';
+import { esPrecioEspecialValido } from './rebajas';
 import { CANTIDAD_ESCALA_MAX, CANTIDAD_ESCALA_MIN, LLEVA_MAX, LLEVA_MIN, MAX_FILAS_ESCALA, type Promocion } from './promociones';
 import { METODOS_PAGO, MAX_PAGOS, MAX_REFERENCIA, SUBTIPOS_TRANSFERENCIA } from './pagos';
 import { USUARIO_REGEX, normalizarUsuario } from './usuario';
@@ -46,7 +46,11 @@ export const esquemaAbrirTurno = z.object({ base: montoNoNegativo });
 export const esquemaCerrarTurno = z.object({ contado: montoNoNegativo });
 
 // ---------- Ventas ----------
-/** Línea del carrito: `precio` es el precio establecido que vio el cliente; `rebaja`, el precio cobrado si lleva rebaja (VENTA-08). */
+/**
+ * Línea del carrito: `precio` es el precio establecido que vio el cliente; `rebaja`, el precio cobrado si es distinto:
+ * una rebaja (VENTA-08) o un aumento (VENTA-09). La API no conoce el ajuste del aumento: deja pasar hasta el doble
+ * y la base decide (design.md §20.4).
+ */
 export const esquemaItemVenta = z
   .object({
     producto_id: uuid,
@@ -56,10 +60,13 @@ export const esquemaItemVenta = z
     /** Total que el cliente espera para la línea (PROMO-03.5); el servidor lo recalcula. */
     subtotal: montoPositivo.optional(),
   })
-  .refine((i) => i.rebaja == null || esRebajaValida(i.precio, i.rebaja), { error: 'REBAJA_INVALIDA', path: ['rebaja'] });
+  .refine((i) => i.rebaja == null || esPrecioEspecialValido(i.precio, i.rebaja, true), { error: 'REBAJA_INVALIDA', path: ['rebaja'] });
 
 /** Clave de una línea: producto + precio cobrado (VENTA-08.4). */
 export const claveLineaVenta = (i: { producto_id: string; rebaja?: number | null }) => `${i.producto_id}:${i.rebaja ?? 'fijo'}`;
+
+// ---------- Ajustes globales (VENTA-09.2, design.md §20.4) ----------
+export const esquemaAjustes = z.object({ permitir_aumento: z.boolean(e('DATOS_INVALIDOS')) }, e('DATOS_INVALIDOS'));
 
 // ---------- Promociones (PROMO-01, design.md §18.5) ----------
 // La validez de los precios contra el precio establecido la revisa el servidor (interno.validar_promocion).

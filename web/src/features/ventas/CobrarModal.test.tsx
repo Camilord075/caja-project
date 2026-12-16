@@ -224,11 +224,11 @@ describe('CobrarModal con rebajas (VENTA-08.8)', () => {
 
   it('si el servidor rechaza la rebaja, cierra el cobro y muestra el motivo', async () => {
     const { d } = await abrirConRebaja({
-      'POST /ventas': () => error('REBAJA_INVALIDA', 'El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %.', 400, { producto_id: 'p2' }),
+      'POST /ventas': () => error('REBAJA_INVALIDA', 'El precio a cobrar está fuera del rango permitido.', 400, { producto_id: 'p2' }),
     });
     await userEvent.click(d.getByRole('button', { name: 'Confirmar cobro' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cobrar' })).not.toBeInTheDocument());
-    expect(await screen.findByText('El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %.')).toBeInTheDocument();
+    expect(await screen.findByText('El precio a cobrar está fuera del rango permitido.')).toBeInTheDocument();
   });
 
   it('cambiar una rebaja cambia la clave de idempotencia (VENTA-06)', async () => {

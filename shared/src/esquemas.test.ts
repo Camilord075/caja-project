@@ -21,6 +21,7 @@ import {
   esquemaProducto,
   esquemaPromocion,
   esquemaRango,
+  esquemaAjustes,
   esquemaRegistrarVenta,
   esquemaResolverAnulacion,
   esquemaRestablecerClave,
@@ -103,11 +104,16 @@ describe('registrar venta', () => {
     const conRebaja = (rebaja: unknown) => ({ ...base, items: [{ producto_id: U2, cantidad: 1, precio: 5000, rebaja }] });
     expect(codigo(esquemaRegistrarVenta, conRebaja(2999))).toBe('REBAJA_INVALIDA');
     expect(codigo(esquemaRegistrarVenta, conRebaja(5000))).toBe('REBAJA_INVALIDA');
-    expect(codigo(esquemaRegistrarVenta, conRebaja(6000))).toBe('REBAJA_INVALIDA');
+    expect(codigo(esquemaRegistrarVenta, conRebaja(10001))).toBe('REBAJA_INVALIDA');
     expect(codigo(esquemaRegistrarVenta, conRebaja(0))).toBe('REBAJA_INVALIDA');
     expect(codigo(esquemaRegistrarVenta, conRebaja(3500.5))).toBe('REBAJA_INVALIDA');
     expect(codigo(esquemaRegistrarVenta, conRebaja('4000'))).toBe('REBAJA_INVALIDA');
     expect(codigo(esquemaRegistrarVenta, conRebaja(3000))).toBe('OK');
+  });
+  it('deja pasar precios mayores hasta el doble; el ajuste lo decide la base (VENTA-09.5)', () => {
+    const con = (rebaja: number) => ({ ...base, items: [{ producto_id: U2, cantidad: 1, precio: 5000, rebaja }] });
+    expect(codigo(esquemaRegistrarVenta, con(6000))).toBe('OK');
+    expect(codigo(esquemaRegistrarVenta, con(10000))).toBe('OK');
   });
   it('rechaza dos líneas con el mismo producto y el mismo precio cobrado', () => {
     const r = { producto_id: U2, cantidad: 1, precio: 5000, rebaja: 4000 };
@@ -325,5 +331,14 @@ describe('notificaciones (NOTIF, §19.5)', () => {
     expect(codigo(esquemaMarcarLeidas, { ids: [] })).toBe('DATOS_INVALIDOS');
     expect(codigo(esquemaMarcarLeidas, { ids: ['x'] })).toBe('DATOS_INVALIDOS');
     expect(codigo(esquemaMarcarLeidas, { ids: Array(51).fill(U1) })).toBe('DATOS_INVALIDOS');
+  });
+});
+
+describe('esquemaAjustes (VENTA-09.2)', () => {
+  it('acepta solo permitir_aumento booleano', () => {
+    expect(codigo(esquemaAjustes, { permitir_aumento: true })).toBe('OK');
+    expect(codigo(esquemaAjustes, { permitir_aumento: false })).toBe('OK');
+    expect(codigo(esquemaAjustes, { permitir_aumento: 'si' })).toBe('DATOS_INVALIDOS');
+    expect(codigo(esquemaAjustes, {})).toBe('DATOS_INVALIDOS');
   });
 });

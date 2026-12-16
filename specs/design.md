@@ -1067,6 +1067,7 @@ Un solo workflow: `.github/workflows/ci-cd.yml`.
 | NFR-14 | 17 (reemplaza los valores de §8.11) |
 | PROMO-01..05 (y sus cambios en VENTA-01.2, VENTA-04.3, REP-02.6, REP-04.5, AUD-01, NFR-13) | 18 |
 | NOTIF-01..05 (y sus cambios en NFR-11.4, NFR-13.6, REP-01) | 19 |
+| VENTA-09 (y sus cambios en REP-02.7, REP-04.5, AUD-01, NFR-13.6) | 20 |
 
 ---
 
@@ -1967,3 +1968,87 @@ No hay códigos nuevos:
   - Si no están, todo funciona salvo el envío push: la llave pública responde `null` y la campana dice "Notificaciones no disponibles todavía".
   - El CI no necesita estas llaves: las pruebas generan las suyas.
 - El orden del CI/CD no cambia: migración → API → web.
+
+---
+
+## 20. Cobrar por encima del precio establecido — [VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6]
+
+Cambio pedido después de desplegar la fase 14. Reutiliza el camino de la rebaja (VENTA-08): el ítem sigue mandando `rebaja` con el precio cobrado, y ahora ese precio puede ser mayor que el establecido. No cambia la firma de ninguna RPC ni el contrato de `POST /ventas`.
+
+### 20.1 Regla del rango
+- Precio cobrado válido: `minimo ≤ cobrado ≤ maximo` y `cobrado ≠ precio`, con `minimo = ⌈precio × 0,6⌉` (§14.1) y `maximo = precio × 2` (aumento máximo del 100 %).
+- Un `cobrado > precio` además exige el ajuste `permitir_aumento` prendido.
+- Misma regla en dos sitios, con casos compartidos:
+  - SQL: `interno.precio_maximo_aumento(p bigint) returns bigint` (`immutable`, `p * 2`).
+  - TypeScript (`shared/src/rebajas.ts`): `AUMENTO_MAXIMO_PCT = 100`, `precioMaximoAumento(precio)`, `esPrecioEspecialValido(precio, cobrado, permitirAumento)` y `porcentajeAumento(precio, cobrado)` (un decimal). `esRebajaValida` queda igual: es el caso `permitirAumento = false`.
+- Ejemplo: $18.000 → de $10.800 a $36.000; $20.000 es un aumento de $2.000 (11,1 %).
+
+### 20.2 Migración `20261201001400_ajustes.sql`
+```sql
+create table public.ajustes (
+  id boolean primary key default true check (id),              -- una sola fila
+  permitir_aumento boolean not null default false,
+  actualizado_en timestamptz not null default now(),
+  actualizado_por uuid references public.perfiles(id)
+);
+insert into public.ajustes default values;
+alter table public.ajustes enable row level security;          -- sin políticas: solo por RPC
+
+alter table public.venta_items drop constraint venta_items_rebaja_valida,
+  add constraint venta_items_precio_valido
+    check (precio_unitario * 10 >= precio_lista * 6 and precio_unitario <= precio_lista * 2);
+```
+- **`interno.exigir_superadmin(p_perfil)`** → `SIN_PERMISO` si el rol no es `superadmin`.
+- **`public.ajustes_vigentes() returns jsonb`** (`security definer`, `stable`): cualquier usuario operativo (`usuario_operativo()`) lee `{permitir_aumento}`. La venta la necesita para todos los roles.
+- **`public.cambiar_ajustes(p_permitir_aumento boolean) returns jsonb`** (`security definer`): `usuario_operativo()` + `exigir_superadmin`; bloquea la fila `for update`; si el valor cambia, lo guarda con `actualizado_en/por` y audita `ajuste_cambiado` con `{antes: {permitir_aumento}, despues: {permitir_aumento}}`. Si no cambia, no audita. Devuelve el ajuste vigente.
+- **`registrar_venta`** (`create or replace`, mismo cuerpo que `20261201001200_promociones.sql`):
+  - lee `permitir_aumento` con `for share` sobre la fila de `ajustes` antes de validar precios. Así, si el superadmin lo apaga en ese instante, la venta espera y ve el valor nuevo;
+  - el paso de rango (§14.2) pasa a: `rebaja = precio`, `rebaja < minimo`, `rebaja > maximo` o (`rebaja > precio` y ajuste apagado) → `REBAJA_INVALIDA` con detail `{producto_id, nombre, precio, minimo, maximo}`, donde `maximo` es `precio − 1` con el ajuste apagado;
+  - la auditoría `venta_con_rebaja` sigue igual (solo líneas con `precio_unitario < precio_lista`); se agrega `venta_con_aumento` con la misma forma para las líneas con `precio_unitario > precio_lista` y `porcentaje = round((precio_unitario − precio_lista) × 100 / precio_lista, 1)`.
+- **`reporte_tablero`** (`create or replace`, mismo cuerpo que en promociones): agrega `aumentos: {unidades, valor}` con `valor = Σ (precio_unitario − precio_lista) × cantidad` de las líneas con `precio_unitario > precio_lista`, sin ventas anuladas. `rebajas` ya filtra `precio_unitario < precio_lista`, así que no incluye aumentos.
+- `reiniciar_datos` no se toca: no borra `ajustes` (NFR-13.6).
+- Permisos: `ajustes_vigentes` y `cambiar_ajustes` solo para `authenticated`; revocados a `public` y `anon`.
+- `shared/src/database.ts` se regenera.
+
+### 20.3 Errores
+Sin códigos nuevos. `REBAJA_INVALIDA` cambia su mensaje a "El precio a cobrar está fuera del rango permitido." para que sirva a rebajas y aumentos. `SIN_PERMISO` ya existe.
+
+### 20.4 API (`caja-api`)
+- `esquemaItemVenta`: el `refine` usa `esPrecioEspecialValido(precio, rebaja, true)`. La API no conoce el ajuste: deja pasar hasta el doble y la base decide si el aumento está permitido.
+- Nueva `rutas/ajustes.ts`:
+  - `GET /ajustes` (autenticación) → `ajustes_vigentes()` → `{permitir_aumento}`;
+  - `PUT /ajustes` (autenticación + `requiereRol('superadmin')`, cuerpo `esquemaAjustes = {permitir_aumento: boolean}`) → `cambiar_ajustes()`. La base vuelve a exigir superadmin.
+- `shared/src/tipos.ts`: `Ajustes = { permitir_aumento: boolean }`; `Tablero` suma `aumentos`.
+
+### 20.5 Web
+- **`features/ajustes/`:** `api.ts` (`clavesAjustes.vigentes`, `obtener`, `guardar`) y `useAjustes()`: `useQuery` con `staleTime` 30 s, `refetchInterval` 60 s y refresco al volver a la pestaña. Mientras carga o si falla, se asume apagado.
+- **`AjustesPage` (`/superadmin/ajustes`):** guarda `RequiereRol superadmin`, como Usuarios. Opción "Ajustes" en el menú, debajo de Usuarios. Un interruptor (`<button role="switch" aria-checked>`) "Permitir cobrar por encima del precio establecido" con la ayuda "Mientras esté prendido, cualquier usuario puede cobrar un producto hasta por el doble de su precio desde el botón Precio. Queda en auditoría." Al cambiar: `PUT /ajustes`, aviso "Ajuste guardado." e invalida `clavesAjustes`.
+- **`carrito.ts`:**
+  - `lineaInvalida(i, permitirAumento)` usa `esPrecioEspecialValido`;
+  - `etiquetaLinea`: "Arepa (rebaja $ 4.000)" si es menor y "Arepa (precio $ 20.000)" si es mayor;
+  - `rebajadoCarrito` suma solo las líneas con precio menor; nuevo `aumentadoCarrito`;
+  - el reducer acepta precios hasta el doble; el diálogo y `lineaInvalida` aplican el ajuste.
+- **`CarritoProvider`:** lee `useAjustes()` para `hayInvalidas` y expone `aumentado` y `permitirAumento`.
+- **`CuadriculaProductos`:** con el ajuste prendido, el botón dice "Precio" (`aria-label="Cambiar precio de {nombre}"`, mismo ícono y tamaño). Apagado, sin cambios.
+- **`DialogoRebaja`:** prop `permitirAumento`. Prendido: título "Cambiar precio", campo "Precio a cobrar", ayuda "Entre $mín y $máx · rebaja máxima 40 % · aumento máximo 100 %", y en vivo "Rebaja de $X (N %)" o "Aumento de $X (N %)". Apagado, sin cambios.
+- **`PanelCarrito`:** insignia "Aumento" para precio mayor, con el establecido tachado. Si la línea es inválida por el ajuste apagado: "Ya no se permite cobrar por encima del precio establecido. Quítala."; si es por rango, el mensaje actual con el rango vigente.
+- **`CobrarModal`:** "Aumentos +$X" junto a "Rebajas −$X"; el establecido tachado solo si difiere del total. Con `REBAJA_INVALIDA`, además de cerrar el cobro, invalida `clavesAjustes` para que las líneas queden marcadas.
+- **`DetalleVenta`:** insignia "Aumento" si `precio_unitario > precio_lista`.
+- **Tablero:** indicador "Aumentos" con valor y unidades, junto a "Rebajas".
+- **Exportar:** "Rebaja" = `max(0, lista − cobrado)` y nueva columna "Aumento" = `max(0, cobrado − lista)`.
+- **Auditoría:** `venta_con_aumento: 'Venta con aumento'` ("Venta #N · Arepa ×1 a $ 20.000 (antes $ 18.000, +11,1 %)") y `ajuste_cambiado: 'Cambio de ajustes'` ("Cobrar por encima del precio: apagado → prendido").
+
+### 20.6 Pruebas
+- **pgTAP `18_ajustes.test.sql`:**
+  - fila única, apagada por defecto, sin acceso directo para `authenticated`;
+  - `cambiar_ajustes`: cajero y admin → `SIN_PERMISO`; superadmin lo cambia, audita antes/después y no audita si no cambia;
+  - `ajustes_vigentes` para un cajero;
+  - venta con precio mayor: apagado → `REBAJA_INVALIDA`; prendido → acepta el doble exacto, rechaza un peso más y rechaza el precio igual;
+  - venta con rebaja y aumento: total, dos filas de auditoría;
+  - `check` de `venta_items` con el doble y doble + 1;
+  - tablero `aumentos` y `rebajas` sin mezclarse;
+  - `reiniciar_datos` conserva el ajuste.
+- **Shared:** casos de `precioMaximoAumento` y `esPrecioEspecialValido`, y el esquema del ítem con aumento.
+- **API:** `GET/PUT /ajustes` (superadmin sí; admin `SIN_PERMISO`; cuerpo inválido `VALIDACION`).
+- **Web (Vitest):** página Ajustes (interruptor, aviso, oculta para admin); diálogo en ambos modos; carrito con aumento (etiqueta, insignia, línea inválida al apagar y "Cobrar" deshabilitado); cobro con "Aumentos"; tablero, exportar y auditoría.
+- **E2E `aumentos.spec.ts`:** el superadmin prende el ajuste; un cajero cobra un producto de $18.000 a $20.000; el detalle muestra "Aumento"; el tablero muestra el aumento; el superadmin lo apaga (siempre, en `finally`) y el botón vuelve a decir "Rebaja". Las E2E corren en serie, así que el ajuste prendido no afecta a las demás.

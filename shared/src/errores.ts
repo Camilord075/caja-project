@@ -31,7 +31,7 @@ export const CATALOGO = {
   ITEMS_INVALIDOS: { http: 400, mensaje: 'Revisa los productos y cantidades del carrito.' },
   CANTIDAD_INVALIDA: { http: 400, mensaje: 'Escribe una cantidad entera de unidades válida.' },
   PROMOCION_INVALIDA: { http: 400, mensaje: 'Cada paquete de la promoción debe costar menos que sus unidades a precio normal.' },
-  REBAJA_INVALIDA: { http: 400, mensaje: 'El precio de rebaja debe ser menor que el precio y no puede rebajar más del 40 %.' },
+  REBAJA_INVALIDA: { http: 400, mensaje: 'El precio a cobrar está fuera del rango permitido.' },
   PAGO_INVALIDO: { http: 400, mensaje: 'Revisa los datos del pago.' },
   PAGO_DUPLICADO: { http: 400, mensaje: 'Ese método de pago ya está agregado.' },
   PAGOS_NO_CUADRAN: { http: 400, mensaje: 'Los pagos no suman el total de la venta.' },

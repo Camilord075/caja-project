@@ -31,6 +31,7 @@ export const OPCIONES_MENU: readonly Opcion[] = [
   { a: '/admin/exportar', texto: 'Exportar', rol: 'admin' },
   { a: '/admin/auditoria', texto: 'Auditoría', rol: 'admin' },
   { a: '/superadmin/usuarios', texto: 'Usuarios', rol: 'superadmin' },
+  { a: '/superadmin/ajustes', texto: 'Ajustes', rol: 'superadmin' },
 ];
 
 const NOMBRE_ROL: Record<Rol, string> = { cajero: 'Cajero', admin: 'Admin', superadmin: 'Superadmin' };

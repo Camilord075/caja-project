@@ -103,6 +103,10 @@ export function crearRutas(cliente?: ClienteApi): RouteObject[] {
                           path: '/superadmin/usuarios',
                           lazy: () => import('./features/usuarios/UsuariosPage').then((m) => ({ Component: m.UsuariosPage })),
                         },
+                        {
+                          path: '/superadmin/ajustes',
+                          lazy: () => import('./features/ajustes/AjustesPage').then((m) => ({ Component: m.AjustesPage })),
+                        },
                       ],
                     },
                   ],

@@ -95,6 +95,17 @@ describe('guardas de rutas (AUTH-04)', () => {
     expect(router.state.location.pathname).toBe('/venta');
   });
 
+  it('un admin en /superadmin/ajustes va a su inicio (VENTA-09.2)', async () => {
+    const { router } = montar('/superadmin/ajustes', perfilDePrueba({ rol: 'admin' }));
+    await titulo('Pendientes');
+    expect(router.state.location.pathname).toBe('/admin/pendientes');
+  });
+
+  it('el superadmin puede entrar a ajustes', async () => {
+    montar('/superadmin/ajustes', perfilDePrueba({ rol: 'superadmin' }));
+    await titulo('Ajustes');
+  });
+
   it('el superadmin puede entrar a usuarios', async () => {
     montar('/superadmin/usuarios', perfilDePrueba({ rol: 'superadmin' }));
     await titulo('Usuarios');
@@ -123,6 +134,7 @@ describe('menú por rol', () => {
     expect(o).toEqual(expect.arrayContaining(['Venta', 'Mi turno', 'Mis solicitudes', 'Inventario', 'Cambiar contraseña']));
     expect(o).not.toContain('Productos');
     expect(o).not.toContain('Usuarios');
+    expect(o).not.toContain('Ajustes');
   });
 
   it('el admin ve las opciones de administración pero no usuarios', async () => {
@@ -131,6 +143,7 @@ describe('menú por rol', () => {
     const o = await opciones();
     expect(o).toEqual(expect.arrayContaining(['Pendientes', 'Tablero', 'Turnos', 'Productos', 'Inventario', 'Exportar', 'Auditoría']));
     expect(o).not.toContain('Usuarios');
+    expect(o).not.toContain('Ajustes');
   });
 
   it('el selector de tema está arriba, fuera del menú, para el cajero y el admin (NFR-14.3)', async () => {
@@ -153,10 +166,10 @@ describe('menú por rol', () => {
     expect(screen.queryByText('K', { exact: true })).toBeNull();
   });
 
-  it('el superadmin además ve usuarios', async () => {
+  it('el superadmin además ve usuarios y ajustes (VENTA-09.2)', async () => {
     montar('/admin/pendientes', perfilDePrueba({ rol: 'superadmin' }));
     await titulo('Pendientes');
-    expect(await opciones()).toContain('Usuarios');
+    expect(await opciones()).toEqual(expect.arrayContaining(['Usuarios', 'Ajustes']));
   });
 
   it('al cerrar sesión con turno abierto avisa que el turno sigue abierto (AUTH-05.2)', async () => {

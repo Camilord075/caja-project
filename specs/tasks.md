@@ -953,7 +953,7 @@ Diseño: §20. Requisitos: VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6. Cada 
   - Archivos: `api/src/rutas/ajustes.ts`, `api/src/app.ts`, `api/test/ajustes.test.ts`
   - Terminado cuando: hay pruebas que pasan para `GET /ajustes` (cualquier usuario autenticado) y `PUT /ajustes` (superadmin sí; admin y cajero `SIN_PERMISO`; cuerpo inválido `VALIDACION`; sin token `NO_AUTENTICADO`), y para `POST /ventas` con un ítem al doble que llega a la base.
 
-- [ ] **T15.04 — Web: pantalla Ajustes**
+- [x] **T15.04 — Web: pantalla Ajustes**
   - Requisitos: VENTA-09.1..3, AUTH-04, NFR-05
   - Archivos: `web/src/features/ajustes/{api.ts,useAjustes.ts,AjustesPage.tsx}` y su prueba, rutas y `web/src/components/AppShell.tsx` (menú)
   - Terminado cuando: hay pruebas que pasan para: el menú muestra "Ajustes" solo al superadmin; un admin que entra a `/superadmin/ajustes` es redirigido; el interruptor muestra el estado, lo cambia con `PUT /ajustes`, avisa "Ajuste guardado." y muestra el error si falla.

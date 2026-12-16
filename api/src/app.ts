@@ -5,6 +5,7 @@ import type { Entorno } from './env';
 import { ErrorApi } from './lib/errores';
 import { cors } from './middleware/cors';
 import { registro } from './middleware/registro';
+import { ajustes } from './rutas/ajustes';
 import { auth } from './rutas/auth';
 import { inventario } from './rutas/inventario';
 import { movimientos } from './rutas/movimientos';
@@ -44,6 +45,7 @@ export function crearApp(extender?: (app: Hono<Entorno>) => void) {
   app.route('/', movimientos);
   app.route('/', reportes);
   app.route('/', notificaciones);
+  app.route('/', ajustes);
 
   extender?.(app);
 

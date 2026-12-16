@@ -43,7 +43,7 @@ describe('AjustesPage (VENTA-09.1..3)', () => {
     expect(await screen.findByText('Ajuste guardado.')).toBeInTheDocument();
     const put = llamadas(fetch, 'PUT /ajustes');
     expect(put).toHaveLength(1);
-    expect(put[0].cuerpo).toEqual({ permitir_aumento: true });
+    expect(put[0]!.cuerpo).toEqual({ permitir_aumento: true });
     await waitFor(() => expect(screen.getByRole('switch', { name: NOMBRE })).toHaveAttribute('aria-checked', 'true'));
   });
 

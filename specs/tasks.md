@@ -969,7 +969,7 @@ Diseño: §20. Requisitos: VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6. Cada 
     - al apagarse el ajuste: línea marcada con "Ya no se permite cobrar por encima del precio establecido. Quítala." y "Cobrar" deshabilitado; `REBAJA_INVALIDA` refresca el ajuste;
     - el detalle de la venta con la insignia "Aumento".
 
-- [ ] **T15.06 — Web: tablero, exportación y auditoría**
+- [x] **T15.06 — Web: tablero, exportación y auditoría**
   - Requisitos: REP-02.7, REP-04.5, AUD-01, VENTA-09.3, VENTA-09.9
   - Archivos: `web/src/features/reportes/{TableroPage.tsx,exportar.ts,textosAuditoria.ts}` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para el indicador "Aumentos", las columnas "Rebaja" y "Aumento" del Excel (0 cuando no aplica) y los textos de `venta_con_aumento` y `ajuste_cambiado`.

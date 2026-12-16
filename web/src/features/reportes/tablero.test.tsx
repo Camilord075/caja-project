@@ -18,6 +18,7 @@ const tablero = {
   egresos: { aprobados: { num: 1, valor: 2000 }, pendientes: { num: 1, valor: 500 }, rechazados: { num: 0, valor: 0 } },
   ingresos: { num: 1, valor: 10000 },
   rebajas: { unidades: 4, valor: 5000 },
+  aumentos: { unidades: 1, valor: 2000 },
   promociones: { unidades: 0, valor: 0 },
 };
 const n = (s: string | null | undefined) => (s ?? '').replace(/\u00a0/g, ' ');
@@ -36,6 +37,8 @@ describe('TableroPage (REP-02)', () => {
     expect(n(screen.getByTestId('kpi-anuladas').textContent)).toContain('1');
     // REP-02.5: valor rebajado y unidades con rebaja
     expect(n(screen.getByTestId('kpi-rebajas').textContent)).toBe('Rebajas$ 5.0004 unidades');
+    // REP-02.7: aumentos aparte de las rebajas
+    expect(n(screen.getByTestId('kpi-aumentos').textContent)).toBe('Aumentos$ 2.0001 unidad');
     const consulta = llamadas(fetch, 'GET /tablero')[0]!.url.searchParams;
     expect(consulta.get('desde')).toBe(hoyBogota());
     expect(consulta.get('hasta')).toBe(hoyBogota());

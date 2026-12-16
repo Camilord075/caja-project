@@ -16,6 +16,8 @@ interface Tablero {
   egresos: Record<'aprobados' | 'pendientes' | 'rechazados', { num: number; valor: number }>;
   ingresos: { num: number; valor: number };
   rebajas: { unidades: number; valor: number };
+  /** REP-02.7; ausente antes de la migración de ajustes. */
+  aumentos?: { unidades: number; valor: number };
   /** PROMO-05.3 */
   promociones: { unidades: number; valor: number };
 }
@@ -98,6 +100,13 @@ export function TableroPage() {
               titulo="Rebajas"
               valor={formatoCOP(t.rebajas.valor)}
               detalle={`${t.rebajas.unidades} ${t.rebajas.unidades === 1 ? 'unidad' : 'unidades'}`}
+            />
+            {/* REP-02.7: aparte de las rebajas */}
+            <Indicador
+              prueba="kpi-aumentos"
+              titulo="Aumentos"
+              valor={formatoCOP(t.aumentos?.valor ?? 0)}
+              detalle={`${t.aumentos?.unidades ?? 0} ${t.aumentos?.unidades === 1 ? 'unidad' : 'unidades'}`}
             />
             {/* PROMO-05.3: aparte de las rebajas */}
             <Indicador

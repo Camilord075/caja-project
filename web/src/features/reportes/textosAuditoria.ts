@@ -19,6 +19,8 @@ export const ACCIONES: Record<string, string> = {
   anulacion_rechazada: 'Anulación rechazada',
   venta_anulada: 'Venta anulada',
   venta_con_rebaja: 'Venta con rebaja',
+  venta_con_aumento: 'Venta con aumento',
+  ajuste_cambiado: 'Cambio de ajustes',
   inventario_entrada: 'Entrada de inventario',
   inventario_ajuste: 'Ajuste de inventario',
   promocion_cambiada: 'Promoción cambiada',
@@ -73,6 +75,19 @@ function lineasRebajadas(d: Detalle): string {
   return lineas
     .map((l) => `${texto(l.nombre)} ×${String(l.cantidad)} a ${pesos(l.precio_unitario)} (antes ${pesos(l.precio_lista)}, −${pct.format(Number(l.porcentaje))} %)`)
     .join(' · ');
+}
+/** "Pulsera ×1 a $ 20.000 (antes $ 18.000, +11,1 %)" por cada línea aumentada (VENTA-09.9). */
+function lineasAumentadas(d: Detalle): string {
+  const lineas = Array.isArray(d.lineas) ? (d.lineas as Detalle[]) : [];
+  return lineas
+    .map((l) => `${texto(l.nombre)} ×${String(l.cantidad)} a ${pesos(l.precio_unitario)} (antes ${pesos(l.precio_lista)}, +${pct.format(Number(l.porcentaje))} %)`)
+    .join(' · ');
+}
+
+/** "apagado → prendido" del ajuste que permite cobrar por encima del precio (VENTA-09.3). */
+function cambioAjuste(d: Detalle): string {
+  const estado = (v: unknown) => ((v as Detalle | undefined)?.permitir_aumento === true ? 'prendido' : 'apagado');
+  return `Cobrar por encima del precio establecido: ${estado(d.antes)} → ${estado(d.despues)}`;
 }
 const motivo = (d: Detalle) => (d.motivo ? `. Motivo: ${texto(d.motivo)}` : '');
 
@@ -148,6 +163,10 @@ export function describirAuditoria(accion: string, d: Detalle): string {
       return `Anuló la venta #${String(d.numero)} por ${pesos(d.total)}${motivo(d)}`;
     case 'venta_con_rebaja':
       return `Venta #${String(d.numero)} con rebaja · ${lineasRebajadas(d)}`;
+    case 'venta_con_aumento':
+      return `Venta #${String(d.numero)} con aumento · ${lineasAumentadas(d)}`;
+    case 'ajuste_cambiado':
+      return cambioAjuste(d);
     case 'inventario_entrada':
       return `Entrada de inventario · ${texto(d.nombre)}: ${conSigno(d.cantidad)} (${String(d.antes)} → ${String(d.despues)})${nota(d.nota)}`;
     case 'inventario_ajuste':

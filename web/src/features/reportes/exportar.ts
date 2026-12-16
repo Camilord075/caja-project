@@ -52,8 +52,9 @@ export const HOJAS: Record<Tabla, { nombre: string; columnas: Columna[] }> = {
       { clave: 'cantidad', titulo: 'Cantidad', tipo: 'numero', ancho: 10 },
       { clave: 'precio_lista', titulo: 'Precio establecido', tipo: 'moneda', ancho: 17 },
       { clave: 'precio_unitario', titulo: 'Precio cobrado', tipo: 'moneda', ancho: 15 },
-      // REP-04.5: rebaja por unidad
-      { clave: 'rebaja', titulo: 'Rebaja', tipo: 'moneda', ancho: 12, valor: (f) => Number(f.precio_lista) - Number(f.precio_unitario) },
+      // REP-04.5: rebaja y aumento por unidad (VENTA-08, VENTA-09), 0 donde no aplica
+      { clave: 'rebaja', titulo: 'Rebaja', tipo: 'moneda', ancho: 12, valor: (f) => Math.max(0, Number(f.precio_lista) - Number(f.precio_unitario)) },
+      { clave: 'aumento', titulo: 'Aumento', tipo: 'moneda', ancho: 12, valor: (f) => Math.max(0, Number(f.precio_unitario) - Number(f.precio_lista)) },
       { clave: 'subtotal', titulo: 'Total línea', tipo: 'moneda', ancho: 14 },
       // PROMO-05.4: cómo se armó el precio y lo que se descontó en la línea.
       { clave: 'promocion', titulo: 'Promoción', ancho: 34, valor: (f) => textoPromocion(f.promocion) },

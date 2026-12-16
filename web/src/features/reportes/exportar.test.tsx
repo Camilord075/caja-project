@@ -65,6 +65,7 @@ describe('exportar a Excel (REP-04)', () => {
       items: [
         { venta_numero: 1, fecha: '', producto: 'Empanada', cantidad: 2, precio_lista: 3500, precio_unitario: 3500, subtotal: 7000, estado_venta: 'activa' },
         { venta_numero: 1, fecha: '', producto: 'Empanada', cantidad: 1, precio_lista: 3500, precio_unitario: 2800, subtotal: 2800, estado_venta: 'activa' },
+        { venta_numero: 2, fecha: '', producto: 'Pulsera', cantidad: 1, precio_lista: 18000, precio_unitario: 20000, subtotal: 20000, estado_venta: 'activa' },
       ],
       pagos: [],
       movimientos: [],
@@ -82,6 +83,12 @@ describe('exportar a Excel (REP-04)', () => {
     expect(hoja.getRow(3).getCell(col('Precio cobrado')).value).toBe(2800);
     expect(hoja.getRow(3).getCell(col('Rebaja')).value).toBe(700);
     expect(hoja.getRow(3).getCell(col('Rebaja')).numFmt).toBe(hoja.getRow(3).getCell(col('Precio cobrado')).numFmt);
+    // REP-04.5 (VENTA-09): aumento por unidad, en su propia columna; 0 donde no aplica.
+    expect(col('Aumento')).toBe(col('Rebaja') + 1);
+    expect(hoja.getRow(2).getCell(col('Aumento')).value).toBe(0);
+    expect(hoja.getRow(3).getCell(col('Aumento')).value).toBe(0);
+    expect(hoja.getRow(4).getCell(col('Rebaja')).value).toBe(0);
+    expect(hoja.getRow(4).getCell(col('Aumento')).value).toBe(2000);
   });
 
   it('agrega las hojas Inventario y Existencias (REP-04.6)', () => {

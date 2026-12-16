@@ -41,7 +41,19 @@ const ejemplos: Record<string, Record<string, unknown>> = {
     anterior: null,
     nueva: { tipo: 'escala', lleva: null, paga: null, escala: [{ cantidad: 2, precio: 28000 }, { cantidad: 3, precio: 38000 }], activa: true },
   },
+  venta_con_aumento: {
+    numero: 32,
+    turno_id: 't1',
+    lineas: [{ producto_id: 'p1', nombre: 'Pulsera', cantidad: 1, precio_lista: 18000, precio_unitario: 20000, porcentaje: 11.1 }],
+  },
+  ajuste_cambiado: { antes: { permitir_aumento: false }, despues: { permitir_aumento: true } },
   turno_recalculado: { esperado_antes: 62000, esperado_despues: 65000, diferencia_antes: -1000, diferencia_despues: -4000 },
+};
+
+const ejemplosVenta = {
+  aumento: ejemplos.venta_con_aumento!,
+  prendido: ejemplos.ajuste_cambiado!,
+  apagado: { antes: { permitir_aumento: true }, despues: { permitir_aumento: false } },
 };
 
 describe('textos de auditoría (AUD-03)', () => {
@@ -67,6 +79,19 @@ describe('textos de auditoría (AUD-03)', () => {
     ['venta_con_rebaja', 'Venta #31 con rebaja · Arepa ×2 a $ 4.000 (antes $ 5.000, −20 %) · Tinto ×1 a $ 2.900 (antes $ 3.000, −3,3 %)'],
   ])('%s', (accion, texto) => {
     expect(n(describirAuditoria(accion, ejemplos[accion]!))).toBe(texto);
+  });
+
+  it.each([
+    ['venta_con_aumento', ejemplosVenta.aumento, 'Venta #32 con aumento · Pulsera ×1 a $ 20.000 (antes $ 18.000, +11,1 %)'],
+    ['ajuste_cambiado', ejemplosVenta.prendido, 'Cobrar por encima del precio establecido: apagado → prendido'],
+    ['ajuste_cambiado', ejemplosVenta.apagado, 'Cobrar por encima del precio establecido: prendido → apagado'],
+  ])('%s (VENTA-09.3, VENTA-09.9)', (accion, detalle, texto) => {
+    expect(n(describirAuditoria(accion, detalle))).toBe(texto);
+  });
+
+  it('el filtro nombra las acciones de aumento y ajustes', () => {
+    expect(ACCIONES.venta_con_aumento).toBe('Venta con aumento');
+    expect(ACCIONES.ajuste_cambiado).toBe('Cambio de ajustes');
   });
 
   it('el filtro nombra la acción de rebaja', () => {

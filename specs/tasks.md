@@ -974,7 +974,7 @@ Diseño: §20. Requisitos: VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6. Cada 
   - Archivos: `web/src/features/reportes/{TableroPage.tsx,exportar.ts,textosAuditoria.ts}` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para el indicador "Aumentos", las columnas "Rebaja" y "Aumento" del Excel (0 cuando no aplica) y los textos de `venta_con_aumento` y `ajuste_cambiado`.
 
-- [ ] **T15.07 — E2E, cierre de calidad y guía de verificación manual**
+- [x] **T15.07 — E2E, cierre de calidad y guía de verificación manual**
   - Requisitos: todos los de la fase
   - Archivos: `e2e/aumentos.spec.ts`, `specs/verificacion-aumentos.md`
   - Terminado cuando:

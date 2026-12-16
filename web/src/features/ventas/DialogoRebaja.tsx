@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { formatoCOP } from '@caja/shared/cop';
-import { REBAJA_MAXIMA_PCT, esRebajaValida, porcentajeRebaja, precioMinimoRebaja } from '@caja/shared/rebajas';
+import {
+  AUMENTO_MAXIMO_PCT,
+  REBAJA_MAXIMA_PCT,
+  esPrecioEspecialValido,
+  porcentajeAumento,
+  porcentajeRebaja,
+  precioMaximoAumento,
+  precioMinimoRebaja,
+} from '@caja/shared/rebajas';
 import { Boton } from '../../components/Boton';
 import { CampoMonto } from '../../components/CampoMonto';
 import { Modal } from '../../components/Modal';
@@ -14,10 +22,13 @@ interface Props {
   producto: ProductoParaCarrito | null;
   alAgregar: (rebaja: number) => void;
   alCerrar: () => void;
+  /** Con el ajuste prendido también se puede subir el precio, hasta el doble (VENTA-09.4). */
+  permitirAumento?: boolean;
 }
 
 /**
- * Pide el precio de rebaja de una unidad (VENTA-08.2, VENTA-08.5).
+ * Pide el precio de rebaja de una unidad (VENTA-08.2, VENTA-08.5) o, con el aumento permitido,
+ * el precio a cobrar, menor o mayor que el establecido (VENTA-09.4).
  * Muestra el rango permitido y solo deja agregar un precio dentro de él.
  */
 export function DialogoRebaja({ producto, ...resto }: Props) {
@@ -25,18 +36,22 @@ export function DialogoRebaja({ producto, ...resto }: Props) {
   return producto ? <Contenido key={producto.id} producto={producto} {...resto} /> : null;
 }
 
-function Contenido({ producto, alAgregar, alCerrar }: Props & { producto: ProductoParaCarrito }) {
+function Contenido({ producto, alAgregar, alCerrar, permitirAumento = false }: Props & { producto: ProductoParaCarrito }) {
   const esEscritorio = useEsEscritorio();
   const [rebaja, setRebaja] = useState<number | null>(null);
   const minimo = precioMinimoRebaja(producto.precio);
-  const maximo = producto.precio - 1;
-  const admite = minimo <= maximo;
-  const ok = rebaja !== null && esRebajaValida(producto.precio, rebaja);
+  const maximo = permitirAumento ? precioMaximoAumento(producto.precio) : producto.precio - 1;
+  const admite = permitirAumento || minimo <= maximo;
+  const ok = rebaja !== null && esPrecioEspecialValido(producto.precio, rebaja, permitirAumento);
+  const etiqueta = permitirAumento ? 'Precio a cobrar' : 'Precio de rebaja';
+  const ayuda = permitirAumento
+    ? `Entre ${formatoCOP(minimo)} y ${formatoCOP(maximo)} · rebaja máxima ${REBAJA_MAXIMA_PCT} % · aumento máximo ${AUMENTO_MAXIMO_PCT} %`
+    : `Entre ${formatoCOP(minimo)} y ${formatoCOP(maximo)} · rebaja máxima ${REBAJA_MAXIMA_PCT} %`;
 
   return (
     <Modal
       abierto
-      titulo="Rebaja"
+      titulo={permitirAumento ? 'Cambiar precio' : 'Rebaja'}
       variante={esEscritorio ? 'centro' : 'hoja'}
       alCerrar={alCerrar}
       pie={
@@ -71,15 +86,18 @@ function Contenido({ producto, alAgregar, alCerrar }: Props & { producto: Produc
         {admite ? (
           <>
             <CampoMonto
-              etiqueta="Precio de rebaja"
+              etiqueta={etiqueta}
               valor={rebaja}
               alCambiar={setRebaja}
               data-autofocus=""
               error={rebaja !== null && !ok ? 'Fuera del rango permitido.' : null}
-              ayuda={`Entre ${formatoCOP(minimo)} y ${formatoCOP(maximo)} · rebaja máxima ${REBAJA_MAXIMA_PCT} %`}
+              ayuda={ayuda}
             />
             <p data-testid="rebaja-calculada" aria-live="polite" className="cifra min-h-6 text-sm text-marca-oscura">
-              {ok && `Rebaja de ${formatoCOP(producto.precio - rebaja)} (${pct.format(porcentajeRebaja(producto.precio, rebaja))} %)`}
+              {ok &&
+                (rebaja > producto.precio
+                  ? `Aumento de ${formatoCOP(rebaja - producto.precio)} (${pct.format(porcentajeAumento(producto.precio, rebaja))} %)`
+                  : `Rebaja de ${formatoCOP(producto.precio - rebaja)} (${pct.format(porcentajeRebaja(producto.precio, rebaja))} %)`)}
             </p>
           </>
         ) : (

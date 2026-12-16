@@ -958,7 +958,7 @@ Diseño: §20. Requisitos: VENTA-09, REP-02.7, REP-04.5, AUD-01, NFR-13.6. Cada 
   - Archivos: `web/src/features/ajustes/{api.ts,useAjustes.ts,AjustesPage.tsx}` y su prueba, rutas y `web/src/components/AppShell.tsx` (menú)
   - Terminado cuando: hay pruebas que pasan para: el menú muestra "Ajustes" solo al superadmin; un admin que entra a `/superadmin/ajustes` es redirigido; el interruptor muestra el estado, lo cambia con `PUT /ajustes`, avisa "Ajuste guardado." y muestra el error si falla.
 
-- [ ] **T15.05 — Web: venta, carrito y cobro con aumento**
+- [x] **T15.05 — Web: venta, carrito y cobro con aumento**
   - Requisitos: VENTA-09.4..8
   - Archivos: `web/src/features/ventas/{carrito.ts,CarritoProvider.tsx,CuadriculaProductos.tsx,DialogoRebaja.tsx,PanelCarrito.tsx,CobrarModal.tsx,DetalleVenta.tsx,VentaPage.tsx}` y sus pruebas
   - Terminado cuando: hay pruebas que pasan para:

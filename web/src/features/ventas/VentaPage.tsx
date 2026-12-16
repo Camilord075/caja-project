@@ -120,6 +120,7 @@ export function VentaPage() {
               productos={visibles}
               cantidades={cantidades}
               alAgregar={(p) => avisarTope(carrito.agregar(p))}
+              permitirAumento={carrito.permitirAumento}
               alRebajar={(p) => {
                 // INV-04.2: si ya no cabe otra unidad, no se abre el diálogo.
                 const r = carrito.puedeAgregar(p);
@@ -192,6 +193,7 @@ export function VentaPage() {
 
       <DialogoRebaja
         producto={rebajando}
+        permitirAumento={carrito.permitirAumento}
         alCerrar={() => setRebajando(null)}
         alAgregar={(rebaja) => {
           if (rebajando) avisarTope(carrito.agregar(rebajando, rebaja));

@@ -18,6 +18,7 @@ import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { CampoMonto } from '../../components/CampoMonto';
 import { Modal } from '../../components/Modal';
+import { clavesAjustes } from '../ajustes/api';
 import { Selector } from '../../components/Selector';
 import { ErrorApi, mensajeDeError } from '../../lib/api';
 import { marcarCobro } from '../../lib/cobroEnCurso';
@@ -132,9 +133,11 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
         setAviso(`Nuevo total: ${formatoCOP(nuevoTotal)}`);
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
       } else if (esRebajaInvalida(e)) {
-        // VENTA-08.10: el carrito marca la línea fuera de rango; se cierra el cobro para corregirla.
+        // VENTA-08.10, VENTA-09.8: el carrito marca la línea fuera de rango; se cierra el cobro para corregirla.
+        // El ajuste del aumento pudo cambiar: se vuelve a pedir.
         mostrar('error', mensajeDe('REBAJA_INVALIDA'));
         void qc.invalidateQueries({ queryKey: clavesProductos.venta });
+        void qc.invalidateQueries({ queryKey: clavesAjustes.vigentes });
         alCerrar();
       } else if (e instanceof ErrorApi && e.codigo === 'STOCK_INSUFICIENTE') {
         // INV-04.4, INV-04.5: se conserva el carrito; al refrescar, sus líneas quedan marcadas y Cobrar bloqueado.
@@ -189,13 +192,15 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
           <p data-testid="total-cobro" className="cifra text-4xl font-semibold tracking-tight">
             {formatoCOP(total)}
           </p>
-          {(carrito.rebajado > 0 || carrito.promocionado > 0) && (
-            // VENTA-08.8, PROMO-04.6: total a precio establecido tachado, valor rebajado y descuento por promociones.
+          {(carrito.rebajado > 0 || carrito.promocionado > 0 || carrito.aumentado > 0) && (
+            // VENTA-08.8, PROMO-04.6, VENTA-09.7: total a precio establecido tachado (si difiere), rebajas, promociones y aumentos.
             <p className="cifra mt-1 flex flex-wrap items-baseline justify-center gap-x-2 text-sm">
-              <del className="line-through text-texto-tenue">
-                <span className="sr-only">antes </span>
-                {formatoCOP(total + carrito.rebajado + carrito.promocionado)}
-              </del>
+              {carrito.rebajado + carrito.promocionado !== carrito.aumentado && (
+                <del className="line-through text-texto-tenue">
+                  <span className="sr-only">antes </span>
+                  {formatoCOP(total + carrito.rebajado + carrito.promocionado - carrito.aumentado)}
+                </del>
+              )}
               {carrito.rebajado > 0 && (
                 <span data-testid="rebajado-cobro" className="text-marca-oscura">
                   Rebajas −{formatoCOP(carrito.rebajado)}
@@ -204,6 +209,11 @@ function Cobro({ alCerrar }: { alCerrar: () => void }) {
               {carrito.promocionado > 0 && (
                 <span data-testid="promocionado-cobro" className="text-marca-oscura">
                   Promociones −{formatoCOP(carrito.promocionado)}
+                </span>
+              )}
+              {carrito.aumentado > 0 && (
+                <span data-testid="aumentado-cobro" className="text-marca-oscura">
+                  Aumentos +{formatoCOP(carrito.aumentado)}
                 </span>
               )}
             </p>

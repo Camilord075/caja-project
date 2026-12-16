@@ -8,6 +8,7 @@ import {
   mensajeTope,
   unidadesProducto,
   hayLineasInvalidas,
+  aumentadoCarrito,
   promocionadoCarrito,
   rebajadoCarrito,
   reducirCarrito,
@@ -28,9 +29,13 @@ interface ContextoCarrito {
   unidades: number;
   /** Valor rebajado del carrito (VENTA-08.8). */
   rebajado: number;
+  /** Valor aumentado del carrito (VENTA-09.7). */
+  aumentado: number;
   /** Descuento por promociones (PROMO-04.6). */
   promocionado: number;
-  /** Hay líneas con una rebaja fuera de rango (VENTA-08.10) o productos que superan sus existencias (INV-04.5). */
+  /** El superadmin permite cobrar por encima del precio establecido (VENTA-09.4). */
+  permitirAumento: boolean;
+  /** Hay líneas con un precio especial fuera de rango (VENTA-08.10, VENTA-09.8) o productos que superan sus existencias (INV-04.5). */
   hayInvalidas: boolean;
   /** Productos que superan las existencias conocidas (INV-04.5). */
   excedentes: Excedente[];
@@ -58,7 +63,18 @@ const Contexto = createContext<ContextoCarrito | null>(null);
  * Carrito persistido por usuario en el dispositivo (carrito:<uid>), para no perderlo
  * si la sesión expira a mitad de una venta (AUTH-06.2).
  */
-export function CarritoProvider({ usuarioId, almacen = almacenLocal, children }: { usuarioId: string; almacen?: Almacen; children: ReactNode }) {
+export function CarritoProvider({
+  usuarioId,
+  almacen = almacenLocal,
+  permitirAumento = false,
+  children,
+}: {
+  usuarioId: string;
+  almacen?: Almacen;
+  /** Ajuste global vigente (VENTA-09); apagado mientras no se conozca. */
+  permitirAumento?: boolean;
+  children: ReactNode;
+}) {
   const clave = `carrito:${usuarioId}`;
   const [items, despachar] = useReducer(reducirCarrito, null, () => {
     const guardado = leerJson<unknown>(almacen, clave);
@@ -89,8 +105,10 @@ export function CarritoProvider({ usuarioId, almacen = almacenLocal, children }:
       total: totalCarrito(items),
       unidades: unidadesCarrito(items),
       rebajado: rebajadoCarrito(items),
+      aumentado: aumentadoCarrito(items),
       promocionado: promocionadoCarrito(items),
-      hayInvalidas: hayLineasInvalidas(items) || sobrantes.length > 0,
+      permitirAumento,
+      hayInvalidas: hayLineasInvalidas(items, permitirAumento) || sobrantes.length > 0,
       excedentes: sobrantes,
       puedeAgregar,
       agregar: (producto, rebaja) => {
@@ -120,7 +138,7 @@ export function CarritoProvider({ usuarioId, almacen = almacenLocal, children }:
       actualizarPrecios: (cambios) => despachar({ tipo: 'actualizarPrecios', cambios }),
       actualizarPromociones: (cambios) => despachar({ tipo: 'actualizarPromociones', cambios }),
     };
-  }, [items, existencias, actualizarExistencias]);
+  }, [items, existencias, actualizarExistencias, permitirAumento]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

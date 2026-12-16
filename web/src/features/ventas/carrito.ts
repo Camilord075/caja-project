@@ -1,11 +1,11 @@
 /**
- * Carrito de venta: lógica pura (VENTA-01.2, VENTA-01.3, VENTA-08).
+ * Carrito de venta: lógica pura (VENTA-01.2, VENTA-01.3, VENTA-08, VENTA-09).
  * Cada línea agrupa las unidades de un producto con el mismo precio cobrado:
- * a precio establecido (`rebaja: null`) o con una rebaja concreta.
+ * a precio establecido (`rebaja: null`) o con un precio especial concreto, menor (rebaja) o mayor (aumento).
  */
 import { formatoCOP } from '@caja/shared/cop';
 import { claveLineaVenta } from '@caja/shared/esquemas';
-import { esRebajaValida } from '@caja/shared/rebajas';
+import { esPrecioEspecialValido } from '@caja/shared/rebajas';
 import { precioConPromocion, type Promocion, type PrecioPromocion } from '@caja/shared/promociones';
 
 export interface ItemCarrito {
@@ -13,7 +13,7 @@ export interface ItemCarrito {
   nombre: string;
   /** Precio establecido del producto. */
   precio_lista: number;
-  /** Precio unitario de rebaja, o null si se cobra el precio establecido. */
+  /** Precio unitario especial (rebaja o aumento), o null si se cobra el precio establecido. */
   rebaja: number | null;
   cantidad: number;
   /** Promoción del producto (PROMO-03); solo en la línea a precio establecido. Ausente en carritos anteriores. */
@@ -43,11 +43,18 @@ const acotar = (n: number) => (Number.isFinite(n) ? Math.min(MAX_CANTIDAD, Math.
 /** Clave de línea: producto + precio cobrado ('p1:fijo', 'p1:3000'); la misma que usa la API. */
 export const claveLinea = (i: Pick<ItemCarrito, 'producto_id' | 'rebaja'>) => claveLineaVenta(i);
 export const precioCobrado = (i: Pick<ItemCarrito, 'precio_lista' | 'rebaja'>) => i.rebaja ?? i.precio_lista;
-/** Una rebaja que dejó de estar en rango (p. ej., porque cambió el precio establecido). */
-export const lineaInvalida = (i: Pick<ItemCarrito, 'precio_lista' | 'rebaja'>) => i.rebaja !== null && !esRebajaValida(i.precio_lista, i.rebaja);
-export const hayLineasInvalidas = (items: readonly ItemCarrito[]) => items.some(lineaInvalida);
-/** Nombre visible y accesible de la línea: "Arepa" o "Arepa (rebaja $ 4.000)". */
-export const etiquetaLinea = (i: Pick<ItemCarrito, 'nombre' | 'rebaja'>) => (i.rebaja === null ? i.nombre : `${i.nombre} (rebaja ${formatoCOP(i.rebaja)})`);
+/** ¿La línea lleva un precio mayor que el establecido (VENTA-09)? */
+export const esAumento = (i: Pick<ItemCarrito, 'precio_lista' | 'rebaja'>) => i.rebaja !== null && i.rebaja > i.precio_lista;
+/**
+ * Un precio especial que dejó de estar en rango: cambió el precio establecido (VENTA-08.10)
+ * o se apagó el ajuste que permite cobrar por encima (VENTA-09.8).
+ */
+export const lineaInvalida = (i: Pick<ItemCarrito, 'precio_lista' | 'rebaja'>, permitirAumento = false) =>
+  i.rebaja !== null && !esPrecioEspecialValido(i.precio_lista, i.rebaja, permitirAumento);
+export const hayLineasInvalidas = (items: readonly ItemCarrito[], permitirAumento = false) => items.some((i) => lineaInvalida(i, permitirAumento));
+/** Nombre visible y accesible de la línea: "Arepa", "Arepa (rebaja $ 4.000)" o "Arepa (precio $ 6.000)". */
+export const etiquetaLinea = (i: Pick<ItemCarrito, 'nombre' | 'precio_lista' | 'rebaja'>) =>
+  i.rebaja === null ? i.nombre : `${i.nombre} (${esAumento(i) ? 'precio' : 'rebaja'} ${formatoCOP(i.rebaja)})`;
 
 /** Unidades que suma un toque: N en un "Lleva N, paga M" activo sin rebaja; si no, 1 (PROMO-04.2, PROMO-04.3). */
 export function unidadesAlAgregar(producto: Pick<ProductoParaCarrito, 'promocion'>, rebaja?: number | null): number {
@@ -68,7 +75,8 @@ export function reducirCarrito(items: ItemCarrito[], accion: AccionCarrito): Ite
     case 'agregar': {
       const { id, nombre, precio } = accion.producto;
       const rebaja = accion.rebaja ?? null;
-      if (rebaja !== null && !esRebajaValida(precio, rebaja)) return items;
+      // Hasta el doble; si el aumento está permitido lo deciden el diálogo y lineaInvalida (VENTA-09.5).
+      if (rebaja !== null && !esPrecioEspecialValido(precio, rebaja, true)) return items;
       const nuevas = accion.cantidad ?? unidadesAlAgregar(accion.producto, rebaja);
       if (nuevas < 1) return items;
       // La promoción solo va en la línea a precio establecido; se toma la vigente del producto.
@@ -106,8 +114,12 @@ export function reducirCarrito(items: ItemCarrito[], accion: AccionCarrito): Ite
 
 export const totalCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + subtotalLinea(i), 0);
 export const unidadesCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + i.cantidad, 0);
-/** Valor rebajado: Σ (precio establecido − precio cobrado) × cantidad. */
-export const rebajadoCarrito = (items: readonly ItemCarrito[]) => items.reduce((s, i) => s + (i.precio_lista - precioCobrado(i)) * i.cantidad, 0);
+/** Valor rebajado: Σ (precio establecido − precio cobrado) × cantidad de las líneas con rebaja. */
+export const rebajadoCarrito = (items: readonly ItemCarrito[]) =>
+  items.reduce((s, i) => s + Math.max(0, i.precio_lista - precioCobrado(i)) * i.cantidad, 0);
+/** Valor aumentado: Σ (precio cobrado − precio establecido) × cantidad de las líneas con aumento (VENTA-09.7). */
+export const aumentadoCarrito = (items: readonly ItemCarrito[]) =>
+  items.reduce((s, i) => s + Math.max(0, precioCobrado(i) - i.precio_lista) * i.cantidad, 0);
 /** Descuento por promociones: Σ (cantidad × precio establecido − subtotal) de las líneas con promoción (PROMO-04.6). */
 export const promocionadoCarrito = (items: readonly ItemCarrito[]) =>
   items.reduce((s, i) => (i.rebaja === null ? s + i.precio_lista * i.cantidad - subtotalLinea(i) : s), 0);

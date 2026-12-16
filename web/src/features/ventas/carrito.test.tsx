@@ -89,7 +89,7 @@ describe('reducirCarrito por líneas (VENTA-01.2, VENTA-01.3, VENTA-08.4)', () =
       [4000, 2100],
       [1500, null],
     ]);
-    expect(c.map(lineaInvalida)).toEqual([false, false, true, false]);
+    expect(c.map((i) => lineaInvalida(i))).toEqual([false, false, true, false]);
     expect(hayLineasInvalidas(c)).toBe(true);
     expect(hayLineasInvalidas(reducirCarrito(c, { tipo: 'quitar', clave: 'p1:2100' }))).toBe(false);
   });

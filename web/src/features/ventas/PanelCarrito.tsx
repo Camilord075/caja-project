@@ -1,10 +1,10 @@
 import { formatoCOP } from '@caja/shared/cop';
 import { describirArmado, paquetesPromocion } from '@caja/shared/promociones';
-import { precioMinimoRebaja } from '@caja/shared/rebajas';
+import { esPrecioEspecialValido, precioMaximoAumento, precioMinimoRebaja } from '@caja/shared/rebajas';
 import { useAvisos } from '../../components/Avisos';
 import { Insignia } from '../../components/Estados';
 import { useCarrito } from './CarritoProvider';
-import { claveLinea, etiquetaLinea, lineaInvalida, precioCobrado, promocionDeLinea, subtotalLinea, textoQuedan } from './carrito';
+import { claveLinea, esAumento, etiquetaLinea, lineaInvalida, precioCobrado, promocionDeLinea, subtotalLinea, textoQuedan } from './carrito';
 
 /** Botón para vaciar el carrito; va en el encabezado del panel o de la hoja. */
 export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
@@ -21,7 +21,7 @@ export function BotonVaciar({ alPulsar }: { alPulsar: () => void }) {
  * fuera de rango, la línea lo dice (VENTA-08.10). El total y Cobrar van en un pie aparte que pone la pantalla de venta.
  */
 export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean }) {
-  const { items, unidades, fijarCantidad, quitar, vaciar, excedentes } = useCarrito();
+  const { items, unidades, fijarCantidad, quitar, vaciar, excedentes, permitirAumento } = useCarrito();
   const { mostrar } = useAvisos();
   // INV-04.2: subir la cantidad no pasa del tope; se avisa en lugar de cambiarla.
   const fijar = (clave: string, n: number) => {
@@ -54,7 +54,8 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
           {items.map((i) => {
             const clave = claveLinea(i);
             const nombre = etiquetaLinea(i);
-            const invalida = lineaInvalida(i);
+            const invalida = lineaInvalida(i, permitirAumento);
+            const aumento = esAumento(i);
             const excedente = primeraLinea.get(i.producto_id) === clave ? excedentes.find((e) => e.producto_id === i.producto_id) : undefined;
             // PROMO-04.5: con paquete aplicado, total tachado y cómo se armó; sin paquete, la pista del siguiente.
             const promo = promocionDeLinea(i);
@@ -65,7 +66,7 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="flex min-w-0 items-center gap-2 font-medium">
                     <span className="truncate">{i.nombre}</span>
-                    {i.rebaja !== null && <Insignia tono={invalida ? 'peligro' : 'marca'}>Rebaja</Insignia>}
+                    {i.rebaja !== null && <Insignia tono={invalida ? 'peligro' : 'marca'}>{aumento ? 'Aumento' : 'Rebaja'}</Insignia>}
                     {aplicada && <Insignia tono="marca">Promo</Insignia>}
                   </p>
                   <p data-testid="subtotal-linea" className="cifra shrink-0 font-medium">
@@ -143,7 +144,14 @@ export function PanelCarrito({ conEncabezado = true }: { conEncabezado?: boolean
                 )}
                 {invalida && (
                   <p role="alert" className="text-sm font-medium text-peligro">
-                    Esta rebaja ya no es válida: debe estar entre {formatoCOP(precioMinimoRebaja(i.precio_lista))} y {formatoCOP(i.precio_lista - 1)}. Quítala y agrégala de nuevo.
+                    {/* VENTA-09.8: el aumento dejó de estar permitido; si no, el precio especial quedó fuera del rango vigente. */}
+                    {aumento && !permitirAumento && esPrecioEspecialValido(i.precio_lista, i.rebaja!, true)
+                      ? 'Ya no se permite cobrar por encima del precio establecido. Quítala.'
+                      : `${aumento ? 'Este precio ya no es válido' : 'Esta rebaja ya no es válida'}: debe estar entre ${formatoCOP(
+                          precioMinimoRebaja(i.precio_lista),
+                        )} y ${formatoCOP(permitirAumento ? precioMaximoAumento(i.precio_lista) : i.precio_lista - 1)}. ${
+                          aumento ? 'Quítalo y agrégalo de nuevo.' : 'Quítala y agrégala de nuevo.'
+                        }`}
                   </p>
                 )}
               </li>

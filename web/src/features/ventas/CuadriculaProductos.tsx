@@ -24,12 +24,15 @@ export function CuadriculaProductos({
   cantidades,
   alAgregar,
   alRebajar,
+  permitirAumento = false,
 }: {
   productos: readonly Producto[];
   /** Unidades en el carrito por producto, sumando todas sus líneas. */
   cantidades: ReadonlyMap<string, number>;
   alAgregar: (p: Producto) => void;
   alRebajar: (p: Producto) => void;
+  /** Con el aumento permitido, el botón se llama "Precio" y también sube el precio (VENTA-09.4). */
+  permitirAumento?: boolean;
 }) {
   return (
     <section aria-label="Productos" className="grid grid-cols-[repeat(auto-fill,minmax(9.25rem,1fr))] gap-2 sm:gap-3">
@@ -75,8 +78,8 @@ export function CuadriculaProductos({
             </button>
             <button
               type="button"
-              aria-label={`Rebaja para ${p.nombre}`}
-              title="Rebaja"
+              aria-label={permitirAumento ? `Cambiar precio de ${p.nombre}` : `Rebaja para ${p.nombre}`}
+              title={permitirAumento ? 'Precio' : 'Rebaja'}
               onClick={() => alRebajar(p)}
               className="absolute right-2 bottom-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-linea bg-superficie-2 px-2.5 text-xs font-medium text-texto-suave transition-colors hover:border-marca/50 hover:text-marca-oscura"
             >
@@ -84,7 +87,7 @@ export function CuadriculaProductos({
                 <path d="M8.6 2H13a1 1 0 0 1 1 1v4.4a1 1 0 0 1-.3.7l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1 0-1.4l5.6-5.6a1 1 0 0 1 .7-.3Z" />
                 <circle cx="11" cy="5" r="1" fill="currentColor" stroke="none" />
               </svg>
-              <span className="hidden @[13rem]/tarjeta:inline">Rebaja</span>
+              <span className="hidden @[13rem]/tarjeta:inline">{permitirAumento ? 'Precio' : 'Rebaja'}</span>
             </button>
           </div>
         );

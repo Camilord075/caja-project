@@ -38,6 +38,7 @@ export function DetalleVenta({ ventaId, numero, mostrarPagos = false, alCerrar }
                   <span className="flex items-center gap-2 font-medium">
                     {i.nombre_producto}
                     {i.precio_unitario < i.precio_lista && <Insignia tono="marca">Rebaja</Insignia>}
+                    {i.precio_unitario > i.precio_lista && <Insignia tono="marca">Aumento</Insignia>}
                     {i.promocion && <Insignia tono="marca">Promo</Insignia>}
                   </span>
                   <span className="cifra flex flex-wrap items-baseline gap-x-1.5 text-sm text-texto-suave">
@@ -51,7 +52,7 @@ export function DetalleVenta({ ventaId, numero, mostrarPagos = false, alCerrar }
                         {formatoCOP(i.cantidad * i.precio_lista)}
                       </del>
                     )}
-                    {i.precio_unitario < i.precio_lista && (
+                    {i.precio_unitario !== i.precio_lista && (
                       <del className="line-through text-texto-tenue">
                         <span className="sr-only">antes </span>
                         {formatoCOP(i.precio_lista)}

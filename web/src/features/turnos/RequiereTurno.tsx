@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router';
+import { usePermitirAumento } from '../ajustes/api';
 import { useSesion } from '../auth/useSesion';
 import { CarritoProvider } from '../ventas/CarritoProvider';
 
@@ -8,9 +9,10 @@ import { CarritoProvider } from '../ventas/CarritoProvider';
  */
 export function RequiereTurno() {
   const { turnoActual, perfil } = useSesion();
+  const permitirAumento = usePermitirAumento();
   if (!turnoActual || !perfil) return <Navigate to="/turno/abrir" replace />;
   return (
-    <CarritoProvider usuarioId={perfil.id}>
+    <CarritoProvider usuarioId={perfil.id} permitirAumento={permitirAumento}>
       <Outlet />
     </CarritoProvider>
   );
